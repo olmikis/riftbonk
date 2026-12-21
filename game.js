@@ -25,7 +25,6 @@
   const SEISMIC_EDGE_DAMAGE_MULTIPLIER = .5;
   const VOID_PRESSURE_TICK_INTERVAL = .45;
   const SCREEN_SHAKE_SCALE = .4;
-  const JUMP_VELOCITY = 7.2, JUMP_GRAVITY = 21.5, JUMP_BUFFER = .14, BHOP_GAIN = .06, BHOP_MAX_SPEED = 1.3, BHOP_GRACE = .16;
   const TELEMETRY_ENABLED = true;
   const BALANCE_REPORT_VERSION = 3, BALANCE_SAMPLE_INTERVAL = 5;
   const RENDER_SCALE_DEFAULT = 1, RENDER_SCALE_MIN = .5, RENDER_SCALE_MAX = 1, ATTACK_OPACITY_DEFAULT = 1, ATTACK_OPACITY_MIN = .1;
@@ -92,15 +91,48 @@
     shadow:[.002,.006,.006,.48], pink:[1,.16,.52,1], brass:[.53,.31,.09,1], stone:[.045,.062,.058,1]
   };
 
-  const ARENA_THEMES = [
-    {id:'temple',name:'ОБСИДИАНОВЫЙ ХРАМ'},
-    {id:'forge',name:'ЛАТУННАЯ ФАБРИКА'},
-    {id:'blight',name:'ЗАРАЖЁННЫЙ КОНТУР'},
-    {id:'void',name:'ФИОЛЕТОВАЯ ПУСТОТА'}
-  ];
+  const phaseNotice=$('#phaseNotice');
+  const lobbyReality={current:RiftRealities.themes[0],previous:null,changedAt:0};
+  function nextReality(){
+    const r=state.reality;
+    if(!r)return;
+    if(!r.deck.length){
+      r.deck=RiftRealities.themes.slice();
+      for(let i=r.deck.length-1;i>0;i--){
+        const j=Math.floor(seededValue(r.seed)*(i+1));
+        [r.deck[i],r.deck[j]]=[r.deck[j],r.deck[i]];
+      }
+      const last=r.deck.length-1;
+      if(r.deck[last]===r.current)[r.deck[0],r.deck[last]]=[r.deck[last],r.deck[0]];
+    }
+    r.previous=r.current;
+    r.current=r.deck.pop();
+    r.changedAt=state.time;
+    r.trail.push(r.current);
+    const world=r.current, index=String(r.trail.length).padStart(2,'0');
+    const zone=$('#arenaZoneHud');
+    document.body.dataset.arenaTheme=canvas.dataset.arenaTheme=zone.dataset.zone=world.id;
+    canvas.dataset.arenaThemeName=world.name;
+    document.body.style.setProperty('--signal',world.accent);
+    $('#arenaZoneName').textContent=world.name;
+    $('#arenaSymbol').textContent=world.sigil;
+    $('#arenaIndex').textContent='REALITY / '+index;
+    const visited=RiftRealities.themes.length-r.deck.length;
+    $('#arenaZoneTrail').textContent='▪ '.repeat(visited-1)+'█'+' ░'.repeat(r.deck.length);
+    $('#phaseMessage').textContent=r.previous?'ПЕРЕХОД  //  '+r.previous.name+'  →  '+world.name:'КАНАЛ ОТКРЫТ  //  '+world.name;
+    $('#phaseName').textContent=world.label.toUpperCase();
+    $('#bossReality').textContent='> '+index+' / '+world.name+'  ·  '+world.label;
+    $('#runRoute').textContent=r.trail.map(entry=>entry.name).join('  ›  ');
+    $('#pauseReality').textContent=world.sigil+'  '+world.name+' / '+state.seedCode;
+  }
+  function startRealities(){
+    // Separate stream: shuffling worlds cannot change rewards, enemy spawns or the map.
+    state.reality={seed:{value:seedHash(state.seedCode+':realities')},deck:[],trail:[],current:null};
+    nextReality();
+  }
   const bloodEvents = [];
   function leaveBlood(enemy,angle,crit) {
-    const y = platformSupportAt(enemy.x,enemy.z,(enemy.y||0)+.1).height;
+    const y = 0;
     const mark = [enemy.x, y, enemy.z, enemy.size, enemy.nid, angle, crit, Boolean(enemy.boss||enemy.miniboss)];
     abyss.stain(state.time, ...mark);
     if(isCoopHost() && bloodEvents.length < 128) bloodEvents.push(mark);
@@ -140,7 +172,7 @@
     voidwalker:{icon:'●',color:'#a56cff',role:'ВЛАСТЕЛИН ЗОН',summary:'Собирает врагов Гравитационным колодцем, разрывает их уникальным Давлением пустоты и ускоряет следующий колодец убийствами.',abilities:[['Давление пустоты','Только у Пустотника его собственный колодец наносит урон раз в 0,45 секунды. Базовый урон тика: 9 + 2,5 × уровень Гравитационного колодца. Эволюция умножает его на 1,45.'],['Власть гравитации','Весь урон по врагу, находящемуся внутри собственного Гравитационного колодца, умножается на 1,25. Этот бонус усиливает и Давление пустоты.'],['Коллапс','Каждое убийство внутри собственного колодца немедленно сокращает текущую перезарядку Гравитационного колодца на 0,32 секунды.'],['Тяжёлые снаряды','Глобальная скорость снарядов изначально умножена на 0,75. Для всех остальных героев Гравитационный колодец по-прежнему наносит 0 урона.']],tags:['Притягивание','Урон по площади','Сокращение перезарядки']},
     gambler:{icon:'◆',color:'#ffbd3d',role:'СЛУЧАЙНЫЙ ЗАБЕГ',summary:'Получает случайное стартовое оружие, чаще видит высокие редкости и раз в восемь уровней принимает бонус вместе с проклятием.',abilities:[['Случайный арсенал','Начинает с одним случайным оружием, способным наносить урон. Сохранение улучшения отключено: 0 удержаний вместо 2.'],['Смещённые редкости','Вес обычных улучшений ×0,55, редких ×1,15, эпических ×1,65, легендарных ×2,2. Это влияет на вес выбора, а не гарантирует редкость.'],['Бросок каждые 8 уровней','Получает один случайный бонус: +12% базового урона, ×1,10 темпа атак, +8 процентных пунктов крита или +1 снаряд. Максимум 12 бросков за забег.'],['Обязательное проклятие','Одновременно получает один штраф: −6% максимального HP, −6 брони, ×0,95 скорости или ×0,85 радиуса сбора. HP не опускается ниже 20; броня — ниже −20.']],tags:['Случайность','Редкость','Бонус и проклятие']},
     cursed:{icon:'♛',color:'#ff4fa3',role:'РЕЛИКВИЯ ЗА РИСК',summary:'Начинает забег с уникальной босс-реликвией, но навсегда усиливает противников и играет с расширенным выбором награды босса.',abilities:[['Похищенная реликвия','В начале забега получает одну случайную доступную босс-реликвию. Она имеет один ранг и не занимает обычный слот предмета.'],['Проклятие мира','Множитель здоровья всех врагов повышается ещё на 18%, а их урон — ещё на 10% поверх выбранной сложности.'],['Расширенная награда','После победы над боссом выбирает одну реликвию из 4 вариантов вместо стандартных 3. Обычное повышение уровня по-прежнему показывает 3 варианта.']],tags:['Босс-реликвии','Высокий риск','Усиленные враги']},
-    riftwalker:{icon:'╾',color:'#63ff9a',role:'МАСТЕР ГЕОМЕТРИИ',summary:'Использует окружение или набранную инерцию, чтобы одновременно ускориться, повысить урон и повысить шанс критического удара.',abilities:[['Резонанс с препятствием','На карте с препятствиями пассив включается рядом с геометрией уровня. Пока она активна: ×1,18 урона, ×1,12 скорости и +25 п. п. к шансу критического удара.'],['Обычная карта','Если препятствий нет, пассив включается во время движения после заполнения инерции выше 80%. Полный заряд набирается примерно за 1,2 секунды непрерывного движения.'],['Потеря инерции','После остановки заряд постепенно исчезает примерно за 1,5 секунды; бонус отключается ниже порога активации.']],tags:['Препятствия','Движение','Гарантированный крит']},
+    riftwalker:{icon:'╾',color:'#63ff9a',role:'МАСТЕР ГЕОМЕТРИИ',summary:'Использует окружение или набранную инерцию, чтобы одновременно ускориться, повысить урон и повысить шанс критического удара.',abilities:[['Резонанс с препятствием','В лабиринте пассив включается рядом со стенами. Пока она активна: ×1,18 урона, ×1,12 скорости и +25 п. п. к шансу критического удара.'],['Обычная карта','На обычной карте пассив включается во время движения после заполнения инерции выше 80%. Полный заряд набирается примерно за 1,2 секунды непрерывного движения.'],['Потеря инерции','После остановки заряд постепенно исчезает примерно за 1,5 секунды; бонус отключается ниже порога активации.']],tags:['Препятствия','Движение','Гарантированный крит']},
     mimic:{icon:'◈',color:'#dcefff',role:'КРАЖА АТАК',summary:'Не имеет обычного стартового оружия, зато постоянно использует встроенную автоатаку и периодически копирует опасных противников.',abilities:[['Эхо Мимика','Встроенная автоатака не занимает слот. Дальность 27, базовый урон 19 + 0,40 × уровень героя, перезарядка 0,82 / темп атак секунды; параметр снарядов увеличивает залп до 6.'],['Поиск образца','Первая попытка копирования происходит через 5 секунд, следующие — каждые 11 секунд. Целью может быть элита, мини-босс или босс в радиусе 30 и на прямой линии огня.'],['Украденная атака','По элите выпускает 3 + бонус снарядов, по мини-боссу или боссу — 6 + бонус снарядов. Базовый урон каждого: 31 + 0,65 × уровень героя; приоритет отдаётся боссам и мини-боссам.'],['Ограниченный арсенал','Доступно только 4 слота обычного оружия вместо 5. Если подходящей цели для копирования нет, одиннадцатисекундная перезарядка всё равно начинается заново.']],tags:['Встроенная атака','Элиты и боссы','Снаряды','4 слота оружия']}
   };
   const WEAPON_INFO = {
@@ -214,7 +246,7 @@
   try{const savedGraphics=localStorage.getItem('riftGraphics');if(savedGraphics==='rtx'||savedGraphics==='normal')selectedGraphics=savedGraphics;}catch(_error){}
   try{const savedPace=localStorage.getItem('riftRunPace');if(RUN_PACES[savedPace])selectedRunPace=savedPace;}catch(_error){}
   try{const savedChallenge=localStorage.getItem('riftChallenge');if(CHALLENGES[savedChallenge])selectedChallenge=savedChallenge;selectedSeed=normalizeSeed(localStorage.getItem('riftSeed')||'');}catch(_error){}
-  try{const savedMap=localStorage.getItem('riftMap');if(['normal','obstacles','maze'].includes(savedMap))selectedMap=savedMap;}catch(_error){}
+  try{const savedMap=localStorage.getItem('riftMap');if(['normal','maze'].includes(savedMap))selectedMap=savedMap;}catch(_error){}
   try{combatNumbersEnabled=localStorage.getItem('riftCombatNumbers')!=='off';}catch(_error){}
   const CUSTOM_DEFAULTS={health:1,damage:1,speed:1,spawn:1,scaling:1,threatRate:1,elite:1,bossHealth:1,bossCopies:1,hordeSize:1,hordeInterval:1,rift:1};
   const CUSTOM_LIMITS={health:[.25,4],damage:[.25,3],speed:[.5,1.8],spawn:[.25,3],scaling:[.25,2.5],threatRate:[.5,2],elite:[0,3],bossHealth:[.25,5],bossCopies:[1,5],hordeSize:[.25,3],hordeInterval:[.5,2],rift:[0,2]};
@@ -226,12 +258,12 @@
   let player={x:0,z:0,y:0};
   let coopActors=[],activeActorId='p1',remotePlayer=null,nextNetId=1;
   const coopNet={mode:'solo',socket:null,room:'',connected:false,peerReady:null,addresses:[],seq:0,snapshotClock:0,inputClock:0,lastSnapshot:0,lastSnapshotSeq:0,buildReady:false,buildDirty:false,totemKey:'',reconnectTimer:0,manualClose:false,guestConfig:null};
-  let enemies=[],projectiles=[],enemyProjectiles=[],gems=[],particles=[],beams=[],zones=[],consumables=[],worldTotems=[],heroUnits=[],obstacles=[],obstacleGrid=new Map(),generatedObstacleCells=new Set(),obstacleGenerationX=Infinity,obstacleGenerationZ=Infinity,platforms=[],platformGroups=[],platformGrid=new Map(),platformGroupById=new Map(),generatedPlatformCells=new Set(),platformGenerationX=Infinity,platformGenerationZ=Infinity,mazeFlowField=new Map(),mazeFlowKey='',activeStandards=[],playerAttacksFaded=false,aoeVisualCulling=false,visibleAoeTotal=0,visibleAoeCulled=0,nextZoneVisualId=1,lastViewProjection=null,combatTextBuckets=new Map(),combatTexts=[];
+  let enemies=[],projectiles=[],enemyProjectiles=[],gems=[],particles=[],beams=[],zones=[],consumables=[],worldTotems=[],heroUnits=[],obstacles=[],obstacleGrid=new Map(),generatedObstacleCells=new Set(),obstacleGenerationX=Infinity,obstacleGenerationZ=Infinity,mazeFlowField=new Map(),mazeFlowKey='',activeStandards=[],playerAttacksFaded=false,aoeVisualCulling=false,visibleAoeTotal=0,visibleAoeCulled=0,nextZoneVisualId=1,lastViewProjection=null,combatTextBuckets=new Map(),combatTexts=[];
   const entityPools={enemy:[],projectile:[],enemyProjectile:[],particle:[],gem:[],consumable:[]},entityPoolLimits={enemy:1100,projectile:5000,enemyProjectile:600,particle:1800,gem:1800,consumable:80},combatTextNodePool=[];
   const visibleFrame={enemies:[],projectiles:[],enemyProjectiles:[],gems:[],particles:[],beams:[],zones:[],consumables:[],worldTotems:[],heroUnits:[]},visibleFrameLists=Object.values(visibleFrame);
   const visibleAoeCandidates=[],visibleAoeNear=[],visibleAoeKinds=new Set();
   const ENEMY_SPATIAL_CELL=6,ENEMY_SPATIAL_STALE_PAD=6,enemyCandidateScratch=Array.from({length:256},()=>[]),enemySpatialBucketPool=[];let enemySpatialGrid=new Map(),enemySpatialDirty=true,enemyCandidateScratchIndex=0;
-  let keys={},jumpQueued=false,touchMove={x:0,z:0},choiceKind='level',currentChoices=[],choiceActionMode='';
+  let keys={},touchMove={x:0,z:0},choiceKind='level',currentChoices=[],choiceActionMode='';
   let last=performance.now(),ambientTime=0,shake=0,uiTick=0,uiSlowTick=0,pendingLevels=0,pendingChests=0;
   function acquirePooled(type){const pool=entityPools[type],entity=pool?.pop()||{},hit=entity.hit instanceof Set?entity.hit:null;for(const key of Object.keys(entity))if(key!=='hit')delete entity[key];if(hit)hit.clear();return entity;}
   function recyclePooled(type,entity){const pool=entityPools[type];if(!pool||!entity||pool.length>=entityPoolLimits[type])return;if(entity.hit instanceof Set)entity.hit.clear();pool.push(entity);}
@@ -320,7 +352,6 @@
     };
   }
   const OBSTACLE_CELL_SIZE=10,OBSTACLE_MAX_HALF=3.4,MAZE_CELLS=7,MAZE_CELL_SIZE=6.4,MAZE_CHUNK_SIZE=MAZE_CELLS*MAZE_CELL_SIZE,MAZE_WALL_HALF=.38;
-  const PLATFORM_CELL_SIZE=30,PLATFORM_GRID_SIZE=12,PLATFORM_MAX_HALF=6,PLATFORM_STEP_HEIGHT=.76,PLATFORM_BODY_HEIGHT=2.15;
   const obstacleCellKey=(x,z)=>`${Math.floor(x/OBSTACLE_CELL_SIZE)}:${Math.floor(z/OBSTACLE_CELL_SIZE)}`;
   function addObstacle(obstacle){
     obstacles.push(obstacle);const key=obstacleCellKey(obstacle.x,obstacle.z),bucket=obstacleGrid.get(key);if(bucket)bucket.push(obstacle);else obstacleGrid.set(key,[obstacle]);
@@ -328,10 +359,34 @@
   function rebuildObstacleGrid(){
     obstacleGrid=new Map();for(const obstacle of obstacles){const key=obstacleCellKey(obstacle.x,obstacle.z),bucket=obstacleGrid.get(key);if(bucket)bucket.push(obstacle);else obstacleGrid.set(key,[obstacle]);}
   }
+  // Rotated groups share one layout across realities. Keep a clear lane between
+  // adjacent footprints even when both objects jitter towards the same edge.
+  const sceneryPlots=[
+    ['t.t','.s.','t.t'], ['.w.','p.p','..t'], ['tt.','t..','.ts'],
+    ['p.p','.a.','s.s'], ['.t.','..s','w..'], ['sps','...','t.t'],
+    ['...','.a.','...'], ['.tp','...','ss.'], ['..w','p..','w.t']
+  ];
+  const sceneryForms={
+    t:['tree',.94,.96,6.6], s:['stone',1.14,.86,2.4], p:['pillar',1,1,4.4],
+    w:['wall',2.08,.88,2.9], a:['shrine',1.78,1.32,5.1]
+  };
   function generateObstacleCell(gx,gz){
-    const cell=`${gx}:${gz}`;if(generatedObstacleCells.has(cell))return;generatedObstacleCells.add(cell);const holder={value:seedHash(`${state.seedCode}:obstacle-map:${cell}`)},next=()=>seededValue(holder);if(next()>.43)return;
-    const x=gx*OBSTACLE_CELL_SIZE+(next()-.5)*4.2,z=gz*OBSTACLE_CELL_SIZE+(next()-.5)*4.2;if(x*x+z*z<9.5**2)return;const long=next()<.38,vertical=next()<.5,wide=long?1.7+next()*1.35:.8+next()*.75,narrow=.72+next()*.65,hx=vertical?narrow:wide,hz=vertical?wide:narrow,obstacle={x,z,hx,hz,height:2.2+next()*2.6,variant:Math.floor(next()*3),seed:next()*TAU};
-    addObstacle(obstacle);
+    const cell=gx+':'+gz;
+    if(generatedObstacleCells.has(cell))return;
+    generatedObstacleCells.add(cell);
+    const px=Math.floor(gx/3),pz=Math.floor(gz/3);
+    const plot={value:seedHash(state.seedCode+':plot:'+px+':'+pz)};
+    const layout=sceneryPlots[Math.floor(seededValue(plot)*sceneryPlots.length)];
+    let i=gx-px*3,j=gz-pz*3;
+    for(let n=Math.floor(seededValue(plot)*4);n>0;n--)[i,j]=[2-j,i];
+    const form=sceneryForms[layout[j][i]];
+    if(!form)return;
+    const holder={value:seedHash(state.seedCode+':scenery:'+cell)},next=()=>seededValue(holder);
+    const [kind,width,depth,rise]=form,scale=.88+.22*next(),hx=width*scale,hz=depth*scale;
+    const x=gx*OBSTACLE_CELL_SIZE+(next()*2-1)*(2.35-hx);
+    const z=gz*OBSTACLE_CELL_SIZE+(next()*2-1)*(2.35-hz);
+    if(Math.hypot(x,z)<9+Math.max(hx,hz))return;
+    addObstacle({kind,x,z,hx,hz,height:rise*scale*(.86+.28*next()),variant:Math.floor(next()*3),seed:next()*TAU});
   }
   function mazeGate(kind,a,b){const holder={value:seedHash(`${state.seedCode}:maze-gate:${kind}:${a}:${b}`)};return Math.floor(seededValue(holder)*MAZE_CELLS);}
   function generateMazeChunk(chunkX,chunkZ){
@@ -344,66 +399,114 @@
     const leftGate=mazeGate('v',chunkX-1,chunkZ),topGate=mazeGate('h',chunkX,chunkZ-1);for(let z=0;z<MAZE_CELLS;z++)if(z!==leftGate)make(originX,originZ+(z+.5)*MAZE_CELL_SIZE,MAZE_WALL_HALF,wallLength);for(let x=0;x<MAZE_CELLS;x++)if(x!==topGate)make(originX+(x+.5)*MAZE_CELL_SIZE,originZ,wallLength,MAZE_WALL_HALF);
   }
   function ensureMapObstacles(x,z,force=false){
-    if(!['obstacles','maze'].includes(state.map))return;if(state.map==='maze'){const centerX=Math.floor((x+MAZE_CHUNK_SIZE/2)/MAZE_CHUNK_SIZE),centerZ=Math.floor((z+MAZE_CHUNK_SIZE/2)/MAZE_CHUNK_SIZE);if(!force&&centerX===obstacleGenerationX&&centerZ===obstacleGenerationZ)return;for(let gx=centerX-2;gx<=centerX+2;gx++)for(let gz=centerZ-2;gz<=centerZ+2;gz++)generateMazeChunk(gx,gz);obstacleGenerationX=centerX;obstacleGenerationZ=centerZ;canvas.dataset.obstacles=String(obstacles.length);return;}const centerX=Math.floor(x/OBSTACLE_CELL_SIZE),centerZ=Math.floor(z/OBSTACLE_CELL_SIZE);if(!force&&Math.abs(centerX-obstacleGenerationX)<4&&Math.abs(centerZ-obstacleGenerationZ)<4)return;
+    if(state.map!=='normal'&&state.map!=='maze')return;
+    if(state.map==='normal'&&state.coop)return;
+    if(state.map==='maze'){const centerX=Math.floor((x+MAZE_CHUNK_SIZE/2)/MAZE_CHUNK_SIZE),centerZ=Math.floor((z+MAZE_CHUNK_SIZE/2)/MAZE_CHUNK_SIZE);if(!force&&centerX===obstacleGenerationX&&centerZ===obstacleGenerationZ)return;for(let gx=centerX-2;gx<=centerX+2;gx++)for(let gz=centerZ-2;gz<=centerZ+2;gz++)generateMazeChunk(gx,gz);obstacleGenerationX=centerX;obstacleGenerationZ=centerZ;canvas.dataset.obstacles=String(obstacles.length);return;}const centerX=Math.floor(x/OBSTACLE_CELL_SIZE),centerZ=Math.floor(z/OBSTACLE_CELL_SIZE);if(!force&&Math.abs(centerX-obstacleGenerationX)<4&&Math.abs(centerZ-obstacleGenerationZ)<4)return;
     for(let gx=centerX-11;gx<=centerX+11;gx++)for(let gz=centerZ-11;gz<=centerZ+11;gz++)generateObstacleCell(gx,gz);obstacleGenerationX=centerX;obstacleGenerationZ=centerZ;canvas.dataset.obstacles=String(obstacles.length);
   }
   function generateMapObstacles(){
-    obstacles=[];obstacleGrid=new Map();generatedObstacleCells=new Set();obstacleGenerationX=Infinity;obstacleGenerationZ=Infinity;mazeFlowField=new Map();mazeFlowKey='';canvas.dataset.mazePathCells='0';if(!['obstacles','maze'].includes(state.map)){canvas.dataset.map=state.map||'normal';canvas.dataset.obstacles='0';canvas.dataset.obstacleSignature='';return;}
+    obstacles=[];obstacleGrid=new Map();generatedObstacleCells=new Set();obstacleGenerationX=Infinity;obstacleGenerationZ=Infinity;mazeFlowField=new Map();mazeFlowKey='';canvas.dataset.mazePathCells='0';if(state.map!=='normal'&&state.map!=='maze'){canvas.dataset.map=state.map||'normal';canvas.dataset.obstacles='0';canvas.dataset.obstacleSignature='';return;}
     ensureMapObstacles(0,0,true);canvas.dataset.map=state.map;canvas.dataset.obstacleSignature=obstacles.slice(0,12).map(obstacle=>`${obstacle.x.toFixed(2)},${obstacle.z.toFixed(2)},${obstacle.hx.toFixed(2)},${obstacle.hz.toFixed(2)}`).join('|');
-  }
-  const platformGridKey=(x,z)=>`${x}:${z}`;
-  function addPlatformSurface(surface){
-    platforms.push(surface);const minX=Math.floor((surface.x-surface.hx)/PLATFORM_GRID_SIZE),maxX=Math.floor((surface.x+surface.hx)/PLATFORM_GRID_SIZE),minZ=Math.floor((surface.z-surface.hz)/PLATFORM_GRID_SIZE),maxZ=Math.floor((surface.z+surface.hz)/PLATFORM_GRID_SIZE);for(let gx=minX;gx<=maxX;gx++)for(let gz=minZ;gz<=maxZ;gz++){const key=platformGridKey(gx,gz),bucket=platformGrid.get(key);if(bucket)bucket.push(surface);else platformGrid.set(key,[surface]);}
-  }
-  function platformSurfacesNear(x,z,radius=0){
-    if(!platforms.length)return[];const reach=radius+PLATFORM_MAX_HALF,minX=Math.floor((x-reach)/PLATFORM_GRID_SIZE),maxX=Math.floor((x+reach)/PLATFORM_GRID_SIZE),minZ=Math.floor((z-reach)/PLATFORM_GRID_SIZE),maxZ=Math.floor((z+reach)/PLATFORM_GRID_SIZE),found=[],seen=new Set();for(let gx=minX;gx<=maxX;gx++)for(let gz=minZ;gz<=maxZ;gz++)for(const surface of platformGrid.get(platformGridKey(gx,gz))||[])if(!seen.has(surface)){seen.add(surface);found.push(surface);}return found;
-  }
-  function platformSupportAt(x,z,maxHeight=Infinity){
-    let height=0,surface=null;for(const candidate of platformSurfacesNear(x,z,.05)){if(Math.abs(x-candidate.x)>candidate.hx+.03||Math.abs(z-candidate.z)>candidate.hz+.03||candidate.y>maxHeight+.04||candidate.y<=height)continue;height=candidate.y;surface=candidate;}return{height,surface};
-  }
-  function platformBodyHeight(entity){return Math.max(1.15,Number(entity?.bodyHeight)||Math.max(PLATFORM_BODY_HEIGHT,(Number(entity?.size)||1)*1.42));}
-  function platformVolumeBlocks(entity,x,z,radius=0){
-    const feet=Math.max(0,Number(entity?.y)||0),head=feet+platformBodyHeight(entity);for(const surface of platformSurfacesNear(x,z,radius)){if(Math.abs(x-surface.x)>=surface.hx+radius||Math.abs(z-surface.z)>=surface.hz+radius||surface.y<=feet+PLATFORM_STEP_HEIGHT+.04)continue;const bottom=surface.y-surface.thickness;if(bottom<head-.08&&surface.y>feet+.05)return true;}return false;
-  }
-  function platformFootprintBlocked(surfaces){return surfaces.some(surface=>nearbyObstacles(surface.x,surface.z,Math.max(surface.hx,surface.hz)).some(obstacle=>Math.abs(surface.x-obstacle.x)<surface.hx+obstacle.hx+.45&&Math.abs(surface.z-obstacle.z)<surface.hz+obstacle.hz+.45));}
-  function generatePlatformCell(gx,gz){
-    const cell=`${gx}:${gz}`;if(generatedPlatformCells.has(cell))return;generatedPlatformCells.add(cell);const holder={value:seedHash(`${state.seedCode}:platform-map:${cell}`)},next=()=>seededValue(holder);if(next()>.68)return;
-    const x=gx*PLATFORM_CELL_SIZE+(next()-.5)*8,z=gz*PLATFORM_CELL_SIZE+(next()-.5)*8;if(x*x+z*z<12**2)return;const height=3.65+next()*.75,hx=3.55+next()*.85,hz=2.9+next()*.75,side=Math.floor(next()*4),outX=side===0?1:side===1?-1:0,outZ=side===2?1:side===3?-1:0,alongHalf=outX?hx:hz,stepCount=7,stepDepth=1.25,stepHalfWidth=1.25,id=`platform:${cell}`,surfaces=[{groupId:id,kind:'deck',x,z,hx,hz,y:height,thickness:.46,variant:Math.floor(next()*3)}];
-    for(let index=1;index<=stepCount;index++){const top=height*index/stepCount,distance=alongHalf+(stepCount-index+.5)*stepDepth,sx=x+outX*distance,sz=z+outZ*distance;surfaces.push({groupId:id,kind:'step',x:sx,z:sz,hx:outX?stepDepth*.5:stepHalfWidth,hz:outZ?stepDepth*.5:stepHalfWidth,y:top,thickness:top,variant:Math.floor(next()*3)});}
-    if(platformFootprintBlocked(surfaces))return;const low=surfaces[1],group={id,x,z,hx,hz,height,side,outX,outZ,surfaces,stairBase:{x:low.x+outX*stepDepth*.7,z:low.z+outZ*stepDepth*.7},stairTop:{x:x+outX*Math.max(.4,alongHalf-.8),z:z+outZ*Math.max(.4,alongHalf-.8)}};platformGroups.push(group);platformGroupById.set(id,group);for(const surface of surfaces)addPlatformSurface(surface);
-  }
-  function ensurePlatforms(x,z,force=false){
-    const centerX=Math.floor(x/PLATFORM_CELL_SIZE),centerZ=Math.floor(z/PLATFORM_CELL_SIZE);if(!force&&Math.abs(centerX-platformGenerationX)<2&&Math.abs(centerZ-platformGenerationZ)<2)return;for(let gx=centerX-4;gx<=centerX+4;gx++)for(let gz=centerZ-4;gz<=centerZ+4;gz++)generatePlatformCell(gx,gz);platformGenerationX=centerX;platformGenerationZ=centerZ;canvas.dataset.platforms=String(platformGroups.length);
-  }
-  function generatePlatforms(){platforms=[];platformGroups=[];platformGrid=new Map();platformGroupById=new Map();generatedPlatformCells=new Set();platformGenerationX=Infinity;platformGenerationZ=Infinity;ensurePlatforms(0,0,true);canvas.dataset.platforms=String(platformGroups.length);}
-  function platformGroupSupporting(entity){const support=platformSupportAt(entity.x,entity.z,(Number(entity.y)||0)+PLATFORM_STEP_HEIGHT+.08);return support.surface?platformGroupById.get(support.surface.groupId)||null:null;}
-  function platformPursuitVector(entity,target){
-    const entityY=Number(entity.y)||0,targetY=Number(target.y)||0,difference=targetY-entityY;if(Math.abs(difference)<.18){entity.platformRouteId='';return null;}const group=difference>0?platformGroupSupporting(target):platformGroupSupporting(entity);if(!group){entity.platformRouteId='';return null;}let waypoint;if(difference>0){const baseDistance=Math.hypot(entity.x-group.stairBase.x,entity.z-group.stairBase.z),climbing=entity.platformRouteId===group.id||entityY>.15||baseDistance<=1.1;if(climbing)entity.platformRouteId=group.id;waypoint=climbing?group.stairTop:group.stairBase;}else{const routeId=`down:${group.id}`,topDistance=Math.hypot(entity.x-group.stairTop.x,entity.z-group.stairTop.z),descending=entity.platformRouteId===routeId||entityY<group.height-.15||topDistance<=1.1;if(descending)entity.platformRouteId=routeId;waypoint=descending?group.stairBase:group.stairTop;}const dx=waypoint.x-entity.x,dz=waypoint.z-entity.z,distance=Math.hypot(dx,dz)||1;return{x:dx/distance,z:dz/distance};
   }
   function nearbyObstacles(x,z,radius=0){
     if(!obstacles.length)return[];const reach=radius+OBSTACLE_MAX_HALF,minX=Math.floor((x-reach)/OBSTACLE_CELL_SIZE),maxX=Math.floor((x+reach)/OBSTACLE_CELL_SIZE),minZ=Math.floor((z-reach)/OBSTACLE_CELL_SIZE),maxZ=Math.floor((z+reach)/OBSTACLE_CELL_SIZE),found=[];
     for(let gx=minX;gx<=maxX;gx++)for(let gz=minZ;gz<=maxZ;gz++){const bucket=obstacleGrid.get(`${gx}:${gz}`);if(bucket)found.push(...bucket);}return found;
   }
   function pointBlockedByObstacle(x,z,radius=0){return nearbyObstacles(x,z,radius).some(obstacle=>Math.abs(x-obstacle.x)<obstacle.hx+radius&&Math.abs(z-obstacle.z)<obstacle.hz+radius);}
-  function obstacleSegmentHitT(x1,z1,x2,z2,padding=0){
-    if(!obstacles.length)return Infinity;const dx=x2-x1,dz=z2-z1,midX=(x1+x2)/2,midZ=(z1+z2)/2,reach=Math.hypot(dx,dz)/2+padding,buckets=nearbyObstacles(midX,midZ,reach),seen=new Set();let best=Infinity;
-    obstacleLoop:for(const obstacle of buckets){if(seen.has(obstacle))continue;seen.add(obstacle);let tMin=0,tMax=1;for(const [start,delta,min,max] of [[x1,dx,obstacle.x-obstacle.hx-padding,obstacle.x+obstacle.hx+padding],[z1,dz,obstacle.z-obstacle.hz-padding,obstacle.z+obstacle.hz+padding]]){if(Math.abs(delta)<1e-7){if(start<min||start>max)continue obstacleLoop;continue;}let a=(min-start)/delta,b=(max-start)/delta;if(a>b)[a,b]=[b,a];tMin=Math.max(tMin,a);tMax=Math.min(tMax,b);if(tMin>tMax)continue obstacleLoop;}if(tMax>=0&&tMin<=1)best=Math.min(best,Math.max(0,tMin));}
+  function boxHitT(box,x,z,dx,dz,padding){
+    const hx=box.hx+padding,hz=box.hz+padding;
+    let near=0,far=1;
+    if(Math.abs(dx)<1e-7){
+      if(Math.abs(x-box.x)>hx)return Infinity;
+    }else{
+      const a=(box.x-x)/dx,b=hx/Math.abs(dx);
+      near=Math.max(near,a-b);far=Math.min(far,a+b);
+      if(near>far)return Infinity;
+    }
+    if(Math.abs(dz)<1e-7){
+      if(Math.abs(z-box.z)>hz)return Infinity;
+    }else{
+      const a=(box.z-z)/dz,b=hz/Math.abs(dz);
+      near=Math.max(near,a-b);far=Math.min(far,a+b);
+    }
+    return near<=far?near:Infinity;
+  }
+  function obstacleSegmentHitT(x1,z1,x2,z2,padding=0,hit=null){
+    if(!obstacles.length)return Infinity;
+    const dx=x2-x1,dz=z2-z1,reach=Math.hypot(dx,dz)/2+padding;
+    let best=Infinity;
+    for(const box of nearbyObstacles((x1+x2)/2,(z1+z2)/2,reach)){
+      const t=boxHitT(box,x1,z1,dx,dz,padding);
+      if(t<best){best=t;if(hit)hit.box=box;}
+    }
     return best;
+  }
+  // The open map has isolated footprints. Route around the next one only,
+  // retaining the chosen side while approaching a corner to avoid oscillation.
+  function sceneryPursuitVector(e,target,radius,distance){
+    const dx=target.x-e.x,dz=target.z-e.z,look=Math.min(1,4/distance);
+    const pad=radius-.005,hit={};
+    obstacleSegmentHitT(e.x,e.z,e.x+dx*look,e.z+dz*look,pad,hit);
+    const b=hit.box;
+    if(!b){e.detour=null;return null;}
+    const visible=(from,to)=>boxHitT(b,from.x,from.z,to.x-from.x,to.z-from.z,pad)===Infinity;
+    const dist=(a,c)=>Math.hypot(a.x-c.x,a.z-c.z);
+    // A hero hugging cover can stand closer than a large enemy's centre.
+    // Aim for the same face at the enemy's clearance in that case.
+    const gapX=Math.abs(target.x-b.x)-b.hx,gapZ=Math.abs(target.z-b.z)-b.hz;
+    if(Math.max(gapX,gapZ)<pad){
+      target=gapX>gapZ
+        ?{x:b.x+Math.sign(target.x-b.x)*(b.hx+radius+.02),z:target.z}
+        :{x:target.x,z:b.z+Math.sign(target.z-b.z)*(b.hz+radius+.02)};
+      if(visible(e,target)){
+        e.detour=null;
+        const length=dist(e,target);
+        return length<.1?null:{x:(target.x-e.x)/length,z:(target.z-e.z)/length};
+      }
+    }
+    let next=e.detour;
+    if(!next||next.box!==b||dist(e,next)<.1||!visible(e,next)){
+      const corners=[];
+      for(const i of [-1,1])for(const j of [-1,1]){
+        corners.push({box:b,x:b.x+i*(b.hx+radius+.18),z:b.z+j*(b.hz+radius+.18)});
+      }
+      let best=Infinity;
+      next=null;
+      for(const a of corners){
+        const len=dist(e,a);
+        if(len<.1||!visible(e,a))continue;
+        let remaining=Infinity;
+        for(const c of corners){
+          if((a.x===c.x||a.z===c.z)&&visible(c,target))remaining=Math.min(remaining,dist(a,c)+dist(c,target));
+        }
+        if(len+remaining<best){best=len+remaining;next=a;}
+      }
+      e.detour=next;
+    }
+    if(!next)return null;
+    const length=dist(e,next);
+    return {x:(next.x-e.x)/length,z:(next.z-e.z)/length};
   }
   function lineBlockedByObstacle(x1,z1,x2,z2,padding=0){return obstacleSegmentHitT(x1,z1,x2,z2,padding)<=1;}
   function obstacleRayDistance(x,z,dx,dz,distance,padding=0){const t=obstacleSegmentHitT(x,z,x+dx*distance,z+dz*distance,padding);return Number.isFinite(t)?Math.max(0,distance*t):distance;}
   function moveWithObstacles(entity,dx,dz,radius=.5){
-    let clear=true;const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.32)),stepX=dx/steps,stepZ=dz/steps,playerControlled=entity===player;
-    for(let step=0;step<steps;step++){let old=entity.x;entity.x+=stepX;if(pointBlockedByObstacle(entity.x,entity.z,radius)||platformVolumeBlocks(entity,entity.x,entity.z,radius)){entity.x=old;clear=false;}else{const support=platformSupportAt(entity.x,entity.z,(Number(entity.y)||0)+PLATFORM_STEP_HEIGHT+.05).height;if(support>(Number(entity.y)||0)&&(Number(entity.jumpVelocity)||0)<=0)entity.y=support;else if(!playerControlled&&(Number(entity.jumpVelocity)||0)===0)entity.y=support;}old=entity.z;entity.z+=stepZ;if(pointBlockedByObstacle(entity.x,entity.z,radius)||platformVolumeBlocks(entity,entity.x,entity.z,radius)){entity.z=old;clear=false;}else{const support=platformSupportAt(entity.x,entity.z,(Number(entity.y)||0)+PLATFORM_STEP_HEIGHT+.05).height;if(support>(Number(entity.y)||0)&&(Number(entity.jumpVelocity)||0)<=0)entity.y=support;else if(!playerControlled&&(Number(entity.jumpVelocity)||0)===0)entity.y=support;}}
+    let clear=true;
+    const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.32)),stepX=dx/steps,stepZ=dz/steps;
+    for(let step=0;step<steps;step++){
+      if(pointBlockedByObstacle(entity.x+stepX,entity.z,radius))clear=false;
+      else entity.x+=stepX;
+      if(pointBlockedByObstacle(entity.x,entity.z+stepZ,radius))clear=false;
+      else entity.z+=stepZ;
+    }
     return clear;
   }
   function resolveObstacleOverlaps(entity,radius=.5){
     if(!obstacles.length)return entity;for(let pass=0;pass<4;pass++){let moved=false;for(const obstacle of nearbyObstacles(entity.x,entity.z,radius)){const left=obstacle.x-obstacle.hx-radius,right=obstacle.x+obstacle.hx+radius,top=obstacle.z-obstacle.hz-radius,bottom=obstacle.z+obstacle.hz+radius;if(entity.x<=left||entity.x>=right||entity.z<=top||entity.z>=bottom)continue;const choices=[[Math.abs(entity.x-left),0,left-.01],[Math.abs(right-entity.x),0,right+.01],[Math.abs(entity.z-top),1,top-.01],[Math.abs(bottom-entity.z),1,bottom+.01]].sort((a,b)=>a[0]-b[0]),choice=choices[0];if(choice[1]===0)entity.x=choice[2];else entity.z=choice[2];moved=true;}if(!moved)break;}return entity;
   }
   function openFloorPosition(x,z,radius=.4,maxDistance=12){
-    const blocked=(px,pz)=>pointBlockedByObstacle(px,pz,radius)||platformVolumeBlocks({y:0,size:Math.max(.55,radius*2)},px,pz,radius);if(!blocked(x,z))return{x,z};const angleOffset=(seedHash(`${state.seedCode}:open-floor:${x.toFixed(2)}:${z.toFixed(2)}`)%6283)/1000,step=Math.max(.55,radius*.55);for(let distance=step;distance<=maxDistance;distance+=step){const samples=Math.max(12,Math.ceil(TAU*distance/step));for(let i=0;i<samples;i++){const angle=angleOffset+i/samples*TAU,nx=x+Math.cos(angle)*distance,nz=z+Math.sin(angle)*distance;if(!blocked(nx,nz))return{x:nx,z:nz};}}const fallback={x,z};resolveObstacleOverlaps(fallback,radius);return fallback;
+    const blocked=(px,pz)=>pointBlockedByObstacle(px,pz,radius);if(!blocked(x,z))return{x,z};const angleOffset=(seedHash(`${state.seedCode}:open-floor:${x.toFixed(2)}:${z.toFixed(2)}`)%6283)/1000,step=Math.max(.55,radius*.55);for(let distance=step;distance<=maxDistance;distance+=step){const samples=Math.max(12,Math.ceil(TAU*distance/step));for(let i=0;i<samples;i++){const angle=angleOffset+i/samples*TAU,nx=x+Math.cos(angle)*distance,nz=z+Math.sin(angle)*distance;if(!blocked(nx,nz))return{x:nx,z:nz};}}const fallback={x,z};resolveObstacleOverlaps(fallback,radius);return fallback;
   }
-  function placeOnOpenFloor(entity,x,z,radius=.4,maxDistance=12){const position=openFloorPosition(x,z,radius,maxDistance);entity.x=position.x;entity.z=position.z;if('y'in entity)entity.y=platformSupportAt(entity.x,entity.z,PLATFORM_STEP_HEIGHT).height;return entity;}
+  function placeOnOpenFloor(entity,x,z,radius=.4,maxDistance=12){const position=openFloorPosition(x,z,radius,maxDistance);entity.x=position.x;entity.z=position.z;if('y'in entity)entity.y=0;return entity;}
   const mazeCellKey=(x,z)=>`${x}:${z}`;
   function rebuildMazeFlow(target=player){
     if(state.map!=='maze'){mazeFlowField=new Map();mazeFlowKey='';canvas.dataset.mazePathCells='0';return;}const targetX=Math.round(target.x/MAZE_CELL_SIZE),targetZ=Math.round(target.z/MAZE_CELL_SIZE),chunkX=Math.floor((target.x+MAZE_CHUNK_SIZE/2)/MAZE_CHUNK_SIZE),chunkZ=Math.floor((target.z+MAZE_CHUNK_SIZE/2)/MAZE_CHUNK_SIZE),key=`${targetX}:${targetZ}:${chunkX}:${chunkZ}:${generatedObstacleCells.size}`;if(key===mazeFlowKey)return;
@@ -719,9 +822,10 @@
     if(isCoop())closeCoop();
     resetFloatingStick();
     audio.init();
-    state=makeRun();player={x:0,z:0,y:0};jumpQueued=false;enemies=[];activeStandards=[];projectiles=[];enemyProjectiles=[];gems=[];particles=[];beams=[];zones=[];consumables=[];worldTotems=[];heroUnits=[];clearCombatTexts();generateMapObstacles();generatePlatforms();
+    state=makeRun();player={x:0,z:0,y:0};enemies=[];activeStandards=[];projectiles=[];enemyProjectiles=[];gems=[];particles=[];beams=[];zones=[];consumables=[];worldTotems=[];heroUnits=[];clearCombatTexts();generateMapObstacles();
     document.body.classList.toggle('rtx-mode',state.graphics==='rtx');
     pendingLevels=0;pendingChests=0;shake=0;uiTick=uiSlowTick=0;nextNetId=1;remotePlayer=null;applyHeroLoadout();applyChallengeLoadout();coopActors=[captureLocalActor('p1','Игрок 1')];abyss.reset();bloodEvents.length=0;
+    startRealities();
     $('#menu').classList.remove('active');
     $('#hud').classList.remove('hidden');
     $('#endScreen').classList.add('hidden');$('#pauseScreen').classList.add('hidden');$('#choiceScreen').classList.add('hidden');$('#buildInspector').classList.add('hidden');
@@ -734,7 +838,9 @@
   function returnMenu() {
     if(isCoop())closeCoop();
     resetFloatingStick();
-    state={mode:'menu'};abyss.reset();bloodEvents.length=0;jumpQueued=false;enemies=[];activeStandards=[];projectiles=[];enemyProjectiles=[];gems=[];particles=[];beams=[];zones=[];consumables=[];worldTotems=[];heroUnits=[];clearCombatTexts();obstacles=[];obstacleGrid=new Map();generatedObstacleCells=new Set();obstacleGenerationX=Infinity;obstacleGenerationZ=Infinity;platforms=[];platformGroups=[];platformGrid=new Map();platformGroupById=new Map();generatedPlatformCells=new Set();platformGenerationX=Infinity;platformGenerationZ=Infinity;mazeFlowField=new Map();mazeFlowKey='';canvas.dataset.platforms='0';canvas.dataset.mazePathCells='0';
+    document.body.style.removeProperty('--signal');
+    delete document.body.dataset.arenaTheme;delete canvas.dataset.arenaTheme;delete canvas.dataset.arenaThemeName;
+    state={mode:'menu'};abyss.reset();bloodEvents.length=0;enemies=[];activeStandards=[];projectiles=[];enemyProjectiles=[];gems=[];particles=[];beams=[];zones=[];consumables=[];worldTotems=[];heroUnits=[];clearCombatTexts();obstacles=[];obstacleGrid=new Map();generatedObstacleCells=new Set();obstacleGenerationX=Infinity;obstacleGenerationZ=Infinity;mazeFlowField=new Map();mazeFlowKey='';canvas.dataset.mazePathCells='0';
     coopActors=[];remotePlayer=null;$('#coopChoicePanel').classList.add('hidden');$('#coopPeerHud').classList.add('hidden');
     document.body.classList.toggle('rtx-mode',selectedGraphics==='rtx');document.body.classList.remove('target-lock-active');$('#targetLockHud').classList.add('hidden');canvas.dataset.targetMode='auto';canvas.dataset.targetNid='';$('#buildInspector').classList.add('hidden');
     $('#hud').classList.add('hidden');$$('.overlay').forEach(e=>e.classList.add('hidden'));$('#menu').classList.add('active');
@@ -813,7 +919,7 @@
   }
   function pauseToggle() {
     if(isCoop()){toast('<b>КООПЕРАТИВ</b> · общая пауза отключена, забег продолжается','#38f3ff');return;}
-    if(state.mode==='playing'){resetFloatingStick();jumpQueued=false;state.mode='paused';$('#pauseScreen').classList.remove('hidden');}
+    if(state.mode==='playing'){resetFloatingStick();state.mode='paused';$('#pauseScreen').classList.remove('hidden');}
     else if(state.mode==='paused'){state.mode='playing';$('#pauseScreen').classList.add('hidden');audio.init();}
   }
   function loadBest(){const rush=selectedRunPace==='rush',key=rush?'riftBestRush':'riftBest';$('#bestTime').textContent=`Рекорд${rush?' 10 мин':''}: ${formatTime(Number(localStorage.getItem(key)||0))}`;}
@@ -835,6 +941,9 @@
   function setHudStyle(selector,property,value){const element=$(selector),next=String(value);if(element&&element.style[property]!==next)element.style[property]=next;}
   function updateUI(force=false) {
     if(!state.stats)return;const s=state.stats,slow=force||uiSlowTick<=0;
+    setHudText('#entityName',HEROES[state.hero]?.name||'ГЕРОЙ');
+    setHudText('#shieldText',s.shieldMax?'[ '+s.shield+'/'+s.shieldMax+' ]':'');
+    $('#hud').classList.toggle('hp-critical',s.hp/s.maxHp<=.25);
     setHudText('#hpText',`${Math.ceil(s.hp)} / ${Math.ceil(s.maxHp)}`);setHudStyle('#hpBar','width',`${clamp(s.hp/s.maxHp*100,0,100)}%`);
     setHudText('#levelText',`LV ${s.level}`);setHudText('#xpText',`${Math.floor(s.xp)} / ${s.xpNeed}`);setHudStyle('#xpBar','width',`${clamp(s.xp/s.xpNeed*100,0,100)}%`);setHudText('#timer',state.overtime?'+'+formatTime(state.time-runDuration()):formatTime(state.time));
     setHudText('#hordeTimer',state.overtime?'—':state.hordeRemaining>0?(state.hordeDuration>0?`ВХОД · ${Math.max(1,Math.ceil(state.hordeDuration))}с`:'ВХОДИТ'):formatTime(Math.max(0,state.nextHorde-state.time)));
@@ -988,9 +1097,39 @@
   function choicePreviewHTML(u,kind){
     if(isTotemChoice(kind))return'';if(u.type==='ЭВОЛЮЦИЯ'){const effects=(CODEX_EVOLUTION_STATS[u.id]||[]).slice(0,5);return effects.length?`<div class="choice-preview"><strong>ПОСЛЕ ВЫБОРА</strong>${effects.map(effect=>`<div class="choice-preview-note">• ${effect}</div>`).join('')}</div>`:'';}if(u.type==='РЕЗОНАНС РАЗЛОМА')return`<div class="choice-preview"><strong>РЕЗОНАНС И ЦЕНА</strong>${(u.preview||[]).map(([label,value])=>`<div class="choice-preview-row"><span>${label}</span><b><i>${value}</i></b></div>`).join('')}</div>`;let rows=u.type==='ОРУЖИЕ'?weaponChoiceRows(u):simulatedChoiceRows(u);if(!rows.length)rows=(CODEX_ITEM_IMPACTS[u.id]||[]).slice(0,4).map(label=>({label:label.toLocaleUpperCase('ru'),before:'текущий ранг',after:'усилится'}));return rows.length?`<div class="choice-preview"><strong>ХАРАКТЕРИСТИКИ ПОСЛЕ ВЫБОРА</strong>${rows.map(row=>`<div class="choice-preview-row"><span>${row.label}</span><b>${row.before} → <i>${row.after}</i></b></div>`).join('')}</div>`:'';
   }
+  const weaponPrints={
+    blaster:"       .-»\n[▤]══╬══=»\n       '-»",
+    aura:"   .─┬─.\n ((  @  ))\n   '─┴─'",
+    orbit:"   /─╮ ✦\n ◀(  @  )▶\n ✦ ╰─/",
+    lightning:" o──┐   o\n   ╱└─╱\n  o   └─o",
+    meteor:"   ╱ ╱ ╱\n  ╱╱ ╱\n (●)",
+    saw:"  ╱╲╱╲\n ≪ (○) ≫\n  ╲╱╲╱",
+    frost:"  ╲ ║ ╱\n ═══✳═══\n  ╱ ║ ╲",
+    drone:" ╤═╤ ╤═╤\n  ╰[◉]╯\n  ╱   ╲",
+    gravity:"  ╭───╮\n→ ((●)) ←\n  ╰───╯",
+    firetrail:"     (\n  ) ( )\n ((ψ)ψ))",
+    riftlance:"       ╱╲\n──══╬═══►\n       ╲╱",
+    boomerang:"     ◢╱\n  ◢██╱\n     ◥╲",
+    prism:"     ╱ ╱→\n────△───→\n     ╲ ╲→",
+    mines:"    │\n  ╭─┴─╮\n══╧═●═╧══",
+    mortar:"    ···.\n  ╱     •\n ╧═╧    ×",
+    chrononeedles:" ───┄►\n   ═══┄►\n ───┄►",
+    seismic:"   ⌁ ⌁\n─╲╱╲│╱╲╱─\n   ⌁ ⌁",
+    nanoswarm:" ‹×›   ×\n   ‹×›\n ×   ‹×›",
+    mirrordisc:"  ╲ ┃ ╱\n   ↘┃↗\n    ◊",
+    resonance:"   ╭╩╮\n ))│ │((\n  ═╧●╧═",
+    katana:"       ◢╱\n   ╱╱╱╱\n═╬╱",
+    flamethrower:"     .-≈ψ\n[▤]═≡≈≋ψψ\n     '-≈ψ"
+  };
+  function choicePrint(item){
+    const glyph=weaponPrints[item.weapon||item.id];
+    const art=glyph||['╭───┬───╮','│   '+item.icon+'   │','╰───┴───╯'].join('\n');
+    return '<span class="choice-print" aria-hidden="true">'+inspectorEsc(art)+'</span>';
+  }
   function renderSoloChoiceCards(){
     $('#choiceCards').classList.toggle('four-choices',currentChoices.length===4);
-    $('#choiceCards').innerHTML=currentChoices.map((u,i)=>{const r=rarityStyle[u.rarity],lvl=choiceLevel(u,choiceKind),unlocks=choiceKind==='level'?itemsUnlockedByChoice(u):[],evolutionHints=choiceKind==='level'?evolutionHintsForChoice(u):[];return `<button class="choice-card${unlocks.length?' has-unlocks':''}${evolutionHints.length?' has-evolution-hint':''}" data-index="${i}" style="--rarity:${r.color};--glow:${r.glow}"><span class="choice-num">${i+1}</span><div class="choice-icon">${u.icon}</div><span class="choice-type">${r.label} · ${u.type}</span><h3>${u.name}</h3><p>${u.desc()}</p>${evolutionHints.length?`<div class="choice-evolutions"><b>РЕЦЕПТ ЭВОЛЮЦИИ</b>${evolutionHints.map(hint=>`<span><i>${hint.weapon?.icon||'◆'}</i><strong>${hint.weapon?.name||hint.evolution.weapon} · ур. ${hint.weaponLevel}/8</strong><em>→ ${hint.evolution.name}${hint.ready?' · ГОТОВО':''}</em></span>`).join('')}</div>`:''}${unlocks.length?`<div class="choice-unlocks"><b>РАЗБЛОКИРУЕТ ПРЕДМЕТЫ</b><span>${unlocks.map(item=>item.name).join(' · ')}</span></div>`:''}${choicePreviewHTML(u,choiceKind)}<span class="level-up">${isTotemChoice(choiceKind)?(lvl?`СТУПЕНЬ ${lvl} → ${lvl+1}`:'АКТИВИРОВАТЬ'):(lvl?`УРОВЕНЬ ${lvl} → ${lvl+1}`:'НОВОЕ ОТКРЫТИЕ')}</span></button>`;}).join('');
+    $('.choice-hint').textContent='[ '+currentChoices.map((_,i)=>i+1).join(' / ')+' ]  ВЫБРАТЬ';
+    $('#choiceCards').innerHTML=currentChoices.map((u,i)=>{const r=rarityStyle[u.rarity],lvl=choiceLevel(u,choiceKind),unlocks=choiceKind==='level'?itemsUnlockedByChoice(u):[],evolutionHints=choiceKind==='level'?evolutionHintsForChoice(u):[];return `<button class="choice-card${unlocks.length?' has-unlocks':''}${evolutionHints.length?' has-evolution-hint':''}" data-index="${i}" data-tier="${u.rarity}" style="--rarity:${r.color};--glow:${r.glow}"><span class="choice-num">[0${i+1}]</span>${choicePrint(u)}<span class="choice-type">${r.label} · ${u.type}</span><h3>${u.name}</h3><p>${u.desc()}</p>${evolutionHints.length?`<div class="choice-evolutions"><b>РЕЦЕПТ ЭВОЛЮЦИИ</b>${evolutionHints.map(hint=>`<span><i>${hint.weapon?.icon||'◆'}</i><strong>${hint.weapon?.name||hint.evolution.weapon} · ур. ${hint.weaponLevel}/8</strong><em>→ ${hint.evolution.name}${hint.ready?' · ГОТОВО':''}</em></span>`).join('')}</div>`:''}${unlocks.length?`<div class="choice-unlocks"><b>РАЗБЛОКИРУЕТ ПРЕДМЕТЫ</b><span>${unlocks.map(item=>item.name).join(' · ')}</span></div>`:''}${choicePreviewHTML(u,choiceKind)}<span class="level-up">${isTotemChoice(choiceKind)?(lvl?`СТУПЕНЬ ${lvl} → ${lvl+1}`:'АКТИВИРОВАТЬ'):(lvl?`УРОВЕНЬ ${lvl} → ${lvl+1}`:'НОВОЕ ОТКРЫТИЕ')}</span></button>`;}).join('');
     $$('.choice-card').forEach(card=>card.addEventListener('click',()=>pickChoice(Number(card.dataset.index))));
   }
   function updateSoloChoiceActions(){
@@ -1005,6 +1144,7 @@
     if(state.mode!=='playing'&&!(chained&&state.mode==='choice'))return;
     choiceKind=kind==='chest'?'boss':kind;choiceActionMode='';state.mode='choice';currentChoices=getChoices(choiceKind,{consumeKept:true});
     if(!currentChoices.length){if(choiceKind==='level')pendingLevels=0;if(choiceKind==='boss')pendingChests=0;state.mode='playing';$('#choiceScreen').classList.add('hidden');return;}
+    $('#bossReality').hidden=choiceKind!=='boss';
     const boss=choiceKind==='boss',endless=choiceKind==='endless',resonance=choiceKind==='level'&&currentChoices.every(u=>u.type==='РЕЗОНАНС РАЗЛОМА');$('#choiceKicker').textContent=choiceKind==='totem'?'ПРОБУЖДЕНИЕ ТОТЕМА':endless?'БЕСКОНЕЧНЫЙ РАЗЛОМ':boss?'СЕРДЦЕ ПОВЕРЖЕННОГО БОССА':resonance?'ОБЫЧНЫЕ УЛУЧШЕНИЯ ИСЧЕРПАНЫ':pendingLevels>1?`ЕЩЁ ВЫБОРОВ: ${pendingLevels}`:`УРОВЕНЬ ${state.stats.level}`;
     $('#choiceTitle').textContent=choiceKind==='totem'?'ВЫБЕРИ СВОЁ ПРОКЛЯТИЕ':endless?'ПРИМИ ФИНАЛЬНЫЙ ТОТЕМ':boss?'ВЫБЕРИ УНИКАЛЬНУЮ РЕЛИКВИЮ':resonance?'РЕЗОНАНС РАЗЛОМА':'ВЫБЕРИ УСИЛЕНИЕ';
     $('#choiceSubtitle').textContent=choiceKind==='totem'?'Сложность растёт навсегда, но вместе с ней растёт опыт.':endless?'Теперь каждый выбор рассчитан на уже сломанный билд.':boss?'Эти реликвии невозможно получить при обычном повышении уровня.':resonance?'Каждый выбор усиливает билд, но одновременно повышает здоровье и скорость врагов.':`Оружие ${equippedWeaponIds().length}/${currentWeaponSlotLimit()} · предметы ${equippedItemIds().length}/${ITEM_SLOT_LIMIT}. Повторный выбор повышает ранг.`;
@@ -1381,6 +1521,7 @@
   function killProcCoefficient(source){if(source==='flamethrower')return .35;if(NON_RECURSIVE_SOURCES.has(source))return 0;if(['firetrail','storm','voidPressure','mines','mortar','seismic'].includes(source))return .35;return 1;}
   function killEnemy(e,source='unknown',angle=0,crit=false) {
     if(e.dead)return;const wasLocked=player.lockedTargetNid===e.nid;e.dead=true;leaveBlood(e,angle,crit);clearTargetLocksForEnemy(e);const s=state.stats,procCoefficient=killProcCoefficient(source);s.kills++;s.killsBySource=s.killsBySource||{};s.killsBySource[source]=(s.killsBySource[source]||0)+1;dropGem(e);dropConsumable(e);burst(e.x,e.z,e.boss||e.miniboss?COLORS.amber:e.elite?COLORS.violet:COLORS.white,e.boss||e.miniboss?32:e.elite?16:5,e.boss||e.miniboss?2:1);
+    if(e.boss||e.miniboss)nextReality();
     if((e.boss||e.miniboss)&&state.balance)state.balance.events.push({type:e.boss?'boss_kill':'miniboss_kill',time:Number(state.time.toFixed(2)),nid:e.nid,kind:e.bossKind||e.type,name:e.bossName||e.type,ttk:Number(Math.max(0,state.time-(e.spawnedAt??state.time)).toFixed(2)),source});
     if(state.hero==='duelist'&&wasLocked){state.buffs.duelist=Math.max(state.buffs.duelist,5);toast('<b>ДУЭЛЬ ЗАВЕРШЕНА</b> · скорость и критический шанс усилены','#dcefff');}
     if(state.hero==='necromancer'&&s.kills%35===0){heroUnits.push({kind:'minion',owner:activeActorId,x:e.x,z:e.z,life:30,max:30,attackClock:.2,seed:gameRandom()*TAU});s.heroActivations=(s.heroActivations||0)+1;while(heroUnits.filter(unit=>unit.kind==='minion'&&unit.owner===activeActorId).length>8)heroUnits.splice(heroUnits.findIndex(unit=>unit.kind==='minion'&&unit.owner===activeActorId),1);burst(e.x,e.z,COLORS.violet,9,.65);}
@@ -1498,7 +1639,7 @@
   const NON_RECURSIVE_SOURCES=new Set(['critburst','killnova','corpseFire','flamethrower','flamethrowerBurn','thorns','discharge','shardburst','unstableDuplicate','mineLink','riftScar','pyroblast','guardianNova']);
   function weaponLevel(id){return(state.weapons[id]||0)+((state.stats.forgeWeapons||[]).includes(id)?1:0);}
   function anchorActive(){return Boolean(state.stats.hunterAnchor&&player.stationaryTime>=2);}
-  function riftwalkerActive(){if(state.hero!=='riftwalker')return false;if(!obstacles.length)return Boolean(player.moving&&(player.inertiaCharge||0)>.8);return nearbyObstacles(player.x,player.z,2.4).some(obstacle=>Math.abs(player.x-obstacle.x)<obstacle.hx+2.1&&Math.abs(player.z-obstacle.z)<obstacle.hz+2.1);}
+  function riftwalkerActive(){if(state.hero!=='riftwalker')return false;if(state.map==='normal'||!obstacles.length)return Boolean(player.moving&&(player.inertiaCharge||0)>.8);return nearbyObstacles(player.x,player.z,2.4).some(obstacle=>Math.abs(player.x-obstacle.x)<obstacle.hx+2.1&&Math.abs(player.z-obstacle.z)<obstacle.hz+2.1);}
   function attackSize(){return state.stats.projSize*(anchorActive()?1+state.stats.hunterAnchor*.08:1);}
   function projectileSize(base){return base*attackSize();}
   function areaRadius(base){return base*attackSize()*Math.pow(.94,state.stats.blackPowder||0);}
@@ -1784,7 +1925,7 @@
       if(e.burrowWindup>0){e.burrowWindup-=dt;if(e.burrowWindup<=0){e.burrowWindup=0;burst(e.x,e.z,COLORS.red,13,.8);if(e.bossBurrowAttack){fireBossRadial(e,14,.38);e.bossBurrowAttack=false;}audio.tone(105,.16,'sawtooth',.025);}continue;}
       if(e.type==='absorber'){e.absorbClock-=dt;if(e.absorbClock<=0){e.absorbActive=!e.absorbActive;e.absorbClock=e.absorbActive?rand(4.2,3.2):rand(3,2.2);burst(e.x,e.z,e.absorbActive?COLORS.cyan:COLORS.violet,6,.45);}}
       const target=closestActor(e);if(!target)continue;if(updateBossSpecial(e,target,dt))continue;const targetPlayer=target.entity;let dx=targetPlayer.x-e.x,dz=targetPlayer.z-e.z,d=Math.hypot(dx,dz)||1;
-      const bossLike=e.boss||e.miniboss,controlScale=bossLike?Math.min(e.affix==='relentless'?.2:1,.35):(e.affix==='relentless'?.2:1),slowPower=Math.max(e.slowPower||0,(e.chronoStacks||0)*.04,e.freezeTime>0?.96:0)*controlScale,slow=e.slow>0?1-slowPower:1,standardBoost=!bossLike&&e.type!=='standard'&&enemyCandidates(e.x,e.z,8.2).some(standard=>standard.type==='standard'&&!standard.dead&&standard.burrowWindup<=0&&dist2(e,standard)<8.2**2),speed=e.speed*slow*timeSpeed*lateScale.speed*(standardBoost?1.28:1),radius=Math.max(.3,e.size*.52),platformRoute=platformPursuitVector(e,targetPlayer),pursuit=platformRoute||mazePursuitVector(e,targetPlayer,radius),moveX=pursuit?.x??dx/d,moveZ=pursuit?.z??dz/d,clearPath=!lineBlockedByObstacle(e.x,e.z,targetPlayer.x,targetPlayer.z,Math.min(1.15,radius*.72));let contactMult=1;
+      const bossLike=e.boss||e.miniboss,controlScale=bossLike?Math.min(e.affix==='relentless'?.2:1,.35):(e.affix==='relentless'?.2:1),slowPower=Math.max(e.slowPower||0,(e.chronoStacks||0)*.04,e.freezeTime>0?.96:0)*controlScale,slow=e.slow>0?1-slowPower:1,standardBoost=!bossLike&&e.type!=='standard'&&enemyCandidates(e.x,e.z,8.2).some(standard=>standard.type==='standard'&&!standard.dead&&standard.burrowWindup<=0&&dist2(e,standard)<8.2**2),speed=e.speed*slow*timeSpeed*lateScale.speed*(standardBoost?1.28:1),radius=Math.max(.3,e.size*.52),pursuit=state.map==='maze'?mazePursuitVector(e,targetPlayer,radius):sceneryPursuitVector(e,targetPlayer,radius,d),moveX=pursuit?.x??dx/d,moveZ=pursuit?.z??dz/d,clearPath=!(bossLike||e.type==='charger'||e.type==='shooter')||!lineBlockedByObstacle(e.x,e.z,targetPlayer.x,targetPlayer.z,Math.min(1.15,radius*.72));let contactMult=1;
       if(bossLike&&e.bossWaveWindup>0){/* Босс замирает на коротком читаемом замахе. */}
       else if(bossLike&&e.bossDashTime>0){if(!moveWithObstacles(e,e.bossDashVx*dt,e.bossDashVz*dt,Math.max(.3,e.size*.52)))e.bossDashTime=0;else e.bossDashTime-=dt;contactMult=1.3;}
       else if(bossLike&&e.bossDashWindup>0){e.bossDashWindup-=dt;if(e.bossDashWindup<=0){const al=Math.hypot(dx,dz)||1;e.bossDashVx=dx/al*speed*7;e.bossDashVz=dz/al*speed*7;e.bossDashTime=.72;}}
@@ -1794,7 +1935,7 @@
         else if(e.chargeWindup>0){e.chargeWindup-=dt;if(e.chargeWindup<=0){const ax=targetPlayer.x-e.x,az=targetPlayer.z-e.z,al=Math.hypot(ax,az)||1;e.chargeVx=ax/al*speed*3.5;e.chargeVz=az/al*speed*3.5;e.chargeTime=.68;}}
         else{moveWithObstacles(e,moveX*speed*dt,moveZ*speed*dt,radius);e.chargeClock-=dt;if(e.chargeClock<=0&&d>4&&d<21&&clearPath){e.chargeWindup=.38;e.chargeClock=rand(6.2,4.1);beams.push({x1:e.x,z1:e.z,x2:targetPlayer.x,z2:targetPlayer.z,life:.38,max:.38,color:COLORS.red});}}
       }else if(e.type==='shooter'){
-        const move=platformRoute?1:clearPath?(d>14?1:d<8?-.72:0):1,strafe=platformRoute?0:clearPath?Math.sin(state.time*1.7+e.seed)*.2:0;moveWithObstacles(e,(moveX*move-moveZ*strafe)*speed*dt,(moveZ*move+moveX*strafe)*speed*dt,radius);
+        const move=clearPath?(d>14?1:d<8?-.72:0):1,strafe=clearPath?Math.sin(state.time*1.7+e.seed)*.2:0;moveWithObstacles(e,(moveX*move-moveZ*strafe)*speed*dt,(moveZ*move+moveX*strafe)*speed*dt,radius);
         e.rangedAttack-=dt;if(e.rangedAttack<=0&&d<26&&!lineBlockedByObstacle(e.x,e.z,targetPlayer.x,targetPlayer.z,.08)){withActor(target,()=>fireEnemyShot(e));e.rangedAttack=rand(4.4,3);}
       }else{moveWithObstacles(e,moveX*speed*dt,moveZ*speed*dt,radius);}
       if(bossLike){
@@ -1807,7 +1948,7 @@
       const meleeRange=e.size*.56+(target.hero==='guardian'?.3:.42);
       if(d<meleeRange&&Math.abs((Number(e.y)||0)-(Number(targetPlayer.y)||0))<Math.max(1.05,e.size*.9)){withActor(target,()=>{const canVampire=e.affix==='vampiric'&&state.invuln<=0&&state.buffs.immortal<=0;hurtPlayer(e.damage*contactMult,e);if(canVampire)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.12)});}
     }
-    resolveEnemyCrowding(dt);for(const enemy of enemies)if(!enemy.dead){if(obstacles.length)resolveObstacleOverlaps(enemy,Math.max(.3,enemy.size*.52));const support=platformSupportAt(enemy.x,enemy.z,(Number(enemy.y)||0)+PLATFORM_STEP_HEIGHT+.05).height;enemy.y=support;}
+    resolveEnemyCrowding(dt);for(const enemy of enemies)if(!enemy.dead){if(obstacles.length)resolveObstacleOverlaps(enemy,Math.max(.3,enemy.size*.52));}
     const survivors=liveActors();
     for(let i=enemies.length-1;i>=0;i--){
       const e=enemies[i];
@@ -1913,19 +2054,9 @@
   function updateParticles(dt) {
     for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=9*dt;if(p.y<.05){p.y=.05;p.vy*=-.25;}if(p.life<=0)removePooledAt(particles,i,'particle');}
   }
-  function updateJumpMotion(entity,dt,jumpPressed,moving){
-    entity.y=Math.max(0,Number(entity.y)||0);entity.jumpVelocity=Number(entity.jumpVelocity)||0;entity.bhopSpeed=clamp(Number(entity.bhopSpeed)||1,1,BHOP_MAX_SPEED);entity.bhopGrace=Math.max(0,Number(entity.bhopGrace)||0);entity.jumpBuffer=Math.max(0,(Number(entity.jumpBuffer)||0)-dt);if(jumpPressed)entity.jumpBuffer=JUMP_BUFFER;
-    let support=platformSupportAt(entity.x,entity.z,entity.y+PLATFORM_STEP_HEIGHT+.06).height,grounded=entity.jumpVelocity===0&&Math.abs(entity.y-support)<=.06;
-    if(grounded){entity.y=support;entity.jumpVelocity=0;entity.bhopGrace=Math.max(0,entity.bhopGrace-dt);}
-    else{const previousY=entity.y;entity.jumpVelocity-=JUMP_GRAVITY*dt;const nextY=entity.y+entity.jumpVelocity*dt,landing=platformSupportAt(entity.x,entity.z,previousY+.06).height;if(entity.jumpVelocity<=0&&nextY<=landing&&previousY>=landing-.08){entity.y=landing;entity.jumpVelocity=0;entity.bhopGrace=BHOP_GRACE;grounded=true;support=landing;}else entity.y=Math.max(0,nextY);}
-    if(!moving&&grounded){entity.bhopSpeed=1;entity.bhopGrace=0;}
-    if(grounded&&entity.jumpBuffer>0){const chained=moving&&entity.bhopGrace>0;entity.bhopSpeed=chained?Math.min(BHOP_MAX_SPEED,entity.bhopSpeed+BHOP_GAIN):1;entity.jumpVelocity=JUMP_VELOCITY;entity.y=support+.001;entity.jumpBuffer=0;entity.bhopGrace=0;grounded=false;}
-    else if(grounded&&entity.bhopGrace<=0)entity.bhopSpeed=1;
-    return entity.bhopSpeed;
-  }
   function updatePlayer(dt,input=null) {
     const movement=input||currentInput();let {x,z}=movement;
-    const l=Math.hypot(x,z),moving=l>0,contractSpeed=state.stats.bloodContract&&state.stats.hp<state.stats.maxHp*.5?1.12:1,bhopSpeed=updateJumpMotion(player,dt,!isCoop()&&Boolean(movement.jump),moving),moveBuff=speedBuffMultiplier()*contractSpeed*bhopSpeed;player.moving=moving;if(l>0){x/=Math.max(1,l);z/=Math.max(1,l);moveWithObstacles(player,x*state.stats.speed*moveBuff*dt,z*state.stats.speed*moveBuff*dt,.52);player.moveDir=Math.atan2(z,x);}ensureMapObstacles(player.x,player.z);if(!isCoop())ensurePlatforms(player.x,player.z);
+    const l=Math.hypot(x,z),moving=l>0,contractSpeed=state.stats.bloodContract&&state.stats.hp<state.stats.maxHp*.5?1.12:1,moveBuff=speedBuffMultiplier()*contractSpeed;player.moving=moving;if(l>0){x/=Math.max(1,l);z/=Math.max(1,l);moveWithObstacles(player,x*state.stats.speed*moveBuff*dt,z*state.stats.speed*moveBuff*dt,.52);player.moveDir=Math.atan2(z,x);}ensureMapObstacles(player.x,player.z);
     player.stationaryTime=player.moving?0:Math.min(10,(player.stationaryTime||0)+dt);player.inertiaCharge=clamp((player.inertiaCharge||0)+(player.moving?dt/1.2:-dt/1.5),0,1);
     if(player.moving)player.dir=player.moveDir;
     if(state.hardcore){state.stats.maxHp=1;state.stats.hp=Math.min(1,state.stats.hp);}
@@ -1962,9 +2093,11 @@
     resize();
     const menu=state.mode==='menu',focus=menu?{x:0,z:0}:player;
     const detailed=(menu?selectedGraphics:state.graphics)==='rtx';
-    const dominantTheme=ARENA_THEMES[menu?0:Math.min(3,Math.floor(runTimelineTime()/450))];
-    if(document.body.dataset.arenaTheme!==dominantTheme.id){document.body.dataset.arenaTheme=dominantTheme.id;canvas.dataset.arenaTheme=dominantTheme.id;canvas.dataset.arenaThemeName=dominantTheme.name;const zoneName=$('#arenaZoneName'),zoneHud=$('#arenaZoneHud');if(zoneName)zoneName.textContent=dominantTheme.name;if(zoneHud){zoneHud.dataset.zone=dominantTheme.id;zoneHud.classList.remove('changed');requestAnimationFrame(()=>zoneHud.classList.add('changed'));}}
-    canvas.dataset.hero=menu?selectedHero:(state.hero||'vanguard');canvas.dataset.weaponLimit=String(menu?(HEROES[selectedHero]?.weaponSlots||WEAPON_SLOT_LIMIT):currentWeaponSlotLimit());canvas.dataset.heroUnits=String(heroUnits.length);canvas.dataset.heroActivations=String(state.stats?.heroActivations||0);canvas.dataset.mimicCopied=state.stats?.mimicCopied||'';canvas.dataset.adaptiveHealth=String(state.adaptive?.health||1);canvas.dataset.adaptiveTargetHealth=String(state.adaptive?.targetHealth||1);canvas.dataset.adaptiveDamage=String(state.adaptive?.damage||1);canvas.dataset.adaptiveSpeed=String(state.adaptive?.speed||1);canvas.dataset.expectedLevel=String(state.adaptive?.expectedLevel||1);canvas.dataset.adaptivePressure=String(state.adaptive?.pressure||0);canvas.dataset.adaptiveDominant=String(Boolean(state.adaptive?.dominant));canvas.dataset.jumpHeight=(Number(player.y)||0).toFixed(3);canvas.dataset.bhopSpeed=(Number(player.bhopSpeed)||1).toFixed(3);
+    const reality=state.reality||lobbyReality;
+    const showPhase=Boolean(state.reality)&&state.mode==='playing'&&state.time>=reality.changedAt&&state.time-reality.changedAt<2.75;
+    const hidePhase=!showPhase;
+    if(phaseNotice.hidden!==hidePhase)phaseNotice.hidden=hidePhase;
+    canvas.dataset.hero=menu?selectedHero:(state.hero||'vanguard');canvas.dataset.weaponLimit=String(menu?(HEROES[selectedHero]?.weaponSlots||WEAPON_SLOT_LIMIT):currentWeaponSlotLimit());canvas.dataset.heroUnits=String(heroUnits.length);canvas.dataset.heroActivations=String(state.stats?.heroActivations||0);canvas.dataset.mimicCopied=state.stats?.mimicCopied||'';canvas.dataset.adaptiveHealth=String(state.adaptive?.health||1);canvas.dataset.adaptiveTargetHealth=String(state.adaptive?.targetHealth||1);canvas.dataset.adaptiveDamage=String(state.adaptive?.damage||1);canvas.dataset.adaptiveSpeed=String(state.adaptive?.speed||1);canvas.dataset.expectedLevel=String(state.adaptive?.expectedLevel||1);canvas.dataset.adaptivePressure=String(state.adaptive?.pressure||0);canvas.dataset.adaptiveDominant=String(Boolean(state.adaptive?.dominant));
     const eye=[focus.x,24,focus.z+20],lookTarget=[focus.x,0,focus.z],fov=.82;
     if(!menu&&shake>0){const amount=shake*SCREEN_SHAKE_SCALE*abyss.settings.shake/100;eye[0]+=rand(amount,-amount);eye[1]+=rand(amount*.4,-amount*.4);eye[2]+=rand(amount,-amount);shake=Math.max(0,shake-.055);}
     const vp=mat4Multiply(mat4Perspective(fov,canvas.width/canvas.height,.1,110),mat4LookAt(eye,lookTarget));
@@ -1976,8 +2109,8 @@
       if(playerAttacksFaded?attackVisualLoad<ATTACK_FADE_EXIT:attackVisualLoad>=ATTACK_FADE_ENTER)playerAttacksFaded=!playerAttacksFaded;
       const playerAttackAlpha=(playerAttacksFaded?ATTACK_OVERLOAD_ALPHA:1)*attackOpacity;
     abyss.draw({
-      vp,focus,frame,menu,detailed,theme:dominantTheme.id,actors:renderActors,
-      platforms:menu?[]:platformGroups, obstacles:menu?[]:nearbyObstacles(focus.x,focus.z,50),
+      vp,focus,frame,menu,detailed,reality,actors:renderActors,
+      obstacles:menu?[]:nearbyObstacles(focus.x,focus.z,Math.max(50,23*canvas.width/canvas.height)),
       seconds:menu?time*.001:state.time, attackAlpha:playerAttackAlpha,
       target:player.lockedTargetNid, consumables:CONSUMABLES, colors:COLORS
     });
@@ -2206,7 +2339,7 @@
     if(compact){projectiles=(snapshot.projectiles||[]).map(unpackProjectile);enemyProjectiles=(snapshot.enemyProjectiles||[]).map(unpackProjectile);gems=(snapshot.gems||[]).map(g=>({x:g[0],z:g[1],color:NET_COLORS[g[2]]||COLORS.cyan}));zones=(snapshot.zones||[]).map(unpackZone);consumables=(snapshot.consumables||[]).map(c=>({x:c[0],z:c[1],type:c[2],seed:c[3]}));worldTotems=(snapshot.worldTotems||[]).map(t=>({x:t[0],z:t[1],seed:t[2]}));beams=(snapshot.beams||[]).map(b=>({x1:b[0],z1:b[1],x2:b[2],z2:b[3],life:b[4],max:b[5],color:NET_COLORS[b[6]]||COLORS.cyan,kind:b[7],evolved:!!b[8]}));}else{projectiles=(snapshot.projectiles||[]).map(p=>({...p,hit:new Set()}));enemyProjectiles=(snapshot.enemyProjectiles||[]).map(p=>({...p}));gems=(snapshot.gems||[]).map(g=>({...g}));zones=(snapshot.zones||[]).map(z=>({...z}));consumables=(snapshot.consumables||[]).map(c=>({...c}));worldTotems=(snapshot.worldTotems||[]).map(t=>({...t}));beams=(snapshot.beams||[]).map(b=>({...b}));}
     const totemKey=Object.entries(state.totems).sort(([a],[b])=>a.localeCompare(b)).map(([id,level])=>`${id}:${level}`).join('|');if(!coopNet.buildReady||coopNet.buildDirty||totemKey!==coopNet.totemKey){coopNet.buildReady=true;coopNet.buildDirty=false;coopNet.totemKey=totemKey;updateSlots();}updatePeerHud();
   }
-  function currentInput(){let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touchMove.x,z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+touchMove.z,l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}const jump=jumpQueued;jumpQueued=false;return{x,z,jump};}
+  function currentInput(){let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touchMove.x,z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+touchMove.z,l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}return{x,z};}
   function updateGuest(dt){
     const local=actorById('p2'),input=currentInput(),inputAmount=Math.hypot(input.x,input.z),blend=1-Math.exp(-10*dt);if(local?.stats.hp>0){const buffStrength=Math.max(.6,1-(local.stats.reversedClock||0)*.03),speed=local.stats.speed*(local.buffs.speed>0?1+.7*buffStrength:1)*(local.stats.bloodContract&&local.stats.hp<local.stats.maxHp*.5?1.12:1);local.entity.x+=input.x*speed*dt;local.entity.z+=input.z*speed*dt;if(inputAmount>.05){local.entity.moveDir=Math.atan2(input.z,input.x);local.entity.moving=true;}else local.entity.moving=false;local.entity.dir=local.entity.moveDir??local.entity.dir;}
     for(const actor of coopActors){if(Number.isFinite(actor.entity.tx)){let strength=blend;if(actor.local){const error=Math.hypot(actor.entity.tx-actor.entity.x,actor.entity.tz-actor.entity.z);strength=inputAmount>.05?(error>6?blend*.045:0):blend*.48;}actor.entity.x+=(actor.entity.tx-actor.entity.x)*strength;actor.entity.z+=(actor.entity.tz-actor.entity.z)*strength;}}
@@ -2290,9 +2423,9 @@ clear                        очистить консоль`;
       else if(command==='bossphase'){const phase=Math.floor(clamp(number(1,1),1,2));let boss=enemies.find(enemy=>(enemy.boss||enemy.miniboss)&&!enemy.dead);if(!boss)boss=spawnBoss();boss.hp=Math.min(boss.hp,boss.maxHp*(phase===1?.7:.35));if(phase===2)boss.bossSummonMask|=1;triggerBossPhase(boss,phase);if(tokens[2]?.toLowerCase()==='near')placeEnemy(boss,player.x+5,player.z);text=`Босс переведён в фазу ${phase}${tokens[2]?.toLowerCase()==='near'?' рядом с игроком':''}`;}
       else if(command==='horde'){const count=Math.floor(clamp(number(1,250),1,2000)),duration=pacedDelay(10);queueHorde(count,duration);text=`Орда добавлена: ${count} врагов · вход в течение ${duration.toFixed(1)} секунд`;}
       else if(command==='threat'){const target=Math.floor(clamp(number(1,NaN),0,state.endless?99:29));if(!Number.isFinite(target))throw Error('Пример: threat 20');const old=state.threatTier,oldGrowth=enemyGrowth(state.time,old),nextGrowth=enemyGrowth(state.time,target),damageRatio=nextGrowth.damage/oldGrowth.damage;state.threatTier=target;for(const enemy of enemies)enemy.damage*=damageRatio;text=`Угроза установлена: ${threatLabel(target)}`;}
-      else if(command==='mapcheck'){if(!['obstacles','maze'].includes(state.map)||!obstacles.length){text='Карта ОБЫЧНАЯ · препятствий нет';return;}const obstacle=obstacles[0],probe={x:obstacle.x-obstacle.hx-1,z:obstacle.z},pointOk=pointBlockedByObstacle(obstacle.x,obstacle.z,.2),lineOk=lineBlockedByObstacle(obstacle.x-obstacle.hx-2,obstacle.z,obstacle.x+obstacle.hx+2,obstacle.z,.08),before=obstacles.length;moveWithObstacles(probe,obstacle.hx*2+2,0,.4);const movementOk=probe.x<obstacle.x-obstacle.hx+.05,pathOk=state.map!=='maze'||mazeFlowField.size>500;ensureMapObstacles(player.x+180,player.z,true);const expansionOk=obstacles.length>before,spawnOk=enemies.every(enemy=>enemy.dead||!pointBlockedByObstacle(enemy.x,enemy.z,Math.max(.3,enemy.size*.52)))&&gems.every(gem=>!pointBlockedByObstacle(gem.x,gem.z,.22))&&consumables.every(item=>!pointBlockedByObstacle(item.x,item.z,.36))&&worldTotems.every(totem=>!pointBlockedByObstacle(totem.x,totem.z,.72));if(!pointOk||!lineOk||!movementOk||!expansionOk||!spawnOk||!pathOk)throw Error(`Ошибка карты · точка ${pointOk} · линия ${lineOk} · движение ${movementOk} · расширение ${expansionOk} · спавн ${spawnOk} · маршруты ${pathOk}`);text=`Карта ${state.map==='maze'?'ЛАБИРИНТ':'С ПРЕПЯТСТВИЯМИ'} · объектов ${obstacles.length} · движение OK · линии огня OK · расширение OK · спавн OK${state.map==='maze'?' · маршруты OK':''}`;}
+      else if(command==='mapcheck'){if(!obstacles.length){text='В этой области нет укрытий';return;}const obstacle=obstacles[0],probe={x:obstacle.x-obstacle.hx-1,z:obstacle.z},pointOk=pointBlockedByObstacle(obstacle.x,obstacle.z,.2),lineOk=lineBlockedByObstacle(obstacle.x-obstacle.hx-2,obstacle.z,obstacle.x+obstacle.hx+2,obstacle.z,.08),before=obstacles.length;moveWithObstacles(probe,obstacle.hx*2+2,0,.4);const movementOk=probe.x<obstacle.x-obstacle.hx+.05,pathOk=state.map!=='maze'||mazeFlowField.size>500;ensureMapObstacles(player.x+180,player.z,true);const expansionOk=obstacles.length>before,spawnOk=enemies.every(enemy=>enemy.dead||!pointBlockedByObstacle(enemy.x,enemy.z,Math.max(.3,enemy.size*.52)))&&gems.every(gem=>!pointBlockedByObstacle(gem.x,gem.z,.22))&&consumables.every(item=>!pointBlockedByObstacle(item.x,item.z,.36))&&worldTotems.every(totem=>!pointBlockedByObstacle(totem.x,totem.z,.72));if(!pointOk||!lineOk||!movementOk||!expansionOk||!spawnOk||!pathOk)throw Error(`Ошибка карты · точка ${pointOk} · линия ${lineOk} · движение ${movementOk} · расширение ${expansionOk} · спавн ${spawnOk} · маршруты ${pathOk}`);text=`Карта ${state.map==='maze'?'ЛАБИРИНТ':'ОБЫЧНАЯ'} · объектов ${obstacles.length} · движение OK · линии огня OK · расширение OK · спавн OK${state.map==='maze'?' · маршруты OK':''}`;}
       else if(command==='enemies'&&tokens[1]?.toLowerCase()==='clear'){const count=enemies.length;enemies=[];activeStandards=[];enemyProjectiles=[];text=`Удалено врагов: ${count}`;}
-      else if(command==='status')text=`${actor.name} · ${HEROES[state.hero]?.name||state.hero} · HP ${Math.ceil(s.hp)}/${Math.ceil(s.maxHp)} · уровень ${s.level} · ожид. ${Math.round(state.adaptive?.expectedLevel||1)} · адаптация HP ×${(state.adaptive?.health||1).toFixed(2)} / урон ×${(state.adaptive?.damage||1).toFixed(2)} · время ${formatTime(state.time)}/${formatTime(runDuration())} · ${state.runPace==='rush'?'УСКОРЕННЫЙ':'СТАНДАРТ'} · карта ${state.map==='maze'?'ЛАБИРИНТ':state.map==='obstacles'?'С ПРЕПЯТСТВИЯМИ':'ОБЫЧНАЯ'} · угроза ${threatLabel(state.threatTier)}${state.endless?' · РАЗЛОМ':''} · врагов ${enemies.length} · спутников ${heroUnits.length} · god ${actor.debugGod?'ON':'OFF'}`;
+      else if(command==='status')text=`${actor.name} · ${HEROES[state.hero]?.name||state.hero} · HP ${Math.ceil(s.hp)}/${Math.ceil(s.maxHp)} · уровень ${s.level} · ожид. ${Math.round(state.adaptive?.expectedLevel||1)} · адаптация HP ×${(state.adaptive?.health||1).toFixed(2)} / урон ×${(state.adaptive?.damage||1).toFixed(2)} · время ${formatTime(state.time)}/${formatTime(runDuration())} · ${state.runPace==='rush'?'УСКОРЕННЫЙ':'СТАНДАРТ'} · карта ${state.map==='maze'?'ЛАБИРИНТ':'ОБЫЧНАЯ'} · угроза ${threatLabel(state.threatTier)}${state.endless?' · РАЗЛОМ':''} · врагов ${enemies.length} · спутников ${heroUnits.length} · god ${actor.debugGod?'ON':'OFF'}`;
       else if(command==='kill'){s.revives=0;s.hp=0;endGame(false);text='Забег завершён поражением';}
       else if(command==='win'){endGame(true);text='Забег завершён победой';}
       else if(command==='weapons')text=Object.keys(state.weapons).join(', ');
@@ -2317,8 +2450,8 @@ clear                        очистить консоль`;
     if(['menu','paused'].includes(state.mode)&&e.target.closest?.('.vfx-settings,.pause-fx,.pause-render-scale')&&e.code!=='Escape')return;
     if(e.code==='Tab'){e.preventDefault();toggleBuildInspector();return;}
     if(e.code==='Escape'&&!$('#buildInspector').classList.contains('hidden')){e.preventDefault();toggleBuildInspector(false);return;}
-    if(e.code==='Space'&&!e.repeat&&state.mode==='playing'&&!isCoop())jumpQueued=true;keys[e.code]=true;
-    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+    keys[e.code]=true;
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
     if(e.code==='Enter'&&state.mode==='menu'){e.preventDefault();handleMenuEnter();return;}
     if(e.code==='Escape'&&(state.mode==='playing'||state.mode==='paused'||state.mode==='remote'))pauseToggle();
     if(isCoop()&&['Digit1','Digit2','Digit3','Numpad1','Numpad2','Numpad3'].includes(e.code)){const index=Number(e.code.at(-1))-1;if(coopNet.mode==='guest')sendGuestChoice(index);else pickCompactChoice(index);}
@@ -2327,10 +2460,10 @@ clear                        очистить консоль`;
   addEventListener('keyup',e=>keys[e.code]=false);
   canvas.addEventListener('pointerdown',event=>{if(event.pointerType==='touch'||event.button!==0||!['playing','remote'].includes(state.mode))return;const target=enemyAtScreen(event.clientX,event.clientY);if(target){event.preventDefault();setLocalTarget(target)}});
   canvas.addEventListener('contextmenu',event=>{if(!['playing','remote'].includes(state.mode))return;event.preventDefault();clearLocalTarget(true)});
-  addEventListener('blur',()=>{keys={};jumpQueued=false;resetFloatingStick();if(state.mode==='playing'&&!isCoop())pauseToggle();});
+  addEventListener('blur',()=>{keys={};resetFloatingStick();if(state.mode==='playing'&&!isCoop())pauseToggle();});
   const MENU_PARENTS={mode:'home',map:'mode',hero:'map',run:'hero',settings:'home'};
   function syncMenuSummary(){
-    const difficultyNames={normal:'ОБЫЧНАЯ',hardcore:'ХАРДКОР',custom:'КАСТОМНАЯ'},mapNames={normal:'ОБЫЧНАЯ',obstacles:'С ПРЕПЯТСТВИЯМИ',maze:'ЛАБИРИНТ'};
+    const difficultyNames={normal:'ОБЫЧНАЯ',hardcore:'ХАРДКОР',custom:'КАСТОМНАЯ'},mapNames={normal:'ОБЫЧНАЯ',maze:'ЛАБИРИНТ'};
     if($('#menuSummaryHero'))$('#menuSummaryHero').textContent=HEROES[selectedHero]?.name||selectedHero.toUpperCase();
     if($('#menuSummaryPace'))$('#menuSummaryPace').textContent=selectedRunPace==='rush'?'10 МИНУТ':'30 МИНУТ';
     if($('#menuSummaryDifficulty'))$('#menuSummaryDifficulty').textContent=difficultyNames[selectedDifficulty]||selectedDifficulty.toUpperCase();
@@ -2353,7 +2486,7 @@ clear                        очистить консоль`;
   $$('.difficulty-option').forEach(option=>option.addEventListener('click',()=>option.dataset.difficulty==='custom'?openCustomDifficulty():selectDifficulty(option.dataset.difficulty)));
   function selectRunPace(mode,sound=true){selectedRunPace=RUN_PACES[mode]?mode:'standard';$$('.pace-option').forEach(option=>option.classList.toggle('selected',option.dataset.pace===selectedRunPace));try{localStorage.setItem('riftRunPace',selectedRunPace)}catch(_error){}loadBest();if(sound){audio.init();audio.tone(selectedRunPace==='rush'?690:360,.12,'triangle',.028);}}
   $$('.pace-option').forEach(option=>option.addEventListener('click',()=>{selectRunPace(option.dataset.pace);syncMenuSummary();if(option.dataset.menuNext)setTimeout(()=>showMenuPage(option.dataset.menuNext),90);}));
-  function selectMap(mode,sound=true){selectedMap=['obstacles','maze'].includes(mode)?mode:'normal';$$('.map-option').forEach(option=>option.classList.toggle('selected',option.dataset.map===selectedMap));try{localStorage.setItem('riftMap',selectedMap)}catch(_error){}syncMenuSummary();if(sound){audio.init();audio.tone(selectedMap==='maze'?620:selectedMap==='obstacles'?510:350,.11,'triangle',.025);}}
+  function selectMap(mode,sound=true){selectedMap=mode==='maze'?'maze':'normal';$$('.map-option').forEach(option=>option.classList.toggle('selected',option.dataset.map===selectedMap));try{localStorage.setItem('riftMap',selectedMap)}catch(_error){}syncMenuSummary();if(sound){audio.init();audio.tone(selectedMap==='maze'?620:350,.11,'triangle',.025);}}
   $$('.map-option').forEach(option=>option.addEventListener('click',()=>{selectMap(option.dataset.map);if(option.dataset.menuNext)setTimeout(()=>showMenuPage(option.dataset.menuNext),90);}));
   function persistChallenge(){try{localStorage.setItem('riftChallenge',selectedChallenge);localStorage.setItem('riftSeed',selectedSeed);}catch(_error){}}
   function syncChallengeMenu(){if(!CHALLENGES[selectedChallenge])selectedChallenge='classic';if(!selectedSeed)selectedSeed=randomSeed();$('#challengeSelect').value=selectedChallenge;$('#runSeedInput').value=selectedSeed;$('#challengeDesc').textContent=CHALLENGES[selectedChallenge].desc;persistChallenge();}

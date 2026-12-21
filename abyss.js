@@ -340,8 +340,8 @@ function createAbyssRenderer(canvas) {
     if(fill){ctx.fillStyle=fill;ctx.fill();}
     if(edge){ctx.strokeStyle=edge;ctx.lineWidth=1;ctx.stroke();}
   }
-  function block(b,platform) {
-    const low=platform&&b.kind==='deck'?b.y-b.thickness:0,high=platform?b.y:b.height;
+  function mazeWall(b,world) {
+    const low=0,high=b.height;
     const top=[],base=[];
     for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
       const x=b.x+i*b.hx,z=b.z+j*b.hz;
@@ -349,35 +349,18 @@ function createAbyssRenderer(canvas) {
     }
     for(const i of [0,1,3,2]){
       const j=(i+1)%4,side=[base[i],base[j],top[j],top[i]];
-      polygon(side,'#030407');polygon(side,wall,'#777882');
+      polygon(side,world.base);polygon(side,wall,world.ink);
     }
-    polygon(top,platform?'#131920':'#0a0a0c');
-    polygon(top,ground,platform?'#93afbd':'#e0dfe6');
-  }
-  function floor(focus,theme,detailed) {
-    ctx.fillStyle='#020203';ctx.fillRect(0,0,w,h);
-    const x0=Math.floor(focus.x/4)*4,z0=Math.floor(focus.z/4)*4;
-    const sigils={temple:'◇',forge:'Ⅲ',blight:'※',void:'⊗'};
-    const spread=Math.ceil(7*w/h)+3;
-    ctx.setLineDash([2,4]);
-    for(let j=-9;j<=5;j++){
-      for(let i=-spread;i<=spread;i++){
-        const x=x0+4*i,z=z0+4*j,p=project(x,0,z);
-        if(!p||!onScreen(p,4*p.s))continue;
-        const n=noise(Math.imul(x,1031)^Math.imul(z,9049));
-        const q=[project(x-2,0,z-2),project(x+2,0,z-2),project(x+2,0,z+2),project(x-2,0,z+2)];
-        ctx.globalAlpha=.23+n*.25;
-        polygon(q,ground,'#6d6e79');
-        if(n>.76){
-          ctx.globalAlpha=.48;
-          text(sigils[theme],p.x,p.y,p.s*.84,'#686873');
-          if(detailed||n>.94)ring(p,p.s*.78,'#535461');
-        }
-        if(detailed&&n<.26)text('// '+Math.floor(n*9999).toString(16).toUpperCase()+' //',p.x,p.y,10,'#75757c');
-      }
+    polygon(top,world.shade);
+    polygon(top,ground,world.accent);
+    if(top.every(Boolean)&&Math.abs(top[1].x-top[0].x)>32&&Math.abs(top[3].y-top[0].y)>24){
+      ctx.save();ctx.globalAlpha=.64;
+      text(world.sigil,(top[0].x+top[2].x)/2,(top[0].y+top[2].y)/2,15,world.accent);
+      ctx.restore();
     }
-    ctx.setLineDash([]);ctx.globalAlpha=1;
   }
+  const scenery=RiftScenery.create(ctx,bitmap,noise,project);
+  const floor=RiftRealities.createFloor(ctx,bitmap,noise,project,text,scenery);
   // Brief burn marks are purely visual and do not enter the collision grid.
   const craters=[];
   function crater(time,z){
@@ -404,13 +387,13 @@ function createAbyssRenderer(canvas) {
       ctx.restore();
     }
   }
-  function stainsLayer(raised) {
+  function stainsLayer() {
     if(!fx.blood)return;
     const amount=fx.amount/100;
     for(let i=0;i<count;i++){
       const mark=stains[(head-1-i+stains.length)%stains.length],age=t-mark.time;
       if(age>=fx.lifetime){count=i;break;}
-      if((mark.y>0)!==raised||age<0)continue;
+      if(age<0)continue;
       const p=project(mark.x,mark.y,mark.z);
       if(!onScreen(p,130))continue;
       const r=p.s*mark.size*(1.9+1.6*amount)*(.56+.44*clamp(age*5));
@@ -833,23 +816,22 @@ function createAbyssRenderer(canvas) {
     stamp(bossArt('architect',t),x,y+Math.sin(t*1.5)*s*.02,s,s*.75);
     ctx.restore();
   }
-  function draw({vp,focus,frame,menu,detailed,theme,actors,platforms,obstacles,seconds,attackAlpha,target,consumables,colors}){
+  function draw({vp,focus,frame,menu,detailed,reality,actors,obstacles,seconds,attackAlpha,target,consumables,colors}){
     m=vp;w=canvas.width;h=canvas.height;t=seconds;
     ctx.textAlign='center';ctx.textBaseline='middle';
-    floor(focus,theme,detailed);
+    const worldAt=floor(reality,focus,w,h,t,detailed);
     if(menu){menuScene();post();return;}
-    scorchedFloor();
-    stainsLayer(false);
-    const blocks=[];
-    for(const b of obstacles)if(onScreen(project(b.x,0,b.z),240))blocks.push(b);
-    for(const group of platforms){
-      if(!onScreen(project(group.x,0,group.z),380))continue;
-      if((focus.y||0)<group.height-.5&&Math.abs(focus.x-group.x)<group.hx-.18&&Math.abs(focus.z-group.z)<group.hz-.18)continue;
-      blocks.push(...group.surfaces);
-    }
+    const blocks=obstacles.filter(b=>onScreen(project(b.x,0,b.z),Math.max(240,h*.38)));
     blocks.sort((a,b)=>a.z+a.hz-b.z-b.hz);
-    for(const b of blocks)block(b,b.kind==='deck'||b.y>0);
-    stainsLayer(true);
+    if(!blocks[0]?.maze)scenery.scatter(blocks,worldAt);
+    scorchedFloor();
+    stainsLayer();
+    if(blocks[0]?.maze){
+      for(const b of blocks){
+        const p=project(b.x,0,b.z);
+        mazeWall(b,worldAt(p.x,p.y));
+      }
+    }else scenery.draw(blocks,focus,worldAt);
     for(const gem of frame.gems){
       const p=project(gem.x,.38+Math.sin(t*6+gem.x)*.12,gem.z);
       if(!p)continue;

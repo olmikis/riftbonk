@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050b09">
-  <title>RIFTBONK: Rift Survivors</title>
-  <link rel="stylesheet" href="styles.css?v=53">
-  <link rel="stylesheet" href="abyss.css?v=2">
+  <title>RIFTBONK // ASCII ABYSS</title>
+  <link rel="stylesheet" href="styles.css?v=54">
+  <link rel="stylesheet" href="abyss.css?v=3">
 </head>
 <body>
   <canvas id="game" aria-label="Игровая арена"></canvas>
@@ -19,10 +19,18 @@
       <article class="menu-page menu-home-page active" data-menu-page="home" aria-hidden="false">
         <div class="menu-home-brand">
           <div class="logo-wrap">
-            <div class="eyebrow">[ ASCII ABYSS ]</div>
-            <h1><span>RIFT</span>BONK</h1>
-            <div class="subtitle">RIFT SURVIVORS // 01</div>
-            <p class="pitch">Сломай билдом баланс раньше, чем Разлом сломает тебя.</p>
+            <div class="sysline"><b>▰▰▰</b> ASCII ABYSS <span>//  ОС 06</span></div>
+            <h1 class="glyph-logo" aria-label="RIFTBONK"><span aria-hidden="true">████▄ █████ █████ █████
+█   █   █   █       █
+████▀   █   ████    █
+█ ▀█    █   █       █
+█  ▀█ █████ █       █</span><span aria-hidden="true">████▄ ▄███▄ █▄  █ █  ▄█
+█   █ █   █ ██▄ █ █ ▄█
+████▄ █   █ █ █ █ ███
+█   █ █   █ █ ▀██ █ ▀█
+████▀ ▀███▀ █  ▀█ █  ▀█</span></h1>
+            <div class="subtitle">RIFT SURVIVORS<span class="terminal-cursor" aria-hidden="true">▌</span></div>
+            <p class="pitch">Шесть реальностей. Один забег.<br>Убей босса или стража, чтобы сменить мир.</p>
           </div>
           <div class="menu-home-stats">
             <span id="bestTime">Рекорд: 00:00</span>
@@ -35,7 +43,11 @@
           <button id="codexBtn" class="menu-main-action" type="button"><span>02</span><div><b>ЭНЦИКЛОПЕДИЯ</b><small>Герои, оружие, предметы и эволюции</small></div><i>↗</i></button>
           <button id="menuSettingsBtn" class="menu-main-action" data-menu-go="settings" type="button"><span>03</span><div><b>НАСТРОЙКИ</b><small>Графика и отображение</small></div><i>→</i></button>
         </nav>
-        <footer class="menu-home-footer"><span><b>WASD</b> движение</span><span><b>ПРОБЕЛ</b> прыжок</span><span><b>ЛКМ</b> захват цели</span><span><b>ESC</b> назад</span></footer>
+        <div class="home-scope" aria-hidden="true">
+          <div><span>[ 06 / 06 ]</span> СИГНАЛ ПРИНЯТ</div>
+          <div>FIG. 01  ──  АРХИТЕКТОР</div>
+        </div>
+        <footer class="menu-home-footer"><span><b>WASD</b> движение</span><span><b>ЛКМ</b> захват цели</span><span><b>ESC</b> назад</span></footer>
       </article>
 
       <article class="menu-page menu-route-page" data-menu-page="mode" aria-hidden="true">
@@ -58,11 +70,10 @@
           <div class="menu-progress"><i class="active"></i><i class="active"></i><i></i><i></i></div>
         </header>
         <div class="menu-route-options map-select" role="radiogroup" aria-label="Выбор карты">
-          <button class="menu-route-card map-option selected" data-map="normal" data-menu-next="hero" type="button"><span class="route-icon cyan">◎</span><div><small>ОТКРЫТАЯ АРЕНА</small><b>ОБЫЧНАЯ</b><p>Текущая бесконечная арена без преград. Свободное движение и открытые линии атаки.</p><em>Классическая геометрия</em></div><i>→</i></button>
-          <button class="menu-route-card map-option obstacle-map" data-map="obstacles" data-menu-next="hero" type="button"><span class="route-icon violet">▦</span><div><small>ТАКТИЧЕСКАЯ АРЕНА</small><b>С ПРЕПЯТСТВИЯМИ</b><p>По seed размещаются стены и монолиты. Они блокируют героев, врагов и все снаряды.</p><em>Укрытия · узкие проходы · закрытый огонь</em></div><i>→</i></button>
+          <button class="menu-route-card map-option selected" data-map="normal" data-menu-next="hero" type="button"><span class="route-icon cyan">◎</span><div><small>ОТКРЫТАЯ АРЕНА</small><b>ОБЫЧНАЯ</b><p>Широкие поляны и редкие укрытия. Крупные объекты преграждают путь и перекрывают огонь.</p><em>Свободный старт · широкие проходы</em></div><i>→</i></button>
           <button class="menu-route-card map-option maze-map" data-map="maze" data-menu-next="hero" type="button"><span class="route-icon amber">⌗</span><div><small>ЗАПУТАННЫЙ КОМПЛЕКС</small><b>ЛАБИРИНТ</b><p>Связная сеть тесных коридоров и тупиков. Стены меняют маршруты врагов и перекрывают огонь.</p><em>Узкие коридоры · безопасный спавн</em></div><i>→</i></button>
         </div>
-        <p class="menu-route-hint">Препятствия одинаковы для одного seed и не исчезают во время забега.</p>
+        <p class="menu-route-hint">Seed задаёт расположение укрытий. После победы над боссом их облик меняется, а проходы остаются на месте.</p>
       </article>
 
       <article class="menu-page menu-route-page" data-menu-page="hero" aria-hidden="true">
@@ -189,7 +200,7 @@
             </div>
           </section>
         </div>
-        <div class="menu-settings-note"><b>УПРАВЛЕНИЕ</b><span>WASD — движение</span><span>Пробел — прыжок; повторные нажатия — bunnyhop</span><span>ЛКМ — захват цели</span><span>ПКМ — автоматическая цель</span><span>~ — тестовая консоль</span></div>
+        <div class="menu-settings-note"><b>УПРАВЛЕНИЕ</b><span>WASD — движение</span><span>ЛКМ — захват цели</span><span>ПКМ — автоматическая цель</span><span>~ — тестовая консоль</span></div>
       </article>
     </div>
   </section>
@@ -268,10 +279,16 @@
 
   <main id="hud" class="hidden" aria-live="polite">
     <div id="combatTextLayer" class="combat-text-layer" aria-hidden="true"></div>
-    <div id="arenaZoneHud" class="arena-zone-hud"><span>СЕКТОР РАЗЛОМА</span><b id="arenaZoneName">ОБСИДИАНОВЫЙ ХРАМ</b><em id="graphicsRendererStatus">ASCII ABYSS</em></div>
+    <div id="arenaZoneHud" class="arena-zone-hud">
+      <strong id="arenaSymbol" aria-hidden="true">◇</strong>
+      <span id="arenaIndex">REALITY / 01</span><b id="arenaZoneName">NULL TEMPLE</b>
+      <em id="arenaZoneTrail" aria-hidden="true"></em>
+    </div>
+    <div id="phaseNotice" hidden><span id="phaseMessage"></span><strong id="phaseName"></strong></div>
     <div class="topbar">
+      <div class="entity-header"><b id="entityName"></b><span id="levelText">LV 1</span><span id="shieldText" aria-label="Щиты"></span></div>
       <div class="bar-panel health-panel">
-        <div class="bar-label"><span>ЗДОРОВЬЕ</span><b id="hpText">100 / 100</b></div>
+        <div class="bar-label"><span>HP</span><b id="hpText">100 / 100</b></div>
         <div class="bar-track"><div id="hpBar" class="bar-fill hp"></div></div>
       </div>
       <div class="timer-panel">
@@ -279,7 +296,7 @@
         <span id="threat">УГРОЗА I</span>
       </div>
       <div class="bar-panel xp-panel">
-        <div class="bar-label"><span id="levelText">УРОВЕНЬ 1</span><b id="xpText">0 / 8</b></div>
+        <div class="bar-label"><span>XP</span><b id="xpText">0 / 8</b></div>
         <div class="bar-track"><div id="xpBar" class="bar-fill xp"></div></div>
       </div>
     </div>
@@ -342,12 +359,12 @@
     </div>
     <div id="buffBar" class="buff-bar"></div>
     <div id="toastStack" class="toast-stack"></div>
-    <div class="controls-hint">WASD / СТРЕЛКИ — ДВИЖЕНИЕ <i></i> ПРОБЕЛ — ПРЫЖОК, ПОВТОР — BUNNYHOP <i></i> ЛКМ — ЗАХВАТ ЦЕЛИ <i></i> ПКМ — АВТОПРИЦЕЛ <i></i> TAB — БИЛД / ПАУЗА <i></i> ESC — ПАУЗА</div>
+    <div class="controls-hint"><b>[TAB]</b> БИЛД &nbsp; <b>[ESC]</b> ПАУЗА</div>
   </main>
 
   <section id="buildInspector" class="build-inspector hidden" aria-label="Пауза и текущий билд">
     <div class="build-inspector-box">
-      <header><div><span>ПАУЗА · АНАЛИЗ БИЛДА</span><h2>ТЕКУЩИЙ БИЛД</h2><p id="inspectorRun">КЛАССИЧЕСКИЙ РАЗЛОМ · SEED —</p></div><button id="buildInspectorClose" type="button" aria-label="Закрыть">×</button></header>
+      <header><div><span>[ SYS / BUILD ]  ПАУЗА</span><h2>ТЕКУЩИЙ БИЛД</h2><p id="inspectorRun">КЛАССИЧЕСКИЙ РАЗЛОМ · SEED —</p></div><button id="buildInspectorClose" type="button" aria-label="Закрыть">×</button></header>
       <div class="build-inspector-grid">
         <section><h3>КАК СЧИТАЕТСЯ УРОН</h3><div id="buildFormula" class="formula-stack"></div></section>
         <section><h3>ЖИВЫЕ ПОКАЗАТЕЛИ</h3><div id="buildLiveStats" class="live-stat-grid"></div></section>
@@ -384,6 +401,7 @@
 
   <section id="choiceScreen" class="overlay hidden">
     <div class="choice-head">
+      <div id="bossReality" hidden></div>
       <span id="choiceKicker">НОВЫЙ УРОВЕНЬ</span>
       <h2 id="choiceTitle">ВЫБЕРИ УСИЛЕНИЕ</h2>
       <p id="choiceSubtitle">Время остановлено. Собери невозможную комбинацию.</p>
@@ -400,7 +418,8 @@
 
   <section id="pauseScreen" class="overlay hidden">
     <div class="pause-box">
-      <span class="eyebrow">РАЗРЫВ ЗАМОРОЖЕН</span>
+      <div class="terminal-caption">[ SYS / SUSPEND ]</div>
+      <span id="pauseReality" class="eyebrow"></span>
       <h2>ПАУЗА</h2>
       <div class="pause-render-scale">
         <div>
@@ -431,6 +450,7 @@
       <span id="endKicker" class="eyebrow">ЗАБЕГ ОКОНЧЕН</span>
       <h2 id="endTitle">БЕЗДНА ПОГЛОТИЛА ТЕБЯ</h2>
       <p id="endSubtitle">Но билд уже начал ломать реальность.</p>
+      <div id="runRoute"></div>
       <div class="end-stats">
         <div><span id="endTime">00:00</span><small>ВРЕМЯ</small></div>
         <div><span id="endKills">0</span><small>УБИЙСТВА</small></div>
@@ -473,7 +493,9 @@
   </section>
 
   <div id="mobileStick" class="mobile-stick"><div></div></div>
-  <script src="abyss.js?v=2"></script>
-  <script src="game.js?v=114"></script>
+  <script src="realities.js?v=2"></script>
+  <script src="scenery.js?v=1"></script>
+  <script src="abyss.js?v=4"></script>
+  <script src="game.js?v=116"></script>
 </body>
 </html>
