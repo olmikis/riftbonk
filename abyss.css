@@ -222,8 +222,6 @@ body {--signal:#ff514d;--rule:color-mix(in srgb,var(--signal) 42%,#12141c);
 
 /* Both panels edit the same profile. Scroll the controls independently on short screens. */
 #menu .menu-settings-body {align-self:stretch;overflow-y:auto;padding:10px 8px 10px 0;scrollbar-color:#626269 #080809}
-#menu .menu-settings-page .menu-route-card {min-height:120px;padding-block:14px}
-#menu .menu-settings-page .menu-route-card:hover {transform:none}
 #menu .menu-settings-section>span {color:#c0c0ca;font-size:11px}
 .pause-fx {width:100%;margin:10px 0 15px;text-align:left}
 .pause-fx summary {cursor:pointer;font:bold 13px var(--terminal);padding:10px;border:1px solid #555560}

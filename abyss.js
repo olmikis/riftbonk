@@ -816,10 +816,10 @@ function createAbyssRenderer(canvas) {
     stamp(bossArt('architect',t),x,y+Math.sin(t*1.5)*s*.02,s,s*.75);
     ctx.restore();
   }
-  function draw({vp,focus,frame,menu,detailed,reality,actors,obstacles,seconds,attackAlpha,target,consumables,colors}){
+  function draw({vp,focus,frame,menu,reality,actors,obstacles,seconds,attackAlpha,target,consumables,colors}){
     m=vp;w=canvas.width;h=canvas.height;t=seconds;
     ctx.textAlign='center';ctx.textBaseline='middle';
-    const worldAt=floor(reality,focus,w,h,t,detailed);
+    const worldAt=floor(reality,focus,w,h,t);
     if(menu){menuScene();post();return;}
     const blocks=obstacles.filter(b=>onScreen(project(b.x,0,b.z),Math.max(240,h*.38)));
     blocks.sort((a,b)=>a.z+a.hz-b.z-b.hz);
@@ -847,7 +847,7 @@ function createAbyssRenderer(canvas) {
       const p=project(b.x,0,b.z);
       if(p){ring(p,p.s*1.65,gold,1,4);text('╫',p.x,p.y-p.s,p.s*1.9,gold);text('◇',p.x,p.y-2.2*p.s,p.s,gold);}
     }
-    const rich=detailed&&frame.projectiles.length+frame.beams.length<65;
+    const rich=frame.projectiles.length+frame.beams.length<65;
     for(const z of frame.zones)if(!z.kind?.startsWith('enemy'))zone(z,attackAlpha,rich);
     for(const u of frame.heroUnits){
       const p=project(u.x,.58,u.z);
@@ -856,7 +856,7 @@ function createAbyssRenderer(canvas) {
     for(const e of frame.enemies)enemy(e,target);
     for(const b of frame.beams)beam(b,b.color===colors.red,attackAlpha,rich);
     shots(frame.projectiles,false,attackAlpha,rich);
-    const step=Math.max(1,Math.ceil(frame.particles.length/(detailed?250:125)));
+    const step=Math.max(1,Math.ceil(frame.particles.length/250));
     for(let i=0;i<frame.particles.length;i+=step){
       const a=frame.particles[i],p=project(a.x,a.y,a.z);
       if(!p)continue;

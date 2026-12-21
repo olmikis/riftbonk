@@ -242,8 +242,9 @@
     bossrush:{name:'ПАРАД ТИТАНОВ',desc:'Шесть боссов за забег · больше босс-реликвий',bossRush:true,bossScale:.78,reward:1.2}
   };
 
-  let selectedGraphics='normal',selectedRunPace='standard',selectedChallenge='classic',selectedSeed='',selectedMap='normal',combatNumbersEnabled=true;
-  try{const savedGraphics=localStorage.getItem('riftGraphics');if(savedGraphics==='rtx'||savedGraphics==='normal')selectedGraphics=savedGraphics;}catch(_error){}
+  // Keep the existing ASCII+ identifier in exported runs and session data.
+  const selectedGraphics='rtx';
+  let selectedRunPace='standard',selectedChallenge='classic',selectedSeed='',selectedMap='normal',combatNumbersEnabled=true;
   try{const savedPace=localStorage.getItem('riftRunPace');if(RUN_PACES[savedPace])selectedRunPace=savedPace;}catch(_error){}
   try{const savedChallenge=localStorage.getItem('riftChallenge');if(CHALLENGES[savedChallenge])selectedChallenge=savedChallenge;selectedSeed=normalizeSeed(localStorage.getItem('riftSeed')||'');}catch(_error){}
   try{const savedMap=localStorage.getItem('riftMap');if(['normal','maze'].includes(savedMap))selectedMap=savedMap;}catch(_error){}
@@ -823,7 +824,6 @@
     resetFloatingStick();
     audio.init();
     state=makeRun();player={x:0,z:0,y:0};enemies=[];activeStandards=[];projectiles=[];enemyProjectiles=[];gems=[];particles=[];beams=[];zones=[];consumables=[];worldTotems=[];heroUnits=[];clearCombatTexts();generateMapObstacles();
-    document.body.classList.toggle('rtx-mode',state.graphics==='rtx');
     pendingLevels=0;pendingChests=0;shake=0;uiTick=uiSlowTick=0;nextNetId=1;remotePlayer=null;applyHeroLoadout();applyChallengeLoadout();coopActors=[captureLocalActor('p1','Игрок 1')];abyss.reset();bloodEvents.length=0;
     startRealities();
     $('#menu').classList.remove('active');
@@ -842,7 +842,7 @@
     delete document.body.dataset.arenaTheme;delete canvas.dataset.arenaTheme;delete canvas.dataset.arenaThemeName;
     state={mode:'menu'};abyss.reset();bloodEvents.length=0;enemies=[];activeStandards=[];projectiles=[];enemyProjectiles=[];gems=[];particles=[];beams=[];zones=[];consumables=[];worldTotems=[];heroUnits=[];clearCombatTexts();obstacles=[];obstacleGrid=new Map();generatedObstacleCells=new Set();obstacleGenerationX=Infinity;obstacleGenerationZ=Infinity;mazeFlowField=new Map();mazeFlowKey='';canvas.dataset.mazePathCells='0';
     coopActors=[];remotePlayer=null;$('#coopChoicePanel').classList.add('hidden');$('#coopPeerHud').classList.add('hidden');
-    document.body.classList.toggle('rtx-mode',selectedGraphics==='rtx');document.body.classList.remove('target-lock-active');$('#targetLockHud').classList.add('hidden');canvas.dataset.targetMode='auto';canvas.dataset.targetNid='';$('#buildInspector').classList.add('hidden');
+    document.body.classList.remove('target-lock-active');$('#targetLockHud').classList.add('hidden');canvas.dataset.targetMode='auto';canvas.dataset.targetNid='';$('#buildInspector').classList.add('hidden');
     $('#hud').classList.add('hidden');$$('.overlay').forEach(e=>e.classList.add('hidden'));$('#menu').classList.add('active');
     showMenuPage('home','back');loadBest();
   }
@@ -2092,7 +2092,6 @@
   function render(time) {
     resize();
     const menu=state.mode==='menu',focus=menu?{x:0,z:0}:player;
-    const detailed=(menu?selectedGraphics:state.graphics)==='rtx';
     const reality=state.reality||lobbyReality;
     const showPhase=Boolean(state.reality)&&state.mode==='playing'&&state.time>=reality.changedAt&&state.time-reality.changedAt<2.75;
     const hidePhase=!showPhase;
@@ -2109,7 +2108,7 @@
       if(playerAttacksFaded?attackVisualLoad<ATTACK_FADE_EXIT:attackVisualLoad>=ATTACK_FADE_ENTER)playerAttacksFaded=!playerAttacksFaded;
       const playerAttackAlpha=(playerAttacksFaded?ATTACK_OVERLOAD_ALPHA:1)*attackOpacity;
     abyss.draw({
-      vp,focus,frame,menu,detailed,reality,actors:renderActors,
+      vp,focus,frame,menu,reality,actors:renderActors,
       obstacles:menu?[]:nearbyObstacles(focus.x,focus.z,Math.max(50,23*canvas.width/canvas.height)),
       seconds:menu?time*.001:state.time, attackAlpha:playerAttackAlpha,
       target:player.lockedTargetNid, consumables:CONSUMABLES, colors:COLORS
@@ -2467,7 +2466,6 @@ clear                        очистить консоль`;
     if($('#menuSummaryHero'))$('#menuSummaryHero').textContent=HEROES[selectedHero]?.name||selectedHero.toUpperCase();
     if($('#menuSummaryPace'))$('#menuSummaryPace').textContent=selectedRunPace==='rush'?'10 МИНУТ':'30 МИНУТ';
     if($('#menuSummaryDifficulty'))$('#menuSummaryDifficulty').textContent=difficultyNames[selectedDifficulty]||selectedDifficulty.toUpperCase();
-    if($('#menuSummaryGraphics'))$('#menuSummaryGraphics').textContent=selectedGraphics==='rtx'?'ASCII +':'ASCII';
     if($('#menuSummaryMap'))$('#menuSummaryMap').textContent=mapNames[selectedMap]||'ОБЫЧНАЯ';
   }
   function showMenuPage(page,direction='forward',sound=true){
@@ -2494,8 +2492,6 @@ clear                        очистить консоль`;
   $('#runSeedInput').addEventListener('input',event=>{const cursor=event.target.selectionStart;event.target.value=normalizeSeed(event.target.value);event.target.setSelectionRange(cursor,cursor);});
   $('#runSeedInput').addEventListener('change',event=>{selectedSeed=normalizeSeed(event.target.value)||randomSeed();syncChallengeMenu();});
   $('#randomSeedBtn').addEventListener('click',()=>{selectedSeed=randomSeed();syncChallengeMenu();audio.init();audio.tone(620,.08,'square',.02);});
-  function selectGraphics(mode,sound=true){selectedGraphics=mode==='rtx'?'rtx':'normal';$$('.graphics-option').forEach(e=>e.classList.toggle('selected',e.dataset.graphics===selectedGraphics));document.body.classList.toggle('rtx-mode',selectedGraphics==='rtx');try{localStorage.setItem('riftGraphics',selectedGraphics)}catch(_error){}syncMenuSummary();if(sound){audio.init();audio.tone(selectedGraphics==='rtx'?520:280,.12,'triangle',.025);}}
-  $$('.graphics-option').forEach(option=>option.addEventListener('click',()=>selectGraphics(option.dataset.graphics)));
   function selectCombatNumbers(mode,sound=true){combatNumbersEnabled=mode!=='off';$$('.combat-numbers-option').forEach(option=>{const selected=option.dataset.combatNumbers===(combatNumbersEnabled?'on':'off');option.classList.toggle('selected',selected);option.setAttribute('aria-pressed',String(selected));});if(combatTextLayer)combatTextLayer.dataset.enabled=String(combatNumbersEnabled);canvas.dataset.combatNumbers=combatNumbersEnabled?'on':'off';if(!combatNumbersEnabled)clearCombatTexts();try{localStorage.setItem('riftCombatNumbers',combatNumbersEnabled?'on':'off')}catch(_error){}if(sound){audio.init();audio.tone(combatNumbersEnabled?560:240,.09,'triangle',.022);}}
   $$('.combat-numbers-option').forEach(option=>option.addEventListener('click',()=>selectCombatNumbers(option.dataset.combatNumbers)));
   $('#renderScaleInput').addEventListener('input',event=>setRenderScale(Number(event.currentTarget.value)/100));
@@ -2518,5 +2514,5 @@ clear                        очистить консоль`;
   }
   addEventListener('pointerdown',startFloatingStick,{passive:false});addEventListener('pointermove',moveFloatingStick,{passive:false});addEventListener('pointerup',resetFloatingStick,{passive:false});addEventListener('pointercancel',resetFloatingStick,{passive:false});syncFloatingStickDebug(false);
 
-  canvas.dataset.telemetry=TELEMETRY_ENABLED?'on':'off';setRenderScale(renderScale,false);setAttackOpacity(attackOpacity,false);syncChallengeMenu();selectRunPace(selectedRunPace,false);selectMap(selectedMap,false);selectGraphics(selectedGraphics,false);selectCombatNumbers(combatNumbersEnabled?'on':'off',false);syncMenuSummary();showMenuPage('home','forward',false);loadBest();requestAnimationFrame(loop);
+  canvas.dataset.telemetry=TELEMETRY_ENABLED?'on':'off';setRenderScale(renderScale,false);setAttackOpacity(attackOpacity,false);syncChallengeMenu();selectRunPace(selectedRunPace,false);selectMap(selectedMap,false);selectCombatNumbers(combatNumbersEnabled?'on':'off',false);syncMenuSummary();showMenuPage('home','forward',false);loadBest();requestAnimationFrame(loop);
 })();

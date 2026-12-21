@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050b09">
   <title>RIFTBONK // ASCII ABYSS</title>
-  <link rel="stylesheet" href="styles.css?v=54">
-  <link rel="stylesheet" href="abyss.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=55">
+  <link rel="stylesheet" href="abyss.css?v=4">
 </head>
-<body>
+<body class="rtx-mode">
   <canvas id="game" aria-label="Игровая арена"></canvas>
   <div class="vignette"></div>
   <div id="damageFlash"></div>
@@ -169,7 +169,7 @@
             <div><small>ФОРМАТ</small><b id="menuSummaryPace">30 МИНУТ</b></div>
             <div><small>КАРТА</small><b id="menuSummaryMap">ОБЫЧНАЯ</b></div>
             <div><small>СЛОЖНОСТЬ</small><b id="menuSummaryDifficulty">ОБЫЧНАЯ</b></div>
-            <div><small>ГРАФИКА</small><b id="menuSummaryGraphics">ОБЫЧНАЯ</b></div>
+            <div><small>ГРАФИКА</small><b>ASCII+</b></div>
             <button id="startBtn" class="primary-btn" type="button"><span>НАЧАТЬ ЗАБЕГ</span><kbd>ENTER</kbd></button>
           </aside>
         </div>
@@ -178,16 +178,9 @@
       <article class="menu-page menu-settings-page" data-menu-page="settings" aria-hidden="true">
         <header class="menu-route-head">
           <button class="menu-back-btn" data-menu-back type="button">← <span>НАЗАД</span></button>
-          <div><span class="eyebrow">ПАРАМЕТРЫ ИГРЫ</span><h2>НАСТРОЙКИ</h2><p>Применяются сразу и сохраняются в браузере.</p></div>
+          <div><span class="eyebrow">ГРАФИКА · ASCII+</span><h2>НАСТРОЙКИ</h2><p>Применяются сразу и сохраняются в браузере.</p></div>
         </header>
         <div class="menu-settings-body">
-          <section class="menu-settings-section">
-            <span>КАЧЕСТВО ГРАФИКИ</span>
-            <div class="menu-route-options graphics-select" role="radiogroup" aria-label="Качество графики">
-              <button class="menu-route-card graphics-option selected" data-graphics="normal" type="button"><span class="route-icon cyan">◇</span><div><small>ASCII · 01</small><b>КЛАССИКА</b><p>Чёткие символы и контрастные силуэты на чёрном фоне.</p></div></button>
-              <button class="menu-route-card graphics-option rtx" data-graphics="rtx" type="button"><span class="route-icon violet">✦</span><div><small>ASCII · 02</small><b>ASCII +</b><p>Больше частиц, деталей атак и надписей на плитах.</p></div></button>
-            </div>
-          </section>
           <section class="vfx-settings" aria-label="Визуальные эффекты"></section>
           <section class="menu-settings-section combat-numbers-settings">
             <span>БОЕВОЙ ИНТЕРФЕЙС</span>
@@ -493,9 +486,9 @@
   </section>
 
   <div id="mobileStick" class="mobile-stick"><div></div></div>
-  <script src="realities.js?v=2"></script>
-  <script src="scenery.js?v=1"></script>
-  <script src="abyss.js?v=4"></script>
-  <script src="game.js?v=116"></script>
+  <script src="realities.js?v=3"></script>
+  <script src="scenery.js?v=2"></script>
+  <script src="abyss.js?v=5"></script>
+  <script src="game.js?v=117"></script>
 </body>
 </html>

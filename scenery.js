@@ -351,9 +351,9 @@ const RiftScenery=(()=>{
       }
       return tufts.get(world.id);
     }
-    function meadow(world,focus,w,h,t,detailed){
+    function meadow(world,focus,w,h,t){
       const time=reduce.matches?0:t,tuft=foliage(world);
-      const gap=detailed?1.26:2.08,span=Math.ceil(35*w/h/gap);
+      const gap=1.26,span=Math.ceil(35*w/h/gap);
       const ox=Math.floor(focus.x/gap),oz=Math.floor(focus.z/gap);
       const light=palettes[world.id][3];
       ctx.save();
@@ -370,7 +370,7 @@ const RiftScenery=(()=>{
           const height=size*(.63-.37*push);
           ctx.globalAlpha=.47+.4*clamp(1-d/6);
           ctx.drawImage(tuft[frame],p.x-size*.5+push*wind*p.s*.35,p.y-height*.85,size,height);
-          if(detailed&&n<.075){
+          if(n<.075){
             ctx.globalAlpha=.41+.32*Math.sin(wave*1.7);
             ctx.fillStyle=light;
             const y=p.y-p.s*(.55+.45*Math.sin(wave));

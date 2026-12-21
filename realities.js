@@ -191,13 +191,13 @@ const RiftRealities = (() => {
   function createFloor(ctx,bitmap,noise,project,text,scenery){
     const tiles=new Map();
     const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
-    function paint(world,focus,w,h,t,detailed){
+    function paint(world,focus,w,h,t){
       if(!tiles.has(world.id))tiles.set(world.id,ctx.createPattern(makePrint(world,bitmap,noise),'repeat'));
       ctx.save();
       ctx.fillStyle=world.base;ctx.fillRect(0,0,w,h);
       const ox=Math.floor(focus.x/period)*period,oz=Math.floor(focus.z/period)*period;
       // Thin strips keep diagonal engraving continuous near the screen edges.
-      const dz=detailed ? .12 : .19;
+      const dz=.12;
       ctx.fillStyle=tiles.get(world.id);
       // A shared integer boundary between strips prevents seams at low render scales.
       for(let z=focus.z-40;z<focus.z+16;z+=dz){
@@ -213,10 +213,10 @@ const RiftRealities = (() => {
         ctx.fillRect(-mid.x/sx,(top-ty)/sy,w/sx,(bottom-top)/sy);
       }
       ctx.restore();
-      scenery.meadow(world,focus,w,h,t,detailed);
+      scenery.meadow(world,focus,w,h,t);
       // Symbols move on the ground, behind stains, units and danger markers.
       const clock=reduce.matches?0:t;
-      const spacing=detailed?3.4:5,span=Math.ceil(27*w/h/spacing)+2;
+      const spacing=3.4,span=Math.ceil(27*w/h/spacing)+2;
       const ix=Math.floor(focus.x/spacing),iz=Math.floor(focus.z/spacing);
       ctx.save();
       for(let j=iz-10;j<=iz+5;j++)for(let i=ix-span;i<=ix+span;i++){
@@ -238,12 +238,12 @@ const RiftRealities = (() => {
       }
       ctx.restore();
     }
-    return function drawFloor(reality,focus,w,h,t,detailed){
+    return function drawFloor(reality,focus,w,h,t){
       const world=reality.current;
       const u=reduce.matches?1:Math.max(0,Math.min(1,(t-reality.changedAt)/1.2));
-      if(!reality.previous||u>=1){paint(world,focus,w,h,t,detailed);return ()=>world;}
+      if(!reality.previous||u>=1){paint(world,focus,w,h,t);return ()=>world;}
       // Decode the new plate from top to bottom. Combat layers never enter the mask.
-      paint(reality.previous,focus,w,h,t,detailed);
+      paint(reality.previous,focus,w,h,t);
       const y=(u*u*(3-2*u)*1.24-.12)*h;
       const cell=Math.max(12,Math.ceil(w/62));
       const edgeAt=x=>Math.round(y+(noise(Math.floor(x/cell)*cell+7)-.5)*.16*h);
@@ -253,7 +253,7 @@ const RiftRealities = (() => {
         if(edge>0)ctx.rect(x,0,cell,edge);
       }
       ctx.clip();
-      paint(world,focus,w,h,t,detailed);ctx.restore();
+      paint(world,focus,w,h,t);ctx.restore();
       ctx.save();
       for(let x=0;x<w;x+=cell){
         const edge=edgeAt(x);
