@@ -843,9 +843,17 @@ function createAbyssRenderer(canvas) {
     const u=clamp(value);
     return u*u*(3-2*u);
   }
+  // Start the rupture just before the spawn cue. Negative "left" keeps the
+  // burst on the same game clock after the countdown disappears.
+  const blastLead=.11,blastDuration=.78;
+  function sealCharge(omen){
+    return omen.guardian?0:ease((blastLead+.55-omen.left)/.55);
+  }
   function omenLightning(p,omen,ink,theme){
     const age=Math.max(0,-omen.left);
-    const strength=ease((12-omen.left)/4)*(1-ease(age/1.6));
+    const charge=sealCharge(omen);
+    const release=omen.guardian?age/1.6:(blastLead-omen.left)/.16;
+    const strength=ease((12-omen.left)/4)*(1-ease(release))*(1+.36*charge);
     if(!strength)return;
     const arcs=new Path2D(),forks=new Path2D(),sparks=new Path2D();
     const scale=Math.max(.68,Math.min(w,h)/1000);
@@ -855,7 +863,7 @@ function createAbyssRenderer(canvas) {
       const seed=i*439+17,n=noise(seed);
       const a=(i+.64*n)*TAU/16,dx=Math.cos(a),dy=Math.sin(a)*.76;
       const start=Math.min(w*.51/Math.max(.001,Math.abs(dx)),h*.51/Math.max(.001,Math.abs(dy)));
-      const end=h*.26,span=start-end;
+      const end=h*(.26-.16*charge),span=start-end;
       if(span<=0)continue;
       const reach=ease((12-omen.left-n*4)/6);
       if(!reach)continue;
@@ -890,9 +898,57 @@ function createAbyssRenderer(canvas) {
     RiftRealities.lightning(ctx,arcs,forks,sparks,ink,theme.accent,strength*(.78+.2*omen.strength),scale);
   }
 
+  function sealExplosion(p,elapsed,ink,sigil,phase){
+    const u=clamp(elapsed/blastDuration);
+    if(u>=1)return;
+    const travel=1-(1-u)**3,flash=1-ease(elapsed/.24);
+    const radius=h*(.10+.76*travel),scale=Math.max(.65,h/1050);
+    ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.76);
+    ctx.globalCompositeOperation='lighter';
+    // A compact hot centre leaves the rest of the arena readable.
+    if(flash>0){
+      const r=h*(.21+.18*travel);
+      const core=ctx.createRadialGradient(0,0,0,0,0,r);
+      core.addColorStop(0,'#fff8df');core.addColorStop(.33,ink+'dd');
+      core.addColorStop(.68,ink+'4a');core.addColorStop(1,ink+'00');
+      ctx.globalAlpha=flash*.87;ctx.fillStyle=core;ctx.fillRect(-r,-r,r*2,r*2);
+    }
+    // Two pressure fronts separate as fragments fly out of the rune circle.
+    for(const [size,width,alpha,color] of [[1,24,.24,ink],[1,3,.95,'#fff3d4'],[.76,2,.61,ink]]){
+      ctx.beginPath();ctx.arc(0,0,radius*size,0,TAU);
+      ctx.globalAlpha=alpha*(1-u)**2;ctx.strokeStyle=color;ctx.lineWidth=width*scale;ctx.stroke();
+    }
+    ctx.beginPath();
+    for(let i=0;i<72;i++){
+      const a=phase+i*TAU/72,n=noise(i*127+11);
+      const x=Math.cos(a),y=Math.sin(a);
+      const end=h*(.09+(.22+n*.69)*travel);
+      const tail=end-h*(.035+n*.135)*(1-u)**3;
+      ctx.moveTo(x*tail,y*tail);ctx.lineTo(x*end,y*end);
+      if(i%3===0){
+        ctx.globalAlpha=(1-u)*.94;
+        text(i%9?'*+#/'[(i/3)%4]:sigil,x*end,y*end-h*.12*u*(1-u),
+          Math.max(10,h*(.012+n*.013)),ink);
+      }
+    }
+    ctx.globalAlpha=.54*(1-u);ctx.lineWidth=4*scale;ctx.strokeStyle=ink;ctx.stroke();
+    ctx.globalAlpha=.95*(1-u);ctx.lineWidth=1.35*scale;ctx.strokeStyle='#fff8e4';ctx.stroke();
+    ctx.restore();
+  }
+
   function closingSeal(p,omen,ink,sigil){
     const age=Math.max(0,-omen.left),forming=ease((6-omen.left)/4);
     if(!forming)return;
+    if(!omen.guardian){
+      const elapsed=blastLead-omen.left,charge=sealCharge(omen);
+      const phase=t*.13+charge*.94;
+      if(elapsed<0){
+        summoningSeal(p,h*(.18+.08*forming-.16*charge),ink,(.74+.26*charge)*forming,phase,sigil);
+      }else{
+        sealExplosion(p,elapsed,ink,sigil,phase);
+      }
+      return;
+    }
     const release=ease(age/3.2),fade=1-ease((age-.35)/2.85);
     const radius=h*(.18+.08*forming+.075*release);
     summoningSeal(p,radius,ink,.74*forming*fade,t*.13+release*.55,sigil);
@@ -973,7 +1029,8 @@ function createAbyssRenderer(canvas) {
     const ritual=reality.ritual;
     if(!menu&&!omen&&ritual){
       const age=t-ritual.at;
-      if(age>=0&&age<3.2)omen={left:-age,guardian:ritual.guardian,strength:1-ease(age/2.5)};
+      const duration=ritual.guardian?3.2:blastDuration-blastLead;
+      if(age>=0&&age<duration)omen={left:-age,guardian:ritual.guardian,strength:1-ease(age/(ritual.guardian?2.5:.34))};
     }
     terrain.setOmen(omen?.strength||0);
     const worldAt=floor(reality,focus,w,h,t,landscape,load);
@@ -994,7 +1051,7 @@ function createAbyssRenderer(canvas) {
     stainsLayer();
     ctx.save();
     if(omen&&!quiet.matches&&omen.left<5){
-      const skew=.006*clamp(1-omen.left/5)*(1-ease(-omen.left/1.25))*Math.sin(t*5);
+      const skew=.006*clamp(1-omen.left/5)*(1-ease(-omen.left/(omen.guardian?1.25:.24)))*Math.sin(t*5);
       ctx.transform(1,0,skew,1,-skew*h*.5,0);
     }
     if(blocks[0]?.maze){
