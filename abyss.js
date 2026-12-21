@@ -359,8 +359,9 @@ function createAbyssRenderer(canvas) {
       ctx.restore();
     }
   }
-  const scenery=RiftScenery.create(ctx,bitmap,noise,project);
-  const floor=RiftRealities.createFloor(ctx,bitmap,noise,project,text,scenery);
+  const terrain=RiftLandscape.create(ctx,bitmap,noise,project);
+  const scenery=RiftScenery.create(ctx,bitmap,noise,project,terrain);
+  const floor=RiftRealities.createFloor(ctx,bitmap,noise,project,text,scenery,terrain);
   // Brief burn marks are purely visual and do not enter the collision grid.
   const craters=[];
   function crater(time,z){
@@ -816,12 +817,22 @@ function createAbyssRenderer(canvas) {
     stamp(bossArt('architect',t),x,y+Math.sin(t*1.5)*s*.02,s,s*.75);
     ctx.restore();
   }
-  function draw({vp,focus,frame,menu,reality,actors,obstacles,seconds,attackAlpha,target,consumables,colors}){
+  function draw({vp,focus,frame,menu,reality,actors,obstacles,landscape,seconds,attackAlpha,target,consumables,colors}){
     m=vp;w=canvas.width;h=canvas.height;t=seconds;
     ctx.textAlign='center';ctx.textBaseline='middle';
-    const worldAt=floor(reality,focus,w,h,t);
+    const load=frame.enemies.length+frame.projectiles.length+frame.beams.length;
+    const worldAt=floor(reality,focus,w,h,t,landscape,load);
     if(menu){menuScene();post();return;}
-    const blocks=obstacles.filter(b=>onScreen(project(b.x,0,b.z),Math.max(240,h*.38)));
+    terrain.reflections(landscape,reality.current,frame.projectiles,t,attackAlpha);
+    const blocks=[];
+    for(const b of obstacles){
+      if(b.corner&&!b.front)continue;
+      const p=project(b.x,0,b.z);
+      if(!p)continue;
+      const pad=p.s*(b.corner?16:b.maze?8:6);
+      if(p.x< -pad||p.x>w+pad||p.y< -pad||p.y>h+pad+p.s*b.height)continue;
+      blocks.push(b);
+    }
     blocks.sort((a,b)=>a.z+a.hz-b.z-b.hz);
     if(!blocks[0]?.maze)scenery.scatter(blocks,worldAt);
     scorchedFloor();
@@ -831,7 +842,8 @@ function createAbyssRenderer(canvas) {
         const p=project(b.x,0,b.z);
         mazeWall(b,worldAt(p.x,p.y));
       }
-    }else scenery.draw(blocks,focus,worldAt);
+    }else scenery.draw(blocks,focus,worldAt,t);
+    terrain.atmosphere(reality.current,focus,w,h,t,load);
     for(const gem of frame.gems){
       const p=project(gem.x,.38+Math.sin(t*6+gem.x)*.12,gem.z);
       if(!p)continue;

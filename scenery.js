@@ -7,8 +7,8 @@ const RiftScenery=(()=>{
     // undergrowth, tips, masonry, light, ground marks, relief alphabet
     temple: ['#185341','#65ad87','#989d97','#9cdbff','/\\|v\'`','%#o0O@8:;+=/\\'],
     blood:  ['#732237','#da5960','#d3ac93','#ff7555','Y|/\\:','()o8@Y|/:%'],
-    network:['#0b553c','#40b67a','#679e8e','#73ffbe','101:_','01$#%_{}[:'],
-    machine:['#663e24','#c68a41','#c1936d','#ffd175',':=+┐└','[]#/8|=:+-'],
+    woods:  ['#205337','#8ab257','#a8ae85','#d9ff89','vψ/|∴','%Yw8o@#;:†'],
+    ash:    ['#6c3225','#c85a31','#b49778','#ffbe55','/†v·:','X#%8/|=:+-'],
     ocean:  ['#0b515e','#3ea7ac','#7aaeba','#81f9ed','~≈/∿','/\\%oO8::≈'],
     memory: ['#4c505a','#a7aaaf','#c9c3ac','#fff4ba','/\\|,·','@O8%+;:o*']
   };
@@ -18,7 +18,7 @@ const RiftScenery=(()=>{
   // Bake the fine marks once, in the same perspective texture as the sigils.
   function cover(c,n,world,noise){
     const [leaf,tip,stone,light,marks]=palettes[world.id];
-    const sea=world.id==='ocean',steel=world.id==='machine',bits=world.id==='network';
+    const sea=world.id==='ocean';
     let index=19043;
     const random=()=>noise(++index);
     c.save();
@@ -41,7 +41,7 @@ const RiftScenery=(()=>{
       const tilt=Math.sin(2*u+3*v)+.52*Math.cos(7*v-4*u),r=random();
       c.globalAlpha=.32+.46*random();
       c.fillStyle=c.strokeStyle=r>.976?light:r>.77?tip:leaf;
-      if(r>.976||bits||steel||i%4===0){
+      if(r>.976||i%4===0){
         c.fillText(r>.976?'·':marks[Math.floor(random()*marks.length)],x,y);
       }else{
         const len=4+random()*8;
@@ -172,60 +172,82 @@ const RiftScenery=(()=>{
         mirror(()=>{path('M10 133 Q31 98 43 118 Q34 153 10 133Z',dark,leaf,4);glow(26,128,15);});
         line('M90 151v55 M73 187h33',leaf,5);
       }
-      function cables(){
-        for(let i=0;i<7;i++){
-          const x=27+rand()*120;
-          line('M'+x+' '+(135+rand()*56)+' Q'+(x-22)+' 221 '+(x+8)+' 221 T'+(x+rand()*42-21)+' 230',i%3?leaf:tip,2);
+      function antlers(){
+        mirror(()=>{
+          line('M8 105 Q79 77 57 11 M44 73 Q81 60 81 35 M51 70 Q37 57 39 21 M50 63 L23 47 L19 27',dark,12);
+          line('M8 105 Q79 77 57 11 M44 73 Q81 60 81 35 M51 70 Q37 57 39 21 M50 63 L23 47 L19 27',stone,5);
+          line('M39 54v44',tip,1);
+          path('M39 94l4 9 -4 9 -4 -9Z',leaf,light);
+        });
+        slab('M55 91 L90 78 L125 91 L117 131 L102 138 L96 189 H84 L77 138 L63 131Z');
+        mirror(()=>{path('M6 128 L27 105 L23 126Z',dark,stone);glow(16,119,15);});
+        line('M89 141V181',dark,3);
+      }
+      function effigy(){
+        line('M90 206 L92 95 M57 205 L111 111 M121 205 L74 103',leaf,12);
+        slab('M18 184 Q85 170 158 187 L152 214 H21Z');
+        antlers();
+        for(const x of [35,46,124,141]){
+          const y=163+rand()*19;
+          line('M'+x+' 191 V'+y,stone,4);glow(x,y,15);
         }
       }
-      function rack(){
-        slab('M31 218 V34 L56 18 H148 V203 L123 218Z');
-        path('M31 34 H124 V218 H31Z',dark,stone);
-        line('M124 34l24 -16');
-        for(let i=0;i<10;i++){
-          const y=43+i*17;
-          path('M39 '+y+'h76v12H39Z',print,leaf);
-          c.fillStyle=dark;c.fillRect(47,y+2,43,8);
-          if(rand()<.64)glow(107,y+6,10);
-        }
-        cables();
+      function twistedTree(){
+        mirror(side=>{
+          const bend=side===1?10:29;
+          slab('M-8 197 Q-34 124 17 88 L38 41 L40 4 L48 55 L31 77 L73 57 L78 27 L82 64 L28 97 Q-14 145 22 183 L64 212 L30 208 L53 225Z');
+          line('M19 157L41 94 L70 79 M-13 161 L15 118 L34 45 L25 '+bend,leaf,5);
+          for(let k=0;k<11;k++){
+            const x=32+rand()*42,y=94-(x-32)*.53;
+            line('M'+x+' '+y+'q-8 17 -4 '+(rand()*51+14),rand()>.4?leaf:tip,1.3);
+          }
+          line('M65 70v64',stone);
+          path('M65 127l6 10 -6 11 -6 -11Z',dark,tip);
+          glow(65,137,17);
+        });
+        path('M70 196Q59 152 94 124Q120 174 99 196Z',dark,leaf,4);
+        glow(90,168,26);
       }
-      function terminal(){
-        slab('M68 158 H112 L127 207 H49Z M27 200 H153 L166 218 H14Z');
-        slab('M15 39 L32 26 H164 V156 L148 175 H15Z');
-        path('M29 56 Q84 48 135 56 V149 Q76 156 29 149Z',dark,tip,3);
-        c.font='bold 12px monospace';c.fillStyle=tip;
-        for(let j=0;j<6;j++)c.fillText(['> LOST_','ERR 0xFF','10/00/01','// NULL','0x0F..','_'][(j+variant)%6],38,72+j*13);
-        for(let j=0;j<21;j++)line('M32 '+(61+j*4)+'H132',leaf,.8);
-        glow(142,162,9);cables();
+      function hut(){
+        slab('M30 115 H152 L143 217 H31Z');
+        slab('M5 137 L43 85 L85 14 Q114 68 174 126 L151 120 L158 148 L117 119 L80 114 L46 129 L50 110Z');
+        line('M20 120L86 29L159 123 M95 38L111 12 M86 39L61 18',leaf,6);
+        path('M68 217V153Q90 126 109 155V217Z',dark,stone);
+        mirror(()=>{line('M47 132V199 M23 166 H55',tip);glow(41,160,20);});
+        glow(84,181,31);
       }
-      function pipes(){
-        for(let j=0;j<3;j++){
-          const x=33+j*49,y=40+rand()*65;
-          const d='M'+x+' 210V'+y+'q0 -17 17 -17h14';
-          line(d,dark,43);line(d,print,36);line(d,shade,16);line(d,stone,2);
-          for(let i=0;i<2;i++)slab('M'+(x-21)+' '+(129+i*55)+'h42v12h-42Z');
-          glow(x+31,y-17,13);
-        }
+      function sword(){
+        slab('M79 19L90 5L101 19L96 66H84Z M26 55L90 68L158 55L143 83L94 78L88 191L74 167L76 81L37 83Z');
+        line('M86 89L82 155',light,2);
+        slab('M13 225L36 181L61 174L112 164L148 183L165 223Z');
+        line('M50 214L65 196L60 188L94 170 M112 172L121 197L142 203',tip,3);
+        glow(91,70,19);
       }
-      function gear(){
-        c.save();c.translate(90,131);c.rotate(variant*.29);
-        for(let i=0;i<12;i++){
-          c.rotate(TAU/12);
-          slab('M-9 -55 V-81 H9 V-55Z');
-          if(i%2===0)line('M0 -62V0',stone,9);
-        }
-        for(const color of [dark,print])ring(0,0,53,color,22);
-        ring(0,0,42);ring(0,0,65);ring(0,0,19,shade,14);glow(0,0,21);c.restore();
+      function banner(){
+        slab('M70 214L85 33H95L109 216Z');
+        path('M27 50 H155L142 168L123 151L116 186L89 162L69 198L47 148L27 165Z','#441716',stone);
+        line('M18 44H165 M90 19V48',stone,7);
+        line('M65 102L58 75L78 91L90 66L102 91L122 74L115 102Z M73 109H109',light,3);
+        line('M48 51L50 144 M133 52L125 141 M64 127L69 187',leaf,3);
+        glow(90,25,24);plinth(204);
       }
-      function piston(){
-        plinth();slab('M58 31H122V195H58Z');
-        line('M79 32V172',stone,6);
-        for(const y of [26,107,156]){
-          slab('M34 '+y+'h112v28H34Z');
-          for(let x=45;x<140;x+=24)ring(x,y+14,4,light);
+      function king(){
+        slab('M38 207L53 125L26 75L37 52L68 38L75 16H106L111 38L153 54L160 85L132 112L147 209Z');
+        line('M67 43L89 67L112 42 M42 79L98 124L129 72 M68 121L46 194 M108 136L119 207',dark,10);
+        line('M68 46L90 70L112 46 M62 26L113 29 M34 68L74 98L137 84',tip,3);
+        slab('M66 74L138 91L129 156L96 185L56 139Z');
+        line('M77 130L72 106L89 114L98 96L111 115L124 103L113 131Z',light,3);
+        line('M38 94L27 212 M14 108L57 118',stone,6);
+        glow(95,29,25);plinth();
+      }
+      function pyre(){
+        ruin();
+        for(let i=0;i<8;i++){
+          const x=39+i*14,y=173+rand()*33;
+          path('M'+x+' '+y+'q-13 -21 3 -56q-1 19 8 24l4 -8q8 23 -15 40Z',shade,tip);
+          glow(x+4,y-15,19);
         }
-        line('M33 53 Q6 66 32 155 M144 53 Q170 97 144 155',leaf,8);
+        line('M32 211L128 168 M109 210L39 167',dark,12);
       }
       function wreck(){
         line('M92 205L65 14 M26 76L146 44',stone,6);
@@ -259,8 +281,8 @@ const RiftScenery=(()=>{
       const art={
         temple:{tree:cypress,stone:grave,pillar:column,wall:ruin,shrine:arch},
         blood:{tree:()=>branches(false),stone:skull,pillar:ribs,wall:ribs,shrine:skull},
-        network:{tree:rack,stone:terminal,pillar:rack,wall:terminal,shrine:terminal},
-        machine:{tree:piston,stone:gear,pillar:pipes,wall:pipes,shrine:gear},
+        woods:{tree:twistedTree,stone:effigy,pillar:twistedTree,wall:hut,shrine:effigy},
+        ash:{tree:banner,stone:sword,pillar:king,wall:pyre,shrine:king},
         ocean:{tree:()=>branches(true),stone:()=>branches(true),pillar:column,wall:wreck,shrine:wreck},
         memory:{tree:shards,stone:grave,pillar:column,wall:ruin,shrine:angel}
       };
@@ -292,13 +314,13 @@ const RiftScenery=(()=>{
         c.strokeStyle=leaf;c.lineWidth=1+random()*2;
         c.globalAlpha=.74;c.beginPath();c.moveTo(20,0);
         switch(world.id){
-          case 'network':
-            c.bezierCurveTo(95,0,45,56,length,17);
-            c.fillStyle=tip;c.fillText('[]',length,17);
+          case 'woods':
+            c.bezierCurveTo(91,-28,52,45,length,17);
+            c.fillStyle=tip;c.fillText('ψ',length,17);
             break;
-          case 'machine':
-            c.lineTo(72,0);c.lineTo(95,-23);c.lineTo(length,-23);
-            c.moveTo(length+5,-23);c.arc(length,-23,5,0,TAU);
+          case 'ash':
+            c.lineTo(72,0);c.lineTo(95,-23);c.lineTo(length,-12);
+            c.fillStyle=light;c.fillText('·',length,-12);
             break;
           case 'ocean':
             c.moveTo(length,0);c.arc(0,0,length,0,.28+random()*.72);
@@ -332,7 +354,7 @@ const RiftScenery=(()=>{
     });
   }
 
-  function create(ctx,bitmap,noise,project){
+  function create(ctx,bitmap,noise,project,terrain){
     const sprites=new Map(),tufts=new Map(),traces=new Map();
     const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
     function foliage(world){
@@ -351,26 +373,42 @@ const RiftScenery=(()=>{
       }
       return tufts.get(world.id);
     }
-    function meadow(world,focus,w,h,t){
-      const time=reduce.matches?0:t,tuft=foliage(world);
-      const gap=1.26,span=Math.ceil(35*w/h/gap);
-      const ox=Math.floor(focus.x/gap),oz=Math.floor(focus.z/gap);
-      const light=palettes[world.id][3];
+    // Reuse seeded clumps while moving. Static blades live in the floor print.
+    const patches=new Map(),patchSize=10;
+    function patch(i,j){
+      const key=i+':'+j;
+      if(patches.has(key))return patches.get(key);
+      const points=[],seed=Math.imul(i,73856093)^Math.imul(j,19349663);
+      const density=12+Math.floor(noise(seed+10)*19);
+      for(let k=0;k<density;k++){
+        const id=seed+k*151;
+        const x=(i+noise(id+1))*patchSize,z=(j+noise(id+2))*patchSize;
+        points.push({x,z,phase:x*.84+Math.sin(z*.85)+noise(id),n:noise(id+3)});
+      }
+      if(patches.size>=144)patches.delete(patches.keys().next().value);
+      patches.set(key,points);
+      return points;
+    }
+    function meadow(world,focus,w,h,t,load){
+      const time=reduce.matches?0:t,tuft=foliage(world),light=palettes[world.id][3];
+      const minJ=Math.floor((focus.z-30)/patchSize),maxJ=Math.floor((focus.z+16)/patchSize);
       ctx.save();
-      for(let j=oz-Math.ceil(30/gap);j<=oz+Math.ceil(15/gap);j++){
-        for(let i=ox-span;i<=ox+span;i++){
-          const key=Math.imul(i,73856093)^Math.imul(j,19349663),n=noise(key);
-          if(n>.58)continue;
-          const x=(i+noise(key+1))*gap,z=(j+noise(key+2))*gap,p=project(x,0,z);
-          if(!p||p.x< -70||p.y< -20||p.x>w+70||p.y>h+60)continue;
-          const d=Math.hypot(x-focus.x,z-focus.z),wave=time*1.6+x*.84+Math.sin(z*.85)+n;
+      for(let j=minJ;j<=maxJ;j++){
+        const reach=(15+(focus.z-j*patchSize)*.3)*w/h+3;
+        const first=Math.floor((focus.x-reach)/patchSize),last=Math.floor((focus.x+reach)/patchSize);
+        for(let i=first;i<=last;i++)for(const {x,z,phase,n} of patch(i,j)){
+          const dx=x-focus.x,dz=z-focus.z,d2=dx*dx+dz*dz;
+          if(n>.48&&d2>100&&(load>150||h<650))continue;
+          const p=project(x,0,z);
+          if(!p||p.x< -64||p.y< -16||p.x>w+64||p.y>h+60)continue;
+          const d=Math.sqrt(d2),wave=time*1.6+phase;
           const push=reduce.matches?0:clamp(1-d/1.94);
-          const wind=Math.sin(wave)*.85+Math.sign(x-focus.x)*push;
-          const frame=Math.round(clamp(.5+.5*wind)*4),size=p.s*(1.55+n);
+          const wind=Math.sin(wave)*.85+Math.sign(dx)*push;
+          const frame=Math.round(clamp(.5+.5*wind)*4),size=p.s*(1.68+n*.89);
           const height=size*(.63-.37*push);
-          ctx.globalAlpha=.47+.4*clamp(1-d/6);
+          ctx.globalAlpha=.5+.36*clamp(1-d/6);
           ctx.drawImage(tuft[frame],p.x-size*.5+push*wind*p.s*.35,p.y-height*.85,size,height);
-          if(n<.075){
+          if(n<.12){
             ctx.globalAlpha=.41+.32*Math.sin(wave*1.7);
             ctx.fillStyle=light;
             const y=p.y-p.s*(.55+.45*Math.sin(wave));
@@ -383,6 +421,7 @@ const RiftScenery=(()=>{
 
     function scatter(blocks,worldAt){
       for(const b of blocks){
+        if(b.corner)continue;
         const p=project(b.x,0,b.z);
         const world=worldAt(p.x,p.y),key=world.id+b.variant;
         if(!traces.has(key))traces.set(key,debris(bitmap,noise,world,b.variant));
@@ -391,10 +430,15 @@ const RiftScenery=(()=>{
       }
     }
 
-    function draw(blocks,focus,worldAt){
+    function draw(blocks,focus,worldAt,t){
       const hero=project(focus.x,0,focus.z);
       ctx.save();
       for(const b of blocks){
+        if(b.corner){
+          const p=project(b.x,0,b.z);
+          if(p)terrain.rampart(b,focus,worldAt(p.x,p.y),t);
+          continue;
+        }
         const p=project(b.x,0,b.z),right=project(b.x+b.hx,0,b.z);
         const front=project(b.x,0,b.z+b.hz),back=project(b.x,0,b.z-b.hz);
         if(!p||!right||!front||!back)continue;

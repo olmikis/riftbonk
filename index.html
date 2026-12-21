@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050b09">
   <title>RIFTBONK // ASCII ABYSS</title>
   <link rel="stylesheet" href="styles.css?v=55">
-  <link rel="stylesheet" href="abyss.css?v=4">
+  <link rel="stylesheet" href="abyss.css?v=5">
 </head>
 <body class="rtx-mode">
   <canvas id="game" aria-label="Игровая арена"></canvas>
@@ -30,7 +30,7 @@
 █   █ █   █ █ ▀██ █ ▀█
 ████▀ ▀███▀ █  ▀█ █  ▀█</span></h1>
             <div class="subtitle">RIFT SURVIVORS<span class="terminal-cursor" aria-hidden="true">▌</span></div>
-            <p class="pitch">Шесть реальностей. Один забег.<br>Убей босса или стража, чтобы сменить мир.</p>
+            <p class="pitch">Шесть реальностей. Один забег.<br>Победи всю группу боссов или стражей, чтобы сменить мир.</p>
           </div>
           <div class="menu-home-stats">
             <span id="bestTime">Рекорд: 00:00</span>
@@ -70,7 +70,7 @@
           <div class="menu-progress"><i class="active"></i><i class="active"></i><i></i><i></i></div>
         </header>
         <div class="menu-route-options map-select" role="radiogroup" aria-label="Выбор карты">
-          <button class="menu-route-card map-option selected" data-map="normal" data-menu-next="hero" type="button"><span class="route-icon cyan">◎</span><div><small>ОТКРЫТАЯ АРЕНА</small><b>ОБЫЧНАЯ</b><p>Широкие поляны и редкие укрытия. Крупные объекты преграждают путь и перекрывают огонь.</p><em>Свободный старт · широкие проходы</em></div><i>→</i></button>
+          <button class="menu-route-card map-option selected" data-map="normal" data-menu-next="hero" type="button"><span class="route-icon cyan">◎</span><div><small>ОТКРЫТАЯ АРЕНА</small><b>ОБЫЧНАЯ</b><p>Дороги ведут во дворы крепостей. Реки можно переходить где угодно. Стены перекрывают путь и огонь.</p><em>Открытые дворы · реки и мосты</em></div><i>→</i></button>
           <button class="menu-route-card map-option maze-map" data-map="maze" data-menu-next="hero" type="button"><span class="route-icon amber">⌗</span><div><small>ЗАПУТАННЫЙ КОМПЛЕКС</small><b>ЛАБИРИНТ</b><p>Связная сеть тесных коридоров и тупиков. Стены меняют маршруты врагов и перекрывают огонь.</p><em>Узкие коридоры · безопасный спавн</em></div><i>→</i></button>
         </div>
         <p class="menu-route-hint">Seed задаёт расположение укрытий. После победы над боссом их облик меняется, а проходы остаются на месте.</p>
@@ -251,8 +251,8 @@
   <section id="codexModal" class="overlay codex-modal hidden" aria-modal="true" role="dialog" aria-labelledby="codexTitle">
     <div class="codex-box">
       <header class="codex-head">
-        <div><span class="eyebrow">АРХИВ РАЗЛОМА</span><h2 id="codexTitle">ЭНЦИКЛОПЕДИЯ РАЗЛОМА</h2><p id="codexSummary">15 героев · 22 оружия · 22 эволюции</p></div>
-        <button id="codexCloseBtn" class="custom-close" type="button" aria-label="Закрыть энциклопедию">×</button>
+        <div><span class="eyebrow">[ SYS / ARCHIVE ]</span><h2 id="codexTitle">ЭНЦИКЛОПЕДИЯ</h2><p id="codexSummary">15 героев · 22 оружия · 22 эволюции</p></div>
+        <button id="codexCloseBtn" class="terminal-back" type="button">[ESC] НАЗАД</button>
       </header>
       <div class="codex-toolbar">
         <div class="codex-tabs" role="tablist" aria-label="Раздел энциклопедии">
@@ -261,8 +261,9 @@
           <button class="codex-tab" data-codex-tab="items" type="button" role="tab">ПРЕДМЕТЫ <b id="codexItemsCount">68</b></button>
           <button class="codex-tab" data-codex-tab="evolutions" type="button" role="tab">ЭВОЛЮЦИИ <b id="codexEvolutionsCount">22</b></button>
         </div>
-        <label class="codex-search"><span>⌕</span><input id="codexSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Найти по названию, эффекту или характеристике…" aria-label="Поиск по энциклопедии"></label>
+        <label class="codex-search"><span>&gt;_</span><input id="codexSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Название, эффект, характеристика…" aria-label="Поиск по энциклопедии"></label>
       </div>
+      <nav id="codexOffers" aria-label="Справка по предложенным улучшениям" hidden></nav>
       <div class="codex-layout">
         <nav id="codexList" class="codex-list" aria-label="Список записей энциклопедии"></nav>
         <article id="codexDetail" class="codex-detail" aria-live="polite"></article>
@@ -316,6 +317,7 @@
 
     <div id="bossWrap" class="boss-wrap hidden">
       <div class="boss-name">РАЗРЫВАТЕЛЬ БЕЗДНЫ</div>
+      <div id="encounterCount"></div>
       <div class="boss-track"><div id="bossBar"></div></div>
     </div>
 
@@ -355,17 +357,30 @@
     <div class="controls-hint"><b>[TAB]</b> БИЛД &nbsp; <b>[ESC]</b> ПАУЗА</div>
   </main>
 
-  <section id="buildInspector" class="build-inspector hidden" aria-label="Пауза и текущий билд">
+  <section id="buildInspector" class="build-inspector hidden" role="dialog" aria-modal="true" aria-labelledby="inspectorTitle">
     <div class="build-inspector-box">
-      <header><div><span>[ SYS / BUILD ]  ПАУЗА</span><h2>ТЕКУЩИЙ БИЛД</h2><p id="inspectorRun">КЛАССИЧЕСКИЙ РАЗЛОМ · SEED —</p></div><button id="buildInspectorClose" type="button" aria-label="Закрыть">×</button></header>
+      <header>
+        <div><span id="buildStatus">[ SYS / BUILD ]  ПАУЗА</span><h2 id="inspectorTitle">ТЕКУЩИЙ БИЛД</h2><p id="inspectorRun"></p></div>
+        <button id="buildInspectorClose" class="terminal-back" type="button">[ESC] НАЗАД</button>
+      </header>
+      <nav class="build-nav" aria-label="Разделы билда">
+        <button type="button" data-build-page="equipment" aria-pressed="true" aria-controls="buildEquipment">01 Снаряжение</button>
+        <button type="button" data-build-page="stats" aria-pressed="false" aria-controls="buildStats">02 Характеристики</button>
+        <button id="buildCodex" type="button">[C] Энциклопедия ↗</button>
+      </nav>
+      <nav id="buildOffers" aria-label="Справка по предложенным улучшениям" hidden></nav>
+      <div class="build-content">
+      <div id="buildStats" hidden>
       <div class="build-inspector-grid">
         <section><h3>КАК СЧИТАЕТСЯ УРОН</h3><div id="buildFormula" class="formula-stack"></div></section>
         <section><h3>ЖИВЫЕ ПОКАЗАТЕЛИ</h3><div id="buildLiveStats" class="live-stat-grid"></div></section>
       </div>
-      <section class="build-inventory">
+      <section id="weaponTelemetryPanel" class="weapon-telemetry hidden"><h3>УРОН ОРУЖИЯ · ПОСЛЕДНИЕ 10 СЕКУНД</h3><div id="inspectorWeapons"></div></section>
+      </div>
+      <section class="build-inventory" id="buildEquipment">
         <div class="build-inventory-head">
-          <div><span>ТЕКУЩЕЕ СНАРЯЖЕНИЕ</span><h3>ОРУЖИЕ И ПРЕДМЕТЫ</h3></div>
-          <small>Наведи курсор или выбери карточку, чтобы увидеть точный эффект.</small>
+          <span id="buildVitals"></span>
+          <small id="buildBonus"></small>
         </div>
         <div class="build-inventory-layout">
           <div class="build-inventory-groups">
@@ -378,7 +393,7 @@
               <div id="inspectorItemList" class="build-inventory-list"></div>
             </section>
             <section id="inspectorSpecialGroup" class="hidden">
-              <h4>ЭВОЛЮЦИИ И БОСС-РЕЛИКВИИ</h4>
+              <h4>ЭВОЛЮЦИИ · РЕЛИКВИИ · РЕЗОНАНС · ТОТЕМЫ</h4>
               <div id="inspectorSpecialList" class="build-inventory-list compact"></div>
             </section>
           </div>
@@ -387,8 +402,8 @@
           </aside>
         </div>
       </section>
-      <section id="weaponTelemetryPanel" class="weapon-telemetry hidden"><h3>УРОН ОРУЖИЯ · ПОСЛЕДНИЕ 10 СЕКУНД</h3><div id="inspectorWeapons"></div></section>
-      <footer>TAB / ESC — закрыть · игра остановлена</footer>
+      </div>
+      <footer><span id="buildFooter">TAB / ESC · ВЕРНУТЬСЯ</span><span> C · ЭНЦИКЛОПЕДИЯ</span></footer>
     </div>
   </section>
 
@@ -406,7 +421,11 @@
       <button data-choice-action="hold" type="button">СОХРАНИТЬ · 2</button>
       <button data-choice-action="blood" type="button">ЕЩЁ ВЫБОР ЗА 20% HP</button>
     </div>
-    <div class="choice-hint">Нажми <b>1</b>, <b>2</b> или <b>3</b></div>
+    <div class="choice-tools">
+      <div class="choice-hint"></div>
+      <button id="choiceBuild" type="button">[TAB] БИЛД</button>
+      <button id="choiceCodex" type="button">[C] ЭНЦИКЛОПЕДИЯ</button>
+    </div>
   </section>
 
   <section id="pauseScreen" class="overlay hidden">
@@ -486,9 +505,10 @@
   </section>
 
   <div id="mobileStick" class="mobile-stick"><div></div></div>
-  <script src="realities.js?v=3"></script>
-  <script src="scenery.js?v=2"></script>
-  <script src="abyss.js?v=5"></script>
-  <script src="game.js?v=117"></script>
+  <script src="landscape.js?v=1"></script>
+  <script src="realities.js?v=4"></script>
+  <script src="scenery.js?v=3"></script>
+  <script src="abyss.js?v=6"></script>
+  <script src="game.js?v=119"></script>
 </body>
 </html>

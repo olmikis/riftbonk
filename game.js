@@ -362,6 +362,7 @@
   }
   // Rotated groups share one layout across realities. Keep a clear lane between
   // adjacent footprints even when both objects jitter towards the same edge.
+  let landscape=null;
   const sceneryPlots=[
     ['t.t','.s.','t.t'], ['.w.','p.p','..t'], ['tt.','t..','.ts'],
     ['p.p','.a.','s.s'], ['.t.','..s','w..'], ['sps','...','t.t'],
@@ -386,7 +387,7 @@
     const [kind,width,depth,rise]=form,scale=.88+.22*next(),hx=width*scale,hz=depth*scale;
     const x=gx*OBSTACLE_CELL_SIZE+(next()*2-1)*(2.35-hx);
     const z=gz*OBSTACLE_CELL_SIZE+(next()*2-1)*(2.35-hz);
-    if(Math.hypot(x,z)<9+Math.max(hx,hz))return;
+    if(Math.hypot(x,z)<9+Math.max(hx,hz)||landscape?.reserved(x,z,hx,hz))return;
     addObstacle({kind,x,z,hx,hz,height:rise*scale*(.86+.28*next()),variant:Math.floor(next()*3),seed:next()*TAU});
   }
   function mazeGate(kind,a,b){const holder={value:seedHash(`${state.seedCode}:maze-gate:${kind}:${a}:${b}`)};return Math.floor(seededValue(holder)*MAZE_CELLS);}
@@ -403,9 +404,11 @@
     if(state.map!=='normal'&&state.map!=='maze')return;
     if(state.map==='normal'&&state.coop)return;
     if(state.map==='maze'){const centerX=Math.floor((x+MAZE_CHUNK_SIZE/2)/MAZE_CHUNK_SIZE),centerZ=Math.floor((z+MAZE_CHUNK_SIZE/2)/MAZE_CHUNK_SIZE);if(!force&&centerX===obstacleGenerationX&&centerZ===obstacleGenerationZ)return;for(let gx=centerX-2;gx<=centerX+2;gx++)for(let gz=centerZ-2;gz<=centerZ+2;gz++)generateMazeChunk(gx,gz);obstacleGenerationX=centerX;obstacleGenerationZ=centerZ;canvas.dataset.obstacles=String(obstacles.length);return;}const centerX=Math.floor(x/OBSTACLE_CELL_SIZE),centerZ=Math.floor(z/OBSTACLE_CELL_SIZE);if(!force&&Math.abs(centerX-obstacleGenerationX)<4&&Math.abs(centerZ-obstacleGenerationZ)<4)return;
+    landscape?.walls(x,z,115,generatedObstacleCells,addObstacle);
     for(let gx=centerX-11;gx<=centerX+11;gx++)for(let gz=centerZ-11;gz<=centerZ+11;gz++)generateObstacleCell(gx,gz);obstacleGenerationX=centerX;obstacleGenerationZ=centerZ;canvas.dataset.obstacles=String(obstacles.length);
   }
   function generateMapObstacles(){
+    landscape=state.map==='normal'?RiftLandscape.plan(seedHash(state.seedCode+':landscape')):null;
     obstacles=[];obstacleGrid=new Map();generatedObstacleCells=new Set();obstacleGenerationX=Infinity;obstacleGenerationZ=Infinity;mazeFlowField=new Map();mazeFlowKey='';canvas.dataset.mazePathCells='0';if(state.map!=='normal'&&state.map!=='maze'){canvas.dataset.map=state.map||'normal';canvas.dataset.obstacles='0';canvas.dataset.obstacleSignature='';return;}
     ensureMapObstacles(0,0,true);canvas.dataset.map=state.map;canvas.dataset.obstacleSignature=obstacles.slice(0,12).map(obstacle=>`${obstacle.x.toFixed(2)},${obstacle.z.toFixed(2)},${obstacle.hx.toFixed(2)},${obstacle.hz.toFixed(2)}`).join('|');
   }
@@ -450,6 +453,7 @@
     obstacleSegmentHitT(e.x,e.z,e.x+dx*look,e.z+dz*look,pad,hit);
     const b=hit.box;
     if(!b){e.detour=null;return null;}
+    if(b.corner){e.detour=null;return RiftLandscape.detour(e,target,radius,b.corner);}
     const visible=(from,to)=>boxHitT(b,from.x,from.z,to.x-from.x,to.z-from.z,pad)===Infinity;
     const dist=(a,c)=>Math.hypot(a.x-c.x,a.z-c.z);
     // A hero hugging cover can stand closer than a large enemy's centre.
@@ -733,19 +737,19 @@
   };
 
   const endlessTotems = [
-    {id:'endlessLegion',name:'Тотем бесконечного легиона',icon:'☷∞',type:'ФИНАЛЬНЫЙ ТОТЕМ',rarity:'cursed',max:9,desc:()=>'+24% врагов, +15% здоровья и +8% урона. Опыт +15%.',apply:()=>applyDifficulty({spawn:1.24,health:1.15,damage:1.08,reward:1.15})},
-    {id:'endlessVelocity',name:'Тотем сверхсветовой охоты',icon:'➟∞',type:'ФИНАЛЬНЫЙ ТОТЕМ',rarity:'cursed',max:9,desc:()=>'+12% скорости и +15% урона врагов. Опыт +16%.',apply:()=>applyDifficulty({speed:1.12,damage:1.15,reward:1.16})},
-    {id:'endlessTitans',name:'Тотем царства титанов',icon:'♛∞',type:'ФИНАЛЬНЫЙ ТОТЕМ',rarity:'cursed',max:6,desc:()=>'+1 копия будущих боссов и +10% их здоровья. Опыт +22%.',apply:()=>{state.difficulty.bosses++;state.difficulty.bossHealth*=1.1;state.difficulty.reward*=1.22}},
-    {id:'endlessCollapse',name:'Тотем коллапса реальности',icon:'✹∞',type:'ФИНАЛЬНЫЙ ТОТЕМ',rarity:'cursed',max:6,desc:()=>'+12% к числу, здоровью, урону и скорости врагов. Опыт +20%.',apply:()=>applyDifficulty({spawn:1.12,health:1.12,damage:1.12,speed:1.12,reward:1.2})}
+    {id:'endlessLegion',name:'Тотем бесконечного легиона',icon:'☷∞',type:'ФИНАЛЬНЫЙ ТОТЕМ',rarity:'cursed',max:9,desc:()=>'+24% врагов, +15% здоровья и +8% урона.',xpPoints:15,apply:()=>applyDifficulty({spawn:1.24,health:1.15,damage:1.08})},
+    {id:'endlessVelocity',name:'Тотем сверхсветовой охоты',icon:'➟∞',type:'ФИНАЛЬНЫЙ ТОТЕМ',rarity:'cursed',max:9,desc:()=>'+12% скорости и +15% урона врагов.',xpPoints:16,apply:()=>applyDifficulty({speed:1.12,damage:1.15})},
+    {id:'endlessTitans',name:'Тотем царства титанов',icon:'♛∞',type:'ФИНАЛЬНЫЙ ТОТЕМ',rarity:'cursed',max:6,desc:()=>'+1 копия будущих боссов и +10% их здоровья.',xpPoints:22,apply:()=>{state.difficulty.bosses++;state.difficulty.bossHealth*=1.1}},
+    {id:'endlessCollapse',name:'Тотем коллапса реальности',icon:'✹∞',type:'ФИНАЛЬНЫЙ ТОТЕМ',rarity:'cursed',max:6,desc:()=>'+12% к числу, здоровью, урону и скорости врагов.',xpPoints:20,apply:()=>applyDifficulty({spawn:1.12,health:1.12,damage:1.12,speed:1.12})}
   ];
 
   const totemUpgrades = [
-    {id:'hordeTotem',name:'Тотем легиона',icon:'☷',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+18% врагов и +5% их здоровья. Опыт +5%.',apply:()=>applyDifficulty({spawn:1.18,health:1.05,reward:1.05})},
-    {id:'ironTotem',name:'Тотем исполинов',icon:'♥',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+18% здоровья врагов. Опыт +13%.',apply:()=>applyDifficulty({health:1.18,reward:1.13})},
-    {id:'wrathTotem',name:'Тотем ярости',icon:'⚔',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+15% урона и +4% скорости врагов. Опыт +10%.',apply:()=>applyDifficulty({damage:1.15,speed:1.04,reward:1.10})},
-    {id:'twinTotem',name:'Тотем двойной бездны',icon:'♛♛',type:'ТОТЕМ БОССОВ',rarity:'cursed',max:3,desc:()=>'+1 копия каждого будущего босса. Каждый дубликат даёт свой сундук. Опыт +9%.',apply:()=>{state.difficulty.bosses++;state.difficulty.reward*=1.09}},
-    {id:'stormTotem',name:'Тотем красной бури',icon:'✹',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+10% врагов, +12% здоровья и +10% урона. Опыт +14%.',apply:()=>applyDifficulty({spawn:1.10,health:1.12,damage:1.10,reward:1.14})},
-    {id:'hasteTotem',name:'Тотем охоты',icon:'➟',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+9% скорости и +8% количества врагов. Опыт +9%.',apply:()=>applyDifficulty({speed:1.09,spawn:1.08,reward:1.09})}
+    {id:'hordeTotem',name:'Тотем легиона',icon:'☷',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+18% врагов и +5% их здоровья.',xpPoints:5,apply:()=>applyDifficulty({spawn:1.18,health:1.05})},
+    {id:'ironTotem',name:'Тотем исполинов',icon:'♥',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+18% здоровья врагов.',xpPoints:13,apply:()=>applyDifficulty({health:1.18})},
+    {id:'wrathTotem',name:'Тотем ярости',icon:'⚔',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+15% урона и +4% скорости врагов.',xpPoints:10,apply:()=>applyDifficulty({damage:1.15,speed:1.04})},
+    {id:'twinTotem',name:'Тотем двойной бездны',icon:'♛♛',type:'ТОТЕМ БОССОВ',rarity:'cursed',max:3,desc:()=>'+1 копия каждого будущего босса. За копию +25% опыта за бой и +25 п. п. к шансу второго сундука.',xpPoints:9,apply:()=>{state.difficulty.bosses++}},
+    {id:'stormTotem',name:'Тотем красной бури',icon:'✹',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+10% врагов, +12% здоровья и +10% урона.',xpPoints:14,apply:()=>applyDifficulty({spawn:1.10,health:1.12,damage:1.10})},
+    {id:'hasteTotem',name:'Тотем охоты',icon:'➟',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+9% скорости и +8% количества врагов.',xpPoints:9,apply:()=>applyDifficulty({speed:1.09,spawn:1.08})}
   ];
   const upCount = id => state.relics[id]||0;
   // Narrow upgrades should only enter the level-up pool after the build has a
@@ -840,7 +844,7 @@
     resetFloatingStick();
     document.body.style.removeProperty('--signal');
     delete document.body.dataset.arenaTheme;delete canvas.dataset.arenaTheme;delete canvas.dataset.arenaThemeName;
-    state={mode:'menu'};abyss.reset();bloodEvents.length=0;enemies=[];activeStandards=[];projectiles=[];enemyProjectiles=[];gems=[];particles=[];beams=[];zones=[];consumables=[];worldTotems=[];heroUnits=[];clearCombatTexts();obstacles=[];obstacleGrid=new Map();generatedObstacleCells=new Set();obstacleGenerationX=Infinity;obstacleGenerationZ=Infinity;mazeFlowField=new Map();mazeFlowKey='';canvas.dataset.mazePathCells='0';
+    state={mode:'menu'};landscape=null;abyss.reset();bloodEvents.length=0;enemies=[];activeStandards=[];projectiles=[];enemyProjectiles=[];gems=[];particles=[];beams=[];zones=[];consumables=[];worldTotems=[];heroUnits=[];clearCombatTexts();obstacles=[];obstacleGrid=new Map();generatedObstacleCells=new Set();obstacleGenerationX=Infinity;obstacleGenerationZ=Infinity;mazeFlowField=new Map();mazeFlowKey='';canvas.dataset.mazePathCells='0';
     coopActors=[];remotePlayer=null;$('#coopChoicePanel').classList.add('hidden');$('#coopPeerHud').classList.add('hidden');
     document.body.classList.remove('target-lock-active');$('#targetLockHud').classList.add('hidden');canvas.dataset.targetMode='auto';canvas.dataset.targetNid='';$('#buildInspector').classList.add('hidden');
     $('#hud').classList.add('hidden');$$('.overlay').forEach(e=>e.classList.add('hidden'));$('#menu').classList.add('active');
@@ -950,7 +954,9 @@
     const activeBuffs=Object.entries(state.buffs).filter(([id,time])=>time>0&&CONSUMABLES[id]);
     const buffBar=$('#buffBar'),buffKey=activeBuffs.map(([id])=>id).join('|');if(buffBar.dataset.key!==buffKey){buffBar.dataset.key=buffKey;buffBar.innerHTML=activeBuffs.map(([id])=>{const c=CONSUMABLES[id];return `<div class="buff-chip" data-buff-id="${id}" style="--buff:${c.color}"><span class="buff-icon">${c.icon}</span><div><b></b><small>${c.name}</small><span class="buff-time"></span></div></div>`}).join('');}
     for(const [id,time] of activeBuffs){const chip=buffBar.querySelector(`[data-buff-id="${id}"]`),max=timedBuffDuration(CONSUMABLES[id].duration);if(chip){const label=`${time.toFixed(1)}с`,bar=`scaleX(${clamp(time/max,0,1)})`,text=chip.querySelector('b'),progress=chip.querySelector('.buff-time');if(text.textContent!==label)text.textContent=label;if(progress.style.transform!==bar)progress.style.transform=bar;}}
-    const boss=enemies.find(e=>(e.boss||e.miniboss)&&!e.dead),bossWrap=$('#bossWrap');bossWrap.classList.toggle('hidden',!boss);if(boss){const copied=boss.bossKind==='mirror'&&boss.copiedWeapon?` · ${WEAPON_INFO[boss.copiedWeapon]?.name||boss.copiedWeapon}`:'',bossName=boss.miniboss?'СТРАЖ ПОЗДНЕГО РАЗЛОМА':`${boss.bossName||BOSS_ARCHETYPES[boss.bossKind]?.name||'РАЗРЫВАТЕЛЬ БЕЗДНЫ'}${copied}`;setHudText('.boss-name',state.overtime?`ФИНАЛ · ${bossName}`:bossName);setHudStyle('#bossBar','width',`${clamp(boss.hp/boss.maxHp*100,0,100)}%`);}
+    const boss=enemies.find(e=>(e.boss||e.miniboss)&&!e.dead),bossWrap=$('#bossWrap');bossWrap.classList.toggle('hidden',!boss);if(boss){const copied=boss.bossKind==='mirror'&&boss.copiedWeapon?` · ${WEAPON_INFO[boss.copiedWeapon]?.name||boss.copiedWeapon}`:'',bossName=boss.miniboss?'СТРАЖ ПОЗДНЕГО РАЗЛОМА':`${boss.bossName||BOSS_ARCHETYPES[boss.bossKind]?.name||'РАЗРЫВАТЕЛЬ БЕЗДНЫ'}${copied}`;setHudText('.boss-name',state.overtime?`ФИНАЛ · ${bossName}`:bossName);
+      const group=boss.encounter;
+      setHudText('#encounterCount',group?`[ ${'■'.repeat(group.remaining)}${'·'.repeat(group.total-group.remaining)} ]  ЦЕЛЕЙ ${group.remaining}/${group.total}`:'');setHudStyle('#bossBar','width',`${clamp(boss.hp/boss.maxHp*100,0,100)}%`);}
     updateTargetLockHud();
     if(isCoop())updatePeerHud();
     if(!slow)return;
@@ -966,7 +972,7 @@
   }
 
   function shortNumber(value){const number=Math.max(0,Number(value)||0),units=['','K','M','B','T','Q'];if(number<1000)return Math.floor(number).toLocaleString('ru-RU');const tier=Math.min(units.length-1,Math.floor(Math.log10(number)/3)),scaled=number/1000**tier;return`${scaled>=100?scaled.toFixed(0):scaled>=10?scaled.toFixed(1):scaled.toFixed(2)}${units[tier]}`;}
-  let buildInspectorResumeMode='',buildInspectorRestorePauseScreen=false,inspectorInventorySelected='';
+  let buildInspectorResumeMode='',buildInspectorRestorePauseScreen=false,buildReturnFocus=null,inspectorInventorySelected='';
   const inspectorInventoryEntries=new Map();
   const inspectorEsc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   function inspectorDescription(item){try{return item?.desc?.()||item?.summary||'';}catch(_error){return item?.summary||'';}}
@@ -980,7 +986,10 @@
     const evolutionEntries=evolutionUpgrades.filter(item=>Number(relics[item.id])>0).map(item=>({key:`evolution:${item.id}`,kind:'evolution',id:item.id,level:1,item,name:item.name,icon:item.icon,rarity:'evolved'}));
     const bossEntries=bossRelics.filter(item=>Number(relics[item.id])>0).map(item=>({key:`boss:${item.id}`,kind:'boss',id:item.id,level:1,item,name:item.name,icon:item.icon,rarity:item.rarity||'boss'}));
     const resonanceEntries=riftResonanceUpgrades.filter(item=>Number(relics[item.id])>0).map(item=>({key:`resonance:${item.id}`,kind:'resonance',id:item.id,level:Number(relics[item.id]),item,name:item.name,icon:item.icon,rarity:'rift'}));
-    return{weaponEntries,itemEntries,specialEntries:[...evolutionEntries,...bossEntries,...resonanceEntries]};
+    const totems=[...totemUpgrades,...endlessTotems].filter(item=>state.totems?.[item.id]).map(item=>({
+      key:'totem:'+item.id,kind:'totem',id:item.id,level:state.totems[item.id],item,name:item.name,icon:item.icon,rarity:item.rarity
+    }));
+    return{weaponEntries,itemEntries,specialEntries:[...evolutionEntries,...bossEntries,...resonanceEntries,...totems]};
   }
   function inspectorInventoryCard(entry){
     const rarity=rarityStyle[entry.rarity]||rarityStyle.common,caption=entry.kind==='weapon'?(entry.evolution?'ЭВОЛЮЦИЯ':'ОРУЖИЕ'):entry.kind==='evolution'?'ЭВОЛЮЦИЯ':entry.kind==='boss'?'БОСС-РЕЛИКВИЯ':entry.kind==='resonance'?'РЕЗОНАНС РАЗЛОМА':entry.item?.type||'ПРЕДМЕТ',rank=entry.kind==='weapon'?(entry.evolution?'EVO':`УР. ${entry.level}`):entry.kind==='evolution'||entry.kind==='boss'?'1 РАНГ':`РАНГ ${entry.level}`;
@@ -1003,13 +1012,19 @@
       const weapon=upgrades.find(candidate=>candidate.id===item.weapon),required=upgrades.find(candidate=>candidate.id===item.requires),changes=CODEX_EVOLUTION_STATS[item.id]||[];
       return hero('ЭВОЛЮЦИЯ · СТРОГО 1 РАНГ',item.name,item.icon)+`<p class="build-detail-description">${inspectorEsc(inspectorDescription(item))}</p><section class="build-detail-section"><h5>УСЛОВИЕ</h5>${inspectorDetailStats([['Базовое оружие',`${weapon?.name||item.weapon} · ур. 8`],['Требуемый предмет',required?.name||item.requires]])}</section><section class="build-detail-section"><h5>АКТИВНЫЕ ИЗМЕНЕНИЯ</h5>${inspectorDetailStats(changes.map((value,index)=>[`Модификатор ${index+1}`,value]))}</section>`;
     }
+    if(entry.kind==='totem'){
+      return hero('ТОТЕМ · СТУПЕНЬ '+entry.level+'/'+item.max,item.name,item.icon)+
+        '<p class="build-detail-description">'+inspectorEsc(item.desc())+'</p>'+
+        inspectorDetailStats([['Базовый бонус опыта за ранг','+'+item.xpPoints+'%'],['Общий бонус всех тотемов','+'+codexNumber(totemBonus(state.totemPoints||0))+'%']]);
+    }
     const isBoss=entry.kind==='boss',isResonance=entry.kind==='resonance',impacts=isResonance?(item.preview||[]).map(([label])=>label):CODEX_ITEM_IMPACTS[item.id]||['Особый эффект'],note=CODEX_ITEM_NOTES[item.id],evolutions=evolutionUpgrades.filter(evolution=>evolution.requires===item.id),slot=isBoss?'Отдельный слот реликвии':isResonance?'Не занимает слот':'1 из 8 слотов предметов',maxRank=isResonance?'Без предела':String(item.max||1);
     return hero(`${rarity.label} · ${item.type||'ПРЕДМЕТ'} · РАНГ ${entry.level}${isResonance?'':`/${item.max||1}`}`,item.name,entry.icon)+`<p class="build-detail-description">${inspectorEsc(inspectorDescription(item))}</p><section class="build-detail-section"><h5>ХАРАКТЕРИСТИКИ</h5>${inspectorDetailStats([['Текущий ранг',String(entry.level)],['Максимальный ранг',maxRank],['Редкость',rarity.label],['Слот',slot]])}</section><section class="build-detail-section"><h5>ВЛИЯЕТ НА</h5>${inspectorDetailTags(impacts)}</section>${note?`<p class="build-detail-note">${inspectorEsc(note)}</p>`:''}${isResonance?'<p class="build-detail-note">Каждый ранг также усиливает всех текущих и будущих врагов: +0,5% здоровья и +0,1% скорости.</p>':''}${evolutions.length?`<p class="build-detail-note">Компонент эволюции: ${inspectorEsc(evolutions.map(evolution=>evolution.name).join(', '))}.</p>`:''}`;
   }
   function selectInspectorInventory(key){
     const entry=inspectorInventoryEntries.get(key);if(!entry)return;inspectorInventorySelected=key;
     $$('.build-inventory-card').forEach(card=>card.classList.toggle('selected',card.dataset.inventoryKey===key));
-    const detail=$('#inspectorInventoryDetail'),rarity=rarityStyle[entry.rarity]||rarityStyle.common;detail.style.setProperty('--inventory-color',rarity.color);detail.innerHTML=inspectorInventoryDetailHTML(entry);
+    const detail=$('#inspectorInventoryDetail'),rarity=rarityStyle[entry.rarity]||rarityStyle.common;detail.style.setProperty('--inventory-color',rarity.color);detail.innerHTML=inspectorInventoryDetailHTML(entry)+'<button type="button" id="inspectInCodex">СТАТЬЯ В ЭНЦИКЛОПЕДИИ ↗</button>';
+    detail.scrollTop=0;
   }
   function renderBuildInventory(actor){
     const {weaponEntries,itemEntries,specialEntries}=inspectorInventoryData(actor),allEntries=[...weaponEntries,...itemEntries,...specialEntries];inspectorInventoryEntries.clear();for(const entry of allEntries)inspectorInventoryEntries.set(entry.key,entry);
@@ -1021,21 +1036,50 @@
   }
   function updateBuildInspector(){
     const actor=coopActors.find(item=>item.local)||coopActors[0],s=actor?.stats||state.stats;if(!s)return;const buffs=actor?.buffs||state.buffs||{},base=s.damageMult+s.bloodBonus+(s.levelPowerBonus||0),missing=1-s.hp/Math.max(1,s.maxHp),desperation=1+missing*s.desperation*.12,crowd=enemies.length>100?1+s.crowdPower*.10:1,double=buffs.double>0?2:1,normal=base*desperation*crowd*double,boss=normal*(1+s.bossSlayer*.15),row=(label,detail,value,color='var(--cyan)')=>`<div class="formula-row" style="--formula:${color}"><span>${label}</span><code>${detail}</code><b>${value}</b></div>`;
+    $('#buildVitals').textContent=`${HEROES[state.hero]?.name||'ГЕРОЙ'}   //   HP ${Math.ceil(s.hp)}/${Math.ceil(s.maxHp)}   ·   БРОНЯ ${Math.round(s.armor)}`;
+    $('#buildBonus').textContent=`ОПЫТ ОТ ТОТЕМОВ  +${codexNumber(totemBonus(state.totemPoints||0))}%`;
     $('#inspectorRun').textContent=`${state.challengeName||CHALLENGES[state.challenge]?.name||'КЛАССИЧЕСКИЙ РАЗЛОМ'} · SEED ${state.seedCode||'—'} · УРОВЕНЬ ${s.level}`;
     $('#buildFormula').innerHTML=row('Основной урон',`база ${s.baseDamage.toFixed(2)} + Неприличная сила + прочее`,`×${s.damageMult.toFixed(2)}`)+row('Кровавая батарея',`ранг ${s.blood} · ${Math.round((s.bloodBonus||0)/s.baseDamage*100)}% базы`,`+${(s.bloodBonus||0).toFixed(2)}`,'#ff6f8b')+row('Корона экспоненты',`ранг ${s.levelPower} · ${Math.round((s.levelPowerBonus||0)/s.baseDamage*100)}% базы`,`+${(s.levelPowerBonus||0).toFixed(2)}`,'#a56cff')+row('АДДИТИВНЫЙ ПУЛ','сумма трёх строк выше',`×${base.toFixed(2)}`)+row('Красная зона',`${Math.round(missing*100)}% HP потеряно`,`×${desperation.toFixed(2)}`,'#a56cff')+row('Контроль толпы',`${enemies.length} врагов · порог 101`,`×${crowd.toFixed(2)}`,'#63ffb0')+row('Двойной урон',buffs.double>0?`${buffs.double.toFixed(1)} сек`:'неактивен',`×${double.toFixed(2)}`,'#ff6f8b')+row('ИТОГ · обычный','произведение выше',`×${normal.toFixed(2)}`,'#38f3ff')+row('ИТОГ · босс',`Убийца боссов ×${(1+s.bossSlayer*.15).toFixed(2)}`,`×${boss.toFixed(2)}`,'#ff3f68');
     const live=TELEMETRY_ENABLED?[['DPS · 1 СЕК',s.lastDps],['DPS · 10 СЕК',s.recentDpsTotal],['ЛУЧШИЙ DPS',s.bestDps],['КРИТ',`${Math.round(s.crit*100)}% · ×${s.critMult.toFixed(2)}`],['УРОН ВСЕГО',s.damageDone],['СНЯТО ОВЕРКИЛЛА',s.overkillPrevented],['РЕГЕНЕРАЦИЯ',`${healthRegen(s).toFixed(1)} HP/с`],['ПРЕДЕЛ ВАМПИРИЗМА',`${lifestealLimit(s).toFixed(1)} HP/с`]]:[['УРОН ВСЕГО',s.damageDone],['КРИТЫ',s.criticalHits||0],['ШАНС КРИТА',`${Math.round(s.crit*100)}%`],['КРИТ-УРОН',`×${s.critMult.toFixed(2)}`]];$('#buildLiveStats').innerHTML=live.map(([label,value])=>`<div><small>${label}</small><b>${typeof value==='string'?value:shortNumber(value)}</b></div>`).join('');$('#weaponTelemetryPanel').classList.toggle('hidden',!TELEMETRY_ENABLED);
     if(TELEMETRY_ENABLED){const rows=Object.entries(s.recentDpsBySource||{}).filter(([,dps])=>dps>0).sort((a,b)=>b[1]-a[1]),maximum=Math.max(1,...rows.map(([,dps])=>dps));$('#inspectorWeapons').innerHTML=rows.length?rows.map(([source,dps])=>`<div class="weapon-dps-row"><span>${DAMAGE_SOURCE_NAMES[source]||source}</span><b>${shortNumber(dps)} DPS</b><small>${shortNumber(s.damageBySource?.[source]||0)} всего · ${Number(s.killsBySource?.[source]||0).toLocaleString('ru-RU')} убийств</small><i style="--dps-share:${Math.max(.02,dps/maximum)}"></i></div>`).join(''):'<div class="weapon-dps-row"><span>Телеметрия появится после нанесения урона</span><b>0 DPS</b><small>Окно обновляется раз в секунду</small><i style="--dps-share:0"></i></div>';}
     renderBuildInventory(actor);
   }
+  function setBuildPage(page){
+    $('#buildEquipment').hidden=page!=='equipment';
+    $('#buildStats').hidden=page!=='stats';
+    for(const button of $$('[data-build-page]'))button.setAttribute('aria-pressed',String(button.dataset.buildPage===page));
+    $('.build-content').scrollTop=0;
+  }
   function toggleBuildInspector(force){
-    const inspector=$('#buildInspector'),pauseScreen=$('#pauseScreen');
-    if(!state.stats||!['playing','paused'].includes(state.mode)){inspector.classList.add('hidden');buildInspectorResumeMode='';buildInspectorRestorePauseScreen=false;return;}
-    const show=force===undefined?inspector.classList.contains('hidden'):Boolean(force);
+    const inspector=$('#buildInspector'),pause=$('#pauseScreen'),choice=$('#choiceScreen');
+    const show=force??inspector.classList.contains('hidden');
     if(show){
-      buildInspectorResumeMode=state.mode==='playing'?'playing':'';buildInspectorRestorePauseScreen=!pauseScreen.classList.contains('hidden');resetFloatingStick();if(state.mode==='playing')state.mode='paused';pauseScreen.classList.add('hidden');inspector.classList.remove('hidden');updateBuildInspector();
-    }else{
-      inspector.classList.add('hidden');const resume=buildInspectorResumeMode==='playing'&&state.mode==='paused',restorePause=buildInspectorRestorePauseScreen&&state.mode==='paused';buildInspectorResumeMode='';buildInspectorRestorePauseScreen=false;if(resume){state.mode='playing';audio.init();}else if(restorePause)pauseScreen.classList.remove('hidden');
+      if(!state.stats||!['playing','paused','choice'].includes(state.mode))return;
+      // Do not reopen a just-consumed hand during the delay before the next one.
+      const choosing=state.mode==='choice';
+      if(choosing&&choice.classList.contains('hidden'))return;
+      buildInspectorResumeMode=state.mode;
+      buildReturnFocus=document.activeElement;
+      buildInspectorRestorePauseScreen=!pause.classList.contains('hidden');
+      resetFloatingStick();
+      if(state.mode==='playing')state.mode='paused';
+      pause.classList.add('hidden');
+      choice.inert=choosing;
+      inspector.classList.remove('hidden');
+      $('#buildStatus').textContent=choosing?'[ SYS / BUILD ]  ВЫБОР УЛУЧШЕНИЯ':'[ SYS / BUILD ]  ПАУЗА';
+      $('#buildFooter').textContent=choosing?'TAB / ESC · К ВЫБОРУ':'TAB / ESC · НАЗАД';
+      renderOfferLinks($('#buildOffers'));
+      setBuildPage('equipment');
+      updateBuildInspector();
+      $('#buildCodex').focus({preventScroll:true});
+      return;
     }
+    inspector.classList.add('hidden');
+    choice.inert=false;
+    if(buildInspectorResumeMode==='playing'&&state.mode==='paused'){state.mode='playing';audio.init();}
+    else if(buildInspectorRestorePauseScreen&&state.mode==='paused')pause.classList.remove('hidden');
+    if(buildReturnFocus?.isConnected)buildReturnFocus.focus({preventScroll:true});
+    buildReturnFocus=null;buildInspectorResumeMode='';buildInspectorRestorePauseScreen=false;
   }
 
   function weightedChoice(pool) {
@@ -1075,8 +1119,22 @@
     const targetCount=kind==='boss'&&state.hero==='cursed'?4:3;while(out.length<targetCount&&pool.length){const u=weightedChoice(pool);if(!u)break;out.push(u);pool=pool.filter(x=>x.id!==u.id);}
     return out;
   }
-  function applyChoiceItem(u,kind){if(kind==='level'&&!hasUpgradeSlot(u))return false;u.apply();if(isTotemChoice(kind))state.totems[u.id]=(state.totems[u.id]||0)+1;else state.relics[u.id]=(state.relics[u.id]||0)+1;return true;}
-  function pickedChoiceMessage(u,kind){if(isTotemChoice(kind))return`<b>${u.name}</b> принят — награды усилены`;if(u.id==='riftWeapon'&&state.stats.riftLastWeapon){const weapon=WEAPON_INFO[state.stats.riftLastWeapon];return`<b>${u.name}</b> · ${weapon?.name||state.stats.riftLastWeapon} получает +1,5% урона`;}return`<b>${u.name}</b> усилено`;}
+  // Totems grant percentage points. Keep the challenge multiplier separate.
+  function totemBonus(points){
+    return Math.min(20,points)+Math.max(0,points-20)*.5;
+  }
+  function applyChoiceItem(u,kind){
+    if(kind==='level'&&!hasUpgradeSlot(u))return false;
+    if(isTotemChoice(kind)){
+      state.totems[u.id]=(state.totems[u.id]||0)+1;
+      state.totemPoints=(state.totemPoints||0)+u.xpPoints;
+      state.difficulty.reward=(CHALLENGES[state.challenge]?.reward||1)*(1+totemBonus(state.totemPoints)/100);
+    }
+    u.apply();
+    if(!isTotemChoice(kind))state.relics[u.id]=(state.relics[u.id]||0)+1;
+    return true;
+  }
+  function pickedChoiceMessage(u,kind){if(isTotemChoice(kind))return`<b>${u.name}</b> · опыт от тотемов +${codexNumber(totemBonus(state.totemPoints))}%`;if(u.id==='riftWeapon'&&state.stats.riftLastWeapon){const weapon=WEAPON_INFO[state.stats.riftLastWeapon];return`<b>${u.name}</b> · ${weapon?.name||state.stats.riftLastWeapon} получает +1,5% урона`;}return`<b>${u.name}</b> усилено`;}
   const CHOICE_STAT_META={
     damageMult:['СИЛА УРОНА','number'],fireRate:['ТЕМП АТАК','mult'],projectiles:['СНАРЯДЫ','int'],crit:['ШАНС КРИТА','percent'],critMult:['КРИТ-УРОН','mult'],pierce:['ПРОБИТИЕ','int'],maxHp:['МАКСИМАЛЬНОЕ HP','int'],hp:['ТЕКУЩЕЕ HP','int'],armor:['БРОНЯ','number'],regen:['РЕГЕНЕРАЦИЯ','number'],speed:['СКОРОСТЬ ДВИЖЕНИЯ','mult'],pickup:['РАДИУС СБОРА','mult'],xpMult:['ПОЛУЧАЕМЫЙ ОПЫТ','mult'],projSize:['РАЗМЕР АТАК','mult'],projSpeed:['СКОРОСТЬ СНАРЯДОВ','mult'],projectileDamage:['УРОН СНАРЯДОВ','mult'],duration:['ДЛИТЕЛЬНОСТЬ','mult'],lifesteal:['ВАМПИРИЗМ','percent'],shieldMax:['ЗАРЯДЫ ЩИТА','int'],dropLuck:['ШАНС РАСХОДНИКОВ','percent'],killNova:['РЕАКТОР БОЙНИ','rank'],corpseFire:['ОГНЕННЫЕ ЛУЖИ','rank'],desperation:['УРОН ПРИ НИЗКОМ HP','rank'],chainBonus:['ПРЫЖКИ МОЛНИИ','rank'],bossSlayer:['УРОН БОССАМ','rank'],crowdPower:['ДАВЛЕНИЕ ТОЛПЫ','rank'],levelHeal:['ЛЕЧЕНИЕ ЗА УРОВЕНЬ','rank'],burnPower:['ОГНЕННЫЙ УРОН','rank'],revives:['ВОЗРОЖДЕНИЯ','int'],execute:['ПОРОГ КАЗНИ','percent'],thorns:['ОТВЕТНЫЙ УРОН','rank'],echo:['ШАНС ЭХА','percent'],critExplosion:['КРИТИЧЕСКАЯ МАССА','rank'],feedback:['ПЕТЛЯ ОБРАТНОЙ СВЯЗИ','rank'],blood:['КРОВАВАЯ БАТАРЕЯ','rank'],levelPower:['КОРОНА ЭКСПОНЕНТЫ','rank'],inertiaFlywheel:['ИНЕРЦИОННЫЙ МАХОВИК','rank'],hunterAnchor:['ЯКОРЬ ОХОТНИКА','rank'],thermoSiphon:['ТЕРМОСИФОН','rank'],dischargeCap:['РАЗРЯДНЫЙ КОНДЕНСАТОР','rank'],cryoCapillary:['КРИОКАПИЛЛЯР','rank'],emergencyTeleport:['АВАРИЙНЫЙ ТЕЛЕПОРТ','rank'],pocketForge:['КАРМАННАЯ КУЗНИЦА','rank'],shardAccumulator:['ПРОБИТИЕ','КРУГОВОЙ ЗАЛП','rank'],blackPowder:['УРОН ПО ПЛОЩАДИ','РАДИУС ЗОН','rank'],riftStabilizer:['ДЛИТЕЛЬНОСТЬ ЗОН','ЧАСТОТА ЗОН','rank'],gildedLure:['РАСХОДНИКИ','ЗДОРОВЬЕ ЭЛИТ','rank'],soulCollector:['ЭЛИТЫ','УРОН БОССАМ','rank'],reversedClock:['РАСХОДНИКИ','ДЛИТЕЛЬНОСТЬ','СИЛА ЭФФЕКТА','rank'],pursuitMark:['ОДНА ЦЕЛЬ','УРОН','rank'],unstableDuplicator:['ПОВТОР ПОПАДАНИЯ','УРОН','rank'],bloodContract:['ТЕКУЩЕЕ HP','УРОН','СКОРОСТЬ ДВИЖЕНИЯ','rank'],cleanupProtocol:['ОСОБЫЕ ВРАГИ','ТЕМП АТАК','rank']
   };
@@ -1095,7 +1153,11 @@
     const current=state.weapons[u.id]||0,next=Math.min(u.max||8,current+1),rows=[{label:'УРОВЕНЬ ОРУЖИЯ',before:current?String(current):'нет',after:String(next)}],stats=CODEX_WEAPONS[u.id]?.stats||[];for(const [label,formula] of stats){const before=current?codexFormulaValue(formula,label,current):null,after=codexFormulaValue(formula,label,next);if(!after||current&&before&&Math.abs(after.value-before.value)<1e-8)continue;rows.push({label:label.toLocaleUpperCase('ru'),before:current&&before?formatCodexPreview(before):'—',after:formatCodexPreview(after)});if(rows.length>=5)break;}if(rows.length===1)for(const impact of (CODEX_WEAPONS[u.id]?.impacts||[]).slice(0,4))rows.push({label:impact.toLocaleUpperCase('ru'),before:'—',after:'улучшится'});return rows;
   }
   function choicePreviewHTML(u,kind){
-    if(isTotemChoice(kind))return'';if(u.type==='ЭВОЛЮЦИЯ'){const effects=(CODEX_EVOLUTION_STATS[u.id]||[]).slice(0,5);return effects.length?`<div class="choice-preview"><strong>ПОСЛЕ ВЫБОРА</strong>${effects.map(effect=>`<div class="choice-preview-note">• ${effect}</div>`).join('')}</div>`:'';}if(u.type==='РЕЗОНАНС РАЗЛОМА')return`<div class="choice-preview"><strong>РЕЗОНАНС И ЦЕНА</strong>${(u.preview||[]).map(([label,value])=>`<div class="choice-preview-row"><span>${label}</span><b><i>${value}</i></b></div>`).join('')}</div>`;let rows=u.type==='ОРУЖИЕ'?weaponChoiceRows(u):simulatedChoiceRows(u);if(!rows.length)rows=(CODEX_ITEM_IMPACTS[u.id]||[]).slice(0,4).map(label=>({label:label.toLocaleUpperCase('ru'),before:'текущий ранг',after:'усилится'}));return rows.length?`<div class="choice-preview"><strong>ХАРАКТЕРИСТИКИ ПОСЛЕ ВЫБОРА</strong>${rows.map(row=>`<div class="choice-preview-row"><span>${row.label}</span><b>${row.before} → <i>${row.after}</i></b></div>`).join('')}</div>`:'';
+    if(isTotemChoice(kind)){
+      const points=state.totemPoints||0;
+      return `<div class="choice-preview"><strong>ОПЫТ ОТ ТОТЕМОВ</strong><div class="choice-preview-row"><span>Суммарный бонус</span><b>+${codexNumber(totemBonus(points))}% → <i>+${codexNumber(totemBonus(points+u.xpPoints))}%</i></b></div></div>`;
+    }
+    if(u.type==='ЭВОЛЮЦИЯ'){const effects=(CODEX_EVOLUTION_STATS[u.id]||[]).slice(0,5);return effects.length?`<div class="choice-preview"><strong>ПОСЛЕ ВЫБОРА</strong>${effects.map(effect=>`<div class="choice-preview-note">• ${effect}</div>`).join('')}</div>`:'';}if(u.type==='РЕЗОНАНС РАЗЛОМА')return`<div class="choice-preview"><strong>РЕЗОНАНС И ЦЕНА</strong>${(u.preview||[]).map(([label,value])=>`<div class="choice-preview-row"><span>${label}</span><b><i>${value}</i></b></div>`).join('')}</div>`;let rows=u.type==='ОРУЖИЕ'?weaponChoiceRows(u):simulatedChoiceRows(u);if(!rows.length)rows=(CODEX_ITEM_IMPACTS[u.id]||[]).slice(0,4).map(label=>({label:label.toLocaleUpperCase('ru'),before:'текущий ранг',after:'усилится'}));return rows.length?`<div class="choice-preview"><strong>ХАРАКТЕРИСТИКИ ПОСЛЕ ВЫБОРА</strong>${rows.map(row=>`<div class="choice-preview-row"><span>${row.label}</span><b>${row.before} → <i>${row.after}</i></b></div>`).join('')}</div>`:'';
   }
   const weaponPrints={
     blaster:"       .-»\n[▤]══╬══=»\n       '-»",
@@ -1143,22 +1205,29 @@
     // nearby XP could then add new levels faster than the queue was consumed.
     if(state.mode!=='playing'&&!(chained&&state.mode==='choice'))return;
     choiceKind=kind==='chest'?'boss':kind;choiceActionMode='';state.mode='choice';currentChoices=getChoices(choiceKind,{consumeKept:true});
-    if(!currentChoices.length){if(choiceKind==='level')pendingLevels=0;if(choiceKind==='boss')pendingChests=0;state.mode='playing';$('#choiceScreen').classList.add('hidden');return;}
+    if(!currentChoices.length){
+      if(choiceKind==='level')pendingLevels=0;
+      if(choiceKind==='boss'){
+        pendingChests=0;
+        if(pendingLevels>0)return openChoice('level',true);
+      }
+      state.mode='playing';$('#choiceScreen').classList.add('hidden');return;
+    }
     $('#bossReality').hidden=choiceKind!=='boss';
-    const boss=choiceKind==='boss',endless=choiceKind==='endless',resonance=choiceKind==='level'&&currentChoices.every(u=>u.type==='РЕЗОНАНС РАЗЛОМА');$('#choiceKicker').textContent=choiceKind==='totem'?'ПРОБУЖДЕНИЕ ТОТЕМА':endless?'БЕСКОНЕЧНЫЙ РАЗЛОМ':boss?'СЕРДЦЕ ПОВЕРЖЕННОГО БОССА':resonance?'ОБЫЧНЫЕ УЛУЧШЕНИЯ ИСЧЕРПАНЫ':pendingLevels>1?`ЕЩЁ ВЫБОРОВ: ${pendingLevels}`:`УРОВЕНЬ ${state.stats.level}`;
+    const boss=choiceKind==='boss',endless=choiceKind==='endless',resonance=choiceKind==='level'&&currentChoices.every(u=>u.type==='РЕЗОНАНС РАЗЛОМА');$('#choiceKicker').textContent=choiceKind==='totem'?'ПРОБУЖДЕНИЕ ТОТЕМА':endless?'БЕСКОНЕЧНЫЙ РАЗЛОМ':boss?(pendingChests>1?'ПОБЕДА  //  СУНДУКОВ '+pendingChests:'СЕРДЦЕ ПОВЕРЖЕННОГО БОССА'):resonance?'ОБЫЧНЫЕ УЛУЧШЕНИЯ ИСЧЕРПАНЫ':pendingLevels>1?`ЕЩЁ ВЫБОРОВ: ${pendingLevels}`:`УРОВЕНЬ ${state.stats.level}`;
     $('#choiceTitle').textContent=choiceKind==='totem'?'ВЫБЕРИ СВОЁ ПРОКЛЯТИЕ':endless?'ПРИМИ ФИНАЛЬНЫЙ ТОТЕМ':boss?'ВЫБЕРИ УНИКАЛЬНУЮ РЕЛИКВИЮ':resonance?'РЕЗОНАНС РАЗЛОМА':'ВЫБЕРИ УСИЛЕНИЕ';
-    $('#choiceSubtitle').textContent=choiceKind==='totem'?'Сложность растёт навсегда, но вместе с ней растёт опыт.':endless?'Теперь каждый выбор рассчитан на уже сломанный билд.':boss?'Эти реликвии невозможно получить при обычном повышении уровня.':resonance?'Каждый выбор усиливает билд, но одновременно повышает здоровье и скорость врагов.':`Оружие ${equippedWeaponIds().length}/${currentWeaponSlotLimit()} · предметы ${equippedItemIds().length}/${ITEM_SLOT_LIMIT}. Повторный выбор повышает ранг.`;
+    $('#choiceSubtitle').textContent=isTotemChoice(choiceKind)?'Бонусы опыта от тотемов складываются. Часть сверх 20% делится пополам.':boss?'Эти реликвии невозможно получить при обычном повышении уровня.':resonance?'Каждый выбор усиливает билд, но одновременно повышает здоровье и скорость врагов.':`Оружие ${equippedWeaponIds().length}/${currentWeaponSlotLimit()} · предметы ${equippedItemIds().length}/${ITEM_SLOT_LIMIT}. Повторный выбор повышает ранг.`;
     renderSoloChoiceCards();updateSoloChoiceActions();$('#choiceScreen').classList.remove('hidden');audio.tone(boss?760:540,.18,'triangle',.04);
   }
   function soloChoiceAction(action){
-    if(state.mode!=='choice'||choiceKind!=='level')return;const forge=forgeState();
+    if(state.mode!=='choice'||$('#choiceScreen').inert||choiceKind!=='level')return;const forge=forgeState();
     if(action==='reroll'&&forge.rerolls>0){forge.rerolls--;choiceActionMode='';const old=currentChoices.map(u=>u.id),next=getChoices('level',{consumeKept:false,exclude:old});currentChoices=next.length?next:getChoices('level',{consumeKept:false});renderSoloChoiceCards();updateSoloChoiceActions();audio.tone(330,.1,'triangle',.025);return;}
     if(action==='banish'&&forge.banishes>0){choiceActionMode=choiceActionMode==='banish'?'':'banish';updateSoloChoiceActions();return;}
     if(action==='hold'&&forge.holds>0){choiceActionMode=choiceActionMode==='hold'?'':'hold';updateSoloChoiceActions();return;}
     if(action==='blood'){const cost=Math.max(1,Math.ceil(state.stats.maxHp*.2));if(state.hardcore||forge.bloodTrades>=3||state.stats.hp<=cost)return;state.stats.hp-=cost;state.stats.damageTaken+=cost;forge.bloodTrades++;pendingLevels++;updateSoloChoiceActions();updateUI(true);toast(`<b>КРОВАВАЯ ПЕРЕКОВКА</b> · ещё один выбор за ${cost} HP`,'#ff3f68');}
   }
   function pickChoice(i) {
-    if(state.mode!=='choice'||!currentChoices[i])return;const u=currentChoices[i];
+    if(state.mode!=='choice'||$('#choiceScreen').inert||$('#choiceScreen').classList.contains('hidden')||!currentChoices[i])return;const u=currentChoices[i];
     if(choiceKind==='level'&&choiceActionMode){const forge=forgeState();if(['ЭВОЛЮЦИЯ','РЕЗОНАНС РАЗЛОМА'].includes(u.type)&&choiceActionMode==='banish'){toast(u.type==='ЭВОЛЮЦИЯ'?'Эволюцию нельзя изгнать — она уже заслужена':'Резонанс нельзя изгнать — это бесконечная поздняя ветка','#63ffb0');choiceActionMode='';updateSoloChoiceActions();return;}if(choiceActionMode==='banish'&&forge.banishes>0){forge.banishes--;if(!forge.banished.includes(u.id))forge.banished.push(u.id);toast(`<b>${u.name}</b> изгнано до конца забега`,'#ff708b');}else if(choiceActionMode==='hold'&&forge.holds>0){forge.holds--;forge.kept=u.id;toast(`<b>${u.name}</b> сохранено до следующего уровня`,'#63ffb0');}choiceActionMode='';currentChoices=getChoices('level',{consumeKept:false,exclude:[u.id]});renderSoloChoiceCards();updateSoloChoiceActions();return;}
     const pickedKind=choiceKind;if(!applyChoiceItem(u,pickedKind)){toast('Свободных слотов для нового усиления нет','#ff708b');currentChoices=getChoices(pickedKind,{consumeKept:false,exclude:[u.id]});renderSoloChoiceCards();return;}
     $('#choiceScreen').classList.add('hidden');updateSlots();toast(pickedChoiceMessage(u,pickedKind),rarityStyle[u.rarity].color);audio.tone(isTotemChoice(pickedKind)?105:460+i*90,.16,isTotemChoice(pickedKind)?'sawtooth':'square',.04);
@@ -1367,18 +1436,28 @@
     const info=BOSS_ARCHETYPES[kind]||BOSS_ARCHETYPES.breaker,base=ENEMY_TYPES[boss.type],budget=bossHealthBudget(),damageScale=24/base.damage;
     boss.hp=budget*info.health;boss.maxHp=boss.hp;boss.damage*=damageScale;boss.speed*=info.speed;boss.size*=info.size;boss.color=info.color;boss.bossKind=kind;boss.bossName=info.name;boss.bossCanDash=info.canDash;boss.bossCanWave=info.canWave;boss.bossCanVolley=info.canVolley;boss.bossSpecialClock=rand(10,7);boss.bossBudget=budget;boss.copiedWeapon='';placeOnOpenFloor(boss,boss.x,boss.z,Math.max(.3,boss.size*.52));return boss;
   }
+  // A spawn wave owns its counter. Overlapping waves finish independently.
+  function newEncounter(){
+    const total=state.difficulty.bosses;
+    state.encounterIndex=(state.encounterIndex||0)+1;
+    return {id:state.encounterIndex,total,remaining:total};
+  }
+  function encounterReward(total){
+    const bonus=(total-1)*.25;
+    return {xp:1+bonus,secondChest:Math.min(1,bonus)};
+  }
   function spawnBoss(forcedKind='',healthMultiplier=1) {
-    const order=state.bossOrder?.length?state.bossOrder:NET_BOSS_KINDS,kind=BOSS_ARCHETYPES[forcedKind]?forcedKind:order[state.bossOrderIndex++%order.length]||'breaker',info=BOSS_ARCHETYPES[kind];let first=null;
-    for(let i=0;i<state.difficulty.bosses;i++){const b=configureBoss(spawnEnemy(info.type,true),kind);b.hp*=healthMultiplier;b.maxHp*=healthMultiplier;b.bossHealthMultiplier=healthMultiplier;state.balance?.events.push({type:'boss_spawn',time:Number(state.time.toFixed(2)),nid:b.nid,kind,name:info.name,copy:i+1,maxHp:Math.round(b.maxHp),budget:Math.round(b.bossBudget),healthMultiplier});if(!first)first=b;}
+    const order=state.bossOrder?.length?state.bossOrder:NET_BOSS_KINDS,kind=BOSS_ARCHETYPES[forcedKind]?forcedKind:order[state.bossOrderIndex++%order.length]||'breaker',info=BOSS_ARCHETYPES[kind],encounter=newEncounter();let first=null;
+    for(let i=0;i<encounter.total;i++){const b=configureBoss(spawnEnemy(info.type,true),kind);b.encounter=encounter;b.hp*=healthMultiplier;b.maxHp*=healthMultiplier;b.bossHealthMultiplier=healthMultiplier;state.balance?.events.push({type:'boss_spawn',encounter:encounter.id,time:Number(state.time.toFixed(2)),nid:b.nid,kind,name:info.name,copy:i+1,maxHp:Math.round(b.maxHp),budget:Math.round(b.bossBudget),healthMultiplier});if(!first)first=b;}
     const count=state.difficulty.bosses;toast(`<b>${count>1?count+'× ':''}${info.name}</b> вошёл в реальность`,'#ff3f68');shake=1.2;audio.tone(kind==='worm'?52:kind==='architect'?105:70,.7,'sawtooth',.07);return first;
   }
   function spawnMiniBoss(stage) {
-    const count=state.difficulty.bosses,type=stage===0?'warden':'titan';let first=null;
+    const encounter=newEncounter(),count=encounter.total,type=stage===0?'warden':'titan';let first=null;
     for(let i=0;i<count;i++){
       const e=spawnEnemy(type,false,false),boost=stage===0?.34:.46;
-      e.miniboss=true;e.elite=true;e.affix=stage===0?'armored':'relentless';e.affixName=stage===0?'БРОНИРОВАННЫЙ':'НЕУДЕРЖИМЫЙ';e.affixColor=stage===0?[.45,.72,1,1]:COLORS.amber;
+      e.encounter=encounter;e.miniboss=true;e.elite=true;e.affix=stage===0?'armored':'relentless';e.affixName=stage===0?'БРОНИРОВАННЫЙ':'НЕУДЕРЖИМЫЙ';e.affixColor=stage===0?[.45,.72,1,1]:COLORS.amber;
       const budget=bossHealthBudget();e.hp=budget*boost;e.maxHp=e.hp;e.damage*=1.35/(state.adaptive?.damage||1);e.speed*=1.06;e.size*=1.85;e.xp=stage===0?90:180;e.color=stage===0?[.18,.6,1,1]:[.92,.16,.68,1];e.shieldHits=stage===0?5:2;e.bossAttack=rand(6.8,4.8);e.bossDashClock=rand(12,9);e.bossDashWindup=0;e.bossDashTime=0;e.bossWaveClock=rand(15,12);e.bossWaveWindup=0;e.bossSummonMask=0;e.bossPhaseInvuln=0;e.bossBudget=budget;
-      const focus=spawnFocus(),a=gameRandom()*TAU,d=rand(27,22);placeEnemy(e,focus.x+Math.cos(a)*d,focus.z+Math.sin(a)*d);state.balance?.events.push({type:'miniboss_spawn',time:Number(state.time.toFixed(2)),nid:e.nid,stage:stage+1,copy:i+1,maxHp:Math.round(e.maxHp),budget:Math.round(budget)});if(!first)first=e;
+      const focus=spawnFocus(),a=gameRandom()*TAU,d=rand(27,22);placeEnemy(e,focus.x+Math.cos(a)*d,focus.z+Math.sin(a)*d);state.balance?.events.push({type:'miniboss_spawn',encounter:encounter.id,time:Number(state.time.toFixed(2)),nid:e.nid,stage:stage+1,copy:i+1,maxHp:Math.round(e.maxHp),budget:Math.round(budget)});if(!first)first=e;
     }
     shake=1.35;audio.tone(stage===0?78:62,.8,'sawtooth',.075);return first;
   }
@@ -1452,7 +1531,7 @@
   }
   function applyDifficulty(mults) {
     const d=state.difficulty;
-    for(const key of ['spawn','health','damage','speed','reward'])if(mults[key])d[key]*=mults[key];
+    for(const key of ['spawn','health','damage','speed'])if(mults[key])d[key]*=mults[key];
     for(const e of enemies){
       if(e.dead)continue;
       if(mults.health){e.hp*=mults.health;e.maxHp*=mults.health;}
@@ -1500,8 +1579,8 @@
   function applyGamblerMilestone(){
     const s=state.stats,blessings=[()=>{s.damageMult+=s.baseDamage*.12;return'+12% базового урона'},()=>{s.fireRate*=1.1;return'+10% темпа атак'},()=>{s.crit+=.08;return'+8% критического шанса'},()=>{s.projectiles++;return'+1 снаряд'}],curses=[()=>{if(!state.hardcore){s.maxHp=Math.max(20,s.maxHp*.94);s.hp=Math.min(s.hp,s.maxHp);}return'−6% максимального HP'},()=>{s.armor=Math.max(-20,s.armor-6);return'−6 брони'},()=>{s.speed*=.95;return'−5% скорости'},()=>{s.pickup*=.85;return'−15% радиуса сбора'}],blessing=blessings[Math.floor(gameRandom()*blessings.length)](),curse=curses[Math.floor(gameRandom()*curses.length)]();s.gamblerMilestone=(s.gamblerMilestone||0)+1;toast(`<b>БРОСОК АЗАРТНИКА</b> · ${blessing}<br><small>${curse}</small>`,'#ffbd3d');
   }
-  function dropGem(e) {
-    let value=e.xp*ENEMY_XP_RATE*state.difficulty.reward*(state.xpPace||1);if(gameRandom()<.035)value*=5;
+  function dropGem(e,xpScale=1) {
+    let value=e.xp*xpScale*ENEMY_XP_RATE*state.difficulty.reward*(state.xpPace||1);if(gameRandom()<.035)value*=5;
     const gem=acquirePooled('gem');placeOnOpenFloor(gem,e.x,e.z,.22,4);gem.y=.35;gem.value=value;gem.vx=rand(2,-2);gem.vz=rand(2,-2);gem.color=value>=5?COLORS.amber:COLORS.cyan;gem.life=60;gems.push(gem);
   }
   function dropConsumable(e) {
@@ -1520,9 +1599,15 @@
   }
   function killProcCoefficient(source){if(source==='flamethrower')return .35;if(NON_RECURSIVE_SOURCES.has(source))return 0;if(['firetrail','storm','voidPressure','mines','mortar','seismic'].includes(source))return .35;return 1;}
   function killEnemy(e,source='unknown',angle=0,crit=false) {
-    if(e.dead)return;const wasLocked=player.lockedTargetNid===e.nid;e.dead=true;leaveBlood(e,angle,crit);clearTargetLocksForEnemy(e);const s=state.stats,procCoefficient=killProcCoefficient(source);s.kills++;s.killsBySource=s.killsBySource||{};s.killsBySource[source]=(s.killsBySource[source]||0)+1;dropGem(e);dropConsumable(e);burst(e.x,e.z,e.boss||e.miniboss?COLORS.amber:e.elite?COLORS.violet:COLORS.white,e.boss||e.miniboss?32:e.elite?16:5,e.boss||e.miniboss?2:1);
-    if(e.boss||e.miniboss)nextReality();
-    if((e.boss||e.miniboss)&&state.balance)state.balance.events.push({type:e.boss?'boss_kill':'miniboss_kill',time:Number(state.time.toFixed(2)),nid:e.nid,kind:e.bossKind||e.type,name:e.bossName||e.type,ttk:Number(Math.max(0,state.time-(e.spawnedAt??state.time)).toFixed(2)),source});
+    if(e.dead)return;const wasLocked=player.lockedTargetNid===e.nid;e.dead=true;leaveBlood(e,angle,crit);clearTargetLocksForEnemy(e);const s=state.stats,procCoefficient=killProcCoefficient(source);s.kills++;s.killsBySource=s.killsBySource||{};s.killsBySource[source]=(s.killsBySource[source]||0)+1;
+    // Capture completion before kill procs can recursively kill another copy.
+    const fight=e.encounter;
+    const finished=(e.boss||e.miniboss)&&(!fight||--fight.remaining===0);
+    const reward=finished?encounterReward(fight?.total||1):null;
+    if(!fight||finished)dropGem(e,reward?.xp??1);
+    dropConsumable(e);burst(e.x,e.z,e.boss||e.miniboss?COLORS.amber:e.elite?COLORS.violet:COLORS.white,e.boss||e.miniboss?32:e.elite?16:5,e.boss||e.miniboss?2:1);
+    if(finished)nextReality();
+    if((e.boss||e.miniboss)&&state.balance)state.balance.events.push({type:e.boss?'boss_kill':'miniboss_kill',encounter:fight?.id,remaining:fight?.remaining,time:Number(state.time.toFixed(2)),nid:e.nid,kind:e.bossKind||e.type,name:e.bossName||e.type,ttk:Number(Math.max(0,state.time-(e.spawnedAt??state.time)).toFixed(2)),source});
     if(state.hero==='duelist'&&wasLocked){state.buffs.duelist=Math.max(state.buffs.duelist,5);toast('<b>ДУЭЛЬ ЗАВЕРШЕНА</b> · скорость и критический шанс усилены','#dcefff');}
     if(state.hero==='necromancer'&&s.kills%35===0){heroUnits.push({kind:'minion',owner:activeActorId,x:e.x,z:e.z,life:30,max:30,attackClock:.2,seed:gameRandom()*TAU});s.heroActivations=(s.heroActivations||0)+1;while(heroUnits.filter(unit=>unit.kind==='minion'&&unit.owner===activeActorId).length>8)heroUnits.splice(heroUnits.findIndex(unit=>unit.kind==='minion'&&unit.owner===activeActorId),1);burst(e.x,e.z,COLORS.violet,9,.65);}
     if(state.hero==='pyromancer'&&e.burnTime>0&&source!=='pyroblast'&&gameRandom()<.30){const radius=3;zones.push({owner:activeActorId,x:e.x,z:e.z,radius,life:.38,max:.38,color:COLORS.amber,kind:'pulse'});for(const other of enemyCandidates(e.x,e.z,radius))if(!other.dead&&dist2(e,other)<radius*radius)damageEnemy(other,18+(s.level*.25),'pyroblast',false);}
@@ -1544,10 +1629,12 @@
       const duration=zoneDuration(1.8+s.corpseFire*.25);zones.push({owner:activeActorId,x:e.x,z:e.z,radius:areaRadius(1.15+s.corpseFire*.08),life:duration,max:duration,color:COLORS.cyan,kind:'firetrail',weapon:'corpseFire',damage:(5+s.corpseFire*2.5)*(1+s.burnPower*.20),tick:0});
     }
     if(e.elite&&!e.boss&&!e.miniboss&&state.challenge!=='elite'&&gameRandom()<.35){const gem=acquirePooled('gem');placeOnOpenFloor(gem,e.x,e.z,.22,4);gem.y=.4;gem.value=6*state.xpPace*state.difficulty.reward;gem.vx=0;gem.vz=0;gem.color=COLORS.violet;gem.life=60;gems.push(gem);}
-    if(e.boss||e.miniboss){
-      s.soulCharges=0;
+    if(e.boss||e.miniboss)s.soulCharges=0;
+    if(finished){
+      const chests=reward.secondChest>0&&gameRandom()<reward.secondChest?2:1;
+      state.balance?.events.push({type:'encounter_clear',time:Number(state.time.toFixed(2)),encounter:fight?.id,total:fight?.total||1,xpScale:reward.xp,chests});
       if(isCoopHost()){for(const actor of liveActors()){withActor(actor,()=>healPlayer(state.stats.maxHp*.35));actor.pendingChests++;setTimeout(()=>{if(state.mode==='playing'&&!actor.choice)withActor(actor,()=>openCompactChoice('boss'))},260);}}
-      else{healPlayer(s.maxHp*.35);pendingChests++;const run=state;setTimeout(()=>{if(state===run&&pendingChests>0&&state.mode==='playing')openChoice('boss')},260);}
+      else{healPlayer(s.maxHp*.35);pendingChests+=chests;state.chestReadyAt=state.time+.26;}
     }
   }
   function damageEnemy(e,amount,source='normal',canCrit=true,preScaled=false,impact=null) {
@@ -2065,6 +2152,7 @@
     if(state.stats.shield<state.stats.shieldMax){state.stats.shieldClock-=dt;if(state.stats.shieldClock<=0){state.stats.shield++;state.stats.shieldClock=6;toast(`<b>ЩИТ ВОССТАНОВЛЕН</b> · ${state.stats.shield}/${state.stats.shieldMax}`,'#38f3ff');}}
   }
   function update(dt) {
+    if(!isCoop()&&pendingChests>0&&state.time>=state.chestReadyAt){openChoice('boss');return;}
     state.time+=dt;
     if(!state.endless&&state.time>=runDuration()&&state.bossIndex>=scheduledBossTimes().length&&state.milestoneIndex>=2){
       if(!enemies.some(e=>!e.dead&&(e.boss||e.miniboss))){
@@ -2109,6 +2197,7 @@
       const playerAttackAlpha=(playerAttacksFaded?ATTACK_OVERLOAD_ALPHA:1)*attackOpacity;
     abyss.draw({
       vp,focus,frame,menu,reality,actors:renderActors,
+      landscape:menu||state.coop?null:landscape,
       obstacles:menu?[]:nearbyObstacles(focus.x,focus.z,Math.max(50,23*canvas.width/canvas.height)),
       seconds:menu?time*.001:state.time, attackAlpha:playerAttackAlpha,
       target:player.lockedTargetNid, consumables:CONSUMABLES, colors:COLORS
@@ -2148,7 +2237,7 @@
   function codexEntries(tab=codexTab){
     if(tab==='heroes')return Object.entries(CODEX_HEROES).map(([id,data])=>({id,name:HEROES[id].name,type:'ГЕРОЙ',max:1,...data,codexColor:data.color}));
     if(tab==='weapons')return upgrades.filter(item=>item.type==='ОРУЖИЕ');
-    if(tab==='items')return [...upgrades.filter(item=>item.type!=='ОРУЖИЕ'),...bossRelics,...riftResonanceUpgrades];
+    if(tab==='items')return [...upgrades.filter(item=>item.type!=='ОРУЖИЕ'),...bossRelics,...riftResonanceUpgrades,...totemUpgrades,...endlessTotems];
     return evolutionUpgrades;
   }
   function codexDescription(item){try{return item.desc?.()||''}catch(_error){return ''}}
@@ -2166,9 +2255,25 @@
     return [item.name,item.type,codexRarity(item).label,item.summary,codexDescription(item),...(item.abilities||[]).flat(),...(item.tags||[]),...(item.preview||[]).flat(),...(tab==='heroes'?codexHeroStats(item).flat():[]),weapon?.summary,...(weapon?.stats||[]).flat(),...(weapon?.impacts||[]),...evolutionStats,...impacts,CODEX_ITEM_NOTES[item.id],required?.name,base?.name].filter(Boolean).join(' ').toLocaleLowerCase('ru');
   }
   function codexLink(tab,id,icon,name,caption){return `<button class="codex-link" type="button" data-codex-open-tab="${tab}" data-codex-open-id="${id}"><span>${codexEsc(icon)}</span><span><b>${codexEsc(name)}</b><small>${codexEsc(caption)}</small></span><i>→</i></button>`}
+  function renderOfferLinks(container){
+    const show=state.mode==='choice'&&!$('#choiceScreen').classList.contains('hidden');
+    container.hidden=!show;
+    container.innerHTML=show?'<span>СЕЙЧАС НА ВЫБОР</span>'+currentChoices.map((item,i)=>
+      `<button type="button" data-offer="${i}">${inspectorEsc(item.icon)} ${inspectorEsc(item.name)} ↗</button>`).join(''):'';
+  }
+  function articleTab(item){
+    return item.type==='ОРУЖИЕ'?'weapons':item.type==='ЭВОЛЮЦИЯ'?'evolutions':'items';
+  }
+  function articleStatus(item){
+    if(!['paused','choice'].includes(state.mode))return '';
+    if(item.type==='ГЕРОЙ')return item.id===state.hero?' · В ИГРЕ':'';
+    const rank=item.xpPoints?state.totems[item.id]:item.type==='ОРУЖИЕ'?state.weapons[item.id]:state.relics[item.id];
+    const offered=state.mode==='choice'&&currentChoices.some(entry=>entry.id===item.id);
+    return (rank?' · В БИЛДЕ '+rank:'')+(offered?' · НА ВЫБОР':'');
+  }
   function codexHero(item,lead){
     const rarity=codexRarity(item);
-    return `<div class="codex-detail-hero"><div class="codex-detail-icon">${codexEsc(item.icon)}</div><div><span class="codex-detail-kicker">${codexEsc(rarity.label)} · ${codexEsc(item.type)}</span><h3>${codexEsc(item.name)}</h3><p class="codex-detail-lead">${codexEsc(lead)}</p></div></div>`;
+    return `<div class="codex-detail-hero"><div class="codex-detail-icon">${weaponPrints[item.weapon||item.id]?choicePrint(item):codexEsc(item.icon)}</div><div><span class="codex-detail-kicker">${codexEsc(rarity.label)} · ${codexEsc(item.type)}${codexEsc(articleStatus(item))}</span><h3>${codexEsc(item.name)}</h3><p class="codex-detail-lead">${codexEsc(lead)}</p></div></div>`;
   }
   function codexStats(stats){return `<div class="codex-stat-grid">${stats.map(([label,value])=>`<div class="codex-stat"><span>${codexEsc(label)}</span><b>${codexEsc(value)}</b></div>`).join('')}</div>`}
   function codexTags(tags){return `<div class="codex-tags">${tags.map(tag=>`<span class="codex-tag">${codexEsc(tag)}</span>`).join('')}</div>`}
@@ -2193,14 +2298,18 @@
       (evolution?`<section class="codex-section"><h4>ЭВОЛЮЦИЯ</h4><div class="codex-links">${codexLink('evolutions',evolution.id,evolution.icon,evolution.name,`8-й уровень + ${required?.name||'нужный предмет'}`)}</div></section>`:'');
   }
   function renderCodexItem(item){
-    const rarity=codexRarity(item),isBoss=bossRelics.includes(item),isResonance=riftResonanceUpgrades.includes(item),impacts=isResonance?(item.preview||[]).map(([label])=>label):CODEX_ITEM_IMPACTS[item.id]||['Особый эффект'],note=CODEX_ITEM_NOTES[item.id],evolutions=evolutionUpgrades.filter(entry=>entry.requires===item.id),unlockRequirement=itemUnlockRequirementText(item),rules=[['Максимальный ранг',isResonance?'Без предела':String(item.max)],['Редкость',rarity.label],['Слот',isBoss?'Отдельная босс-реликвия':isResonance?'Не занимает слот':'1 из 8 слотов предметов'],['Повторный выбор',isResonance?'Всегда повышает ранг':item.max===1?'Не повышается':'Повышает ранг']];
+    const rarity=codexRarity(item),isBoss=bossRelics.includes(item),isResonance=riftResonanceUpgrades.includes(item),impacts=item.xpPoints?['Сложность','Опыт']:isResonance?(item.preview||[]).map(([label])=>label):CODEX_ITEM_IMPACTS[item.id]||['Особый эффект'],note=item.xpPoints?'Бонусы опыта тотемов складываются. Часть сверх 20% делится пополам.':CODEX_ITEM_NOTES[item.id],evolutions=evolutionUpgrades.filter(entry=>entry.requires===item.id),unlockRequirement=itemUnlockRequirementText(item),rules=[['Максимальный ранг',isResonance?'Без предела':String(item.max)],['Редкость',rarity.label],['Слот',isBoss?'Отдельная босс-реликвия':isResonance?'Не занимает слот':'1 из 8 слотов предметов'],['Повторный выбор',isResonance?'Всегда повышает ранг':item.max===1?'Не повышается':'Повышает ранг']];
+    if(item.xpPoints){
+      rules[2]=['Слот','Не занимает слот'];
+      rules.push(['Базовый бонус опыта за ранг','+'+item.xpPoints+'%']);
+    }
     if(isResonance)rules.push(['Появляется после','Исчерпания обычных улучшений и эволюций']);
     if(unlockRequirement)rules.push(['Появляется после',unlockRequirement]);
     codexDetail.style.setProperty('--codex-color',rarity.color);
     codexDetail.innerHTML=codexHero(item,codexDescription(item))+
       `<section class="codex-section"><h4>ПРАВИЛА ПРЕДМЕТА</h4>${codexStats(rules)}</section>`+
       `<section class="codex-section"><h4>ВЛИЯЕТ НА ХАРАКТЕРИСТИКИ</h4>${codexTags(impacts)}</section>`+
-      `<section class="codex-section"><h4>ТОЧНЫЙ ЭФФЕКТ</h4><div class="codex-effect">${codexEsc(codexDescription(item))}</div>${note?`<p class="codex-note">${codexEsc(note)}</p>`:''}</section>`+
+      (note?`<p class="codex-note">${codexEsc(note)}</p>`:'')+
       (evolutions.length?`<section class="codex-section"><h4>ИСПОЛЬЗУЕТСЯ В ЭВОЛЮЦИИ</h4><div class="codex-links">${evolutions.map(evolution=>codexLink('evolutions',evolution.id,evolution.icon,evolution.name,WEAPON_INFO[evolution.weapon]?.name||'Оружие')).join('')}</div></section>`:'');
   }
   function renderCodexEvolution(item){
@@ -2212,6 +2321,9 @@
       `<section class="codex-section"><h4>СВЯЗАННЫЕ ЗАПИСИ</h4><div class="codex-links">${codexLink('weapons',weapon.id,weapon.icon,weapon.name,'Базовое оружие')}${codexLink('items',required.id,required.icon,required.name,'Требуемый предмет')}</div></section>`;
   }
   function renderCodexDetail(item){
+    for(const button of $$('#codexOffers button')){
+      button.setAttribute('aria-pressed',String(currentChoices[Number(button.dataset.offer)]?.id===item?.id));
+    }
     if(!item){codexDetail.style.removeProperty('--codex-color');codexDetail.innerHTML='<div class="codex-detail-placeholder">Ничего не найдено. Измените поисковый запрос.</div>';return}
     if(codexTab==='heroes')renderCodexCharacter(item);else if(codexTab==='weapons')renderCodexWeapon(item);else if(codexTab==='items')renderCodexItem(item);else renderCodexEvolution(item);
   }
@@ -2226,12 +2338,99 @@
     const heroes=codexEntries('heroes').length,weapons=codexEntries('weapons').length,items=codexEntries('items').length,evolutions=codexEntries('evolutions').length;
     $('#codexHeroesCount').textContent=heroes;$('#codexWeaponsCount').textContent=weapons;$('#codexItemsCount').textContent=items;$('#codexEvolutionsCount').textContent=evolutions;$('#codexSummary').textContent=`${heroes} героев · ${weapons} оружий · ${items} предметов · ${evolutions} эволюций`;
   }
-  function openCodex(tab='weapons',id='',returnFocus=document.activeElement){codexReturnFocus=returnFocus;codexTab=['heroes','weapons','items','evolutions'].includes(tab)?tab:'weapons';codexSelectedId=id;codexSearch.value='';syncCodexCounts();renderCodex();codexModal.classList.remove('hidden');setTimeout(()=>codexSearch.focus(),0);audio.init();audio.tone(540,.1,'triangle',.022)}
-  function closeCodex(){codexModal.classList.add('hidden');if(codexReturnFocus?.isConnected)codexReturnFocus.focus();codexReturnFocus=null}
-  $$('.codex-tab').forEach(tab=>tab.addEventListener('click',()=>{codexTab=tab.dataset.codexTab;codexSelectedId='';renderCodex()}));
-  codexSearch.addEventListener('input',renderCodex);
-  codexList.addEventListener('click',event=>{const entry=event.target.closest('[data-codex-id]');if(!entry)return;codexSelectedId=entry.dataset.codexId;renderCodex();codexList.querySelector(`[data-codex-id="${codexSelectedId}"]`)?.scrollIntoView({block:'nearest'})});
-  codexDetail.addEventListener('click',event=>{const link=event.target.closest('[data-codex-open-tab]');if(!link)return;codexTab=link.dataset.codexOpenTab;codexSelectedId=link.dataset.codexOpenId;codexSearch.value='';renderCodex()});
+  function revealCodexEntry(){
+    codexDetail.scrollTop=0;
+    codexList.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest'});
+  }
+  function openCodex(tab='weapons',id='',returnFocus=document.activeElement){
+    codexReturnFocus=returnFocus;
+    codexTab=['heroes','weapons','items','evolutions'].includes(tab)?tab:'weapons';
+    codexSelectedId=id;codexSearch.value='';
+    const fromBuild=!$('#buildInspector').classList.contains('hidden');
+    $('#buildInspector').inert=fromBuild;
+    $('#choiceScreen').inert=state.mode==='choice';
+    $('#codexCloseBtn').textContent=fromBuild?'[ESC] К БИЛДУ':state.mode==='choice'?'[ESC] К ВЫБОРУ':'[ESC] НАЗАД';
+    renderOfferLinks($('#codexOffers'));
+    syncCodexCounts();renderCodex();
+    codexModal.classList.remove('hidden');
+    codexList.scrollTop=0;revealCodexEntry();
+    if(matchMedia('(pointer: fine)').matches)codexSearch.focus({preventScroll:true});
+    else $('#codexCloseBtn').focus({preventScroll:true});
+    audio.init();audio.tone(540,.1,'triangle',.022);
+  }
+  function closeCodex(){
+    codexModal.classList.add('hidden');
+    $('#buildInspector').inert=false;
+    $('#choiceScreen').inert=state.mode==='choice'&&!$('#buildInspector').classList.contains('hidden');
+    if(codexReturnFocus?.isConnected)codexReturnFocus.focus({preventScroll:true});
+    codexReturnFocus=null;
+  }
+  function openUpgradeArticle(item,trigger){
+    if(!item)return;
+    openCodex(articleTab(item),item.id,trigger);
+  }
+  function openChoiceArticle(){
+    if($('#choiceScreen').classList.contains('hidden'))return;
+    const card=$('#choiceCards .choice-card:is(:hover,:focus)');
+    openUpgradeArticle(currentChoices[Number(card?.dataset.index||0)],card||$('#choiceCodex'));
+  }
+  $('#choiceBuild').addEventListener('click',()=>toggleBuildInspector(true));
+  $('#choiceCodex').addEventListener('click',openChoiceArticle);
+  $('#buildCodex').addEventListener('click',()=>openCodex('items','',$('#buildCodex')));
+  for(const button of $$('[data-build-page]'))button.addEventListener('click',()=>setBuildPage(button.dataset.buildPage));
+  $('#buildOffers').addEventListener('click',event=>{
+    const button=event.target.closest('[data-offer]');
+    if(button)openUpgradeArticle(currentChoices[Number(button.dataset.offer)],button);
+  });
+  $('#codexOffers').addEventListener('click',event=>{
+    const button=event.target.closest('[data-offer]');
+    if(!button)return;
+    const item=currentChoices[Number(button.dataset.offer)];
+    if(!item)return;
+    codexTab=articleTab(item);codexSelectedId=item.id;codexSearch.value='';
+    renderCodex();revealCodexEntry();
+  });
+  $('#inspectorInventoryDetail').addEventListener('click',event=>{
+    const button=event.target.closest('#inspectInCodex'),entry=inspectorInventoryEntries.get(inspectorInventorySelected);
+    if(button&&entry)openUpgradeArticle(entry.evolution||entry.item,button);
+  });
+  $$('.codex-tab').forEach(tab=>tab.addEventListener('click',()=>{
+    codexTab=tab.dataset.codexTab;codexSelectedId='';codexSearch.value='';
+    renderCodex();codexList.scrollTop=0;revealCodexEntry();
+  }));
+  codexSearch.addEventListener('input',()=>{renderCodex();codexList.scrollTop=0;codexDetail.scrollTop=0;});
+  codexList.addEventListener('click',event=>{
+    const entry=event.target.closest('[data-codex-id]');if(!entry)return;
+    codexSelectedId=entry.dataset.codexId;
+    for(const row of codexList.querySelectorAll('[data-codex-id]')){
+      row.classList.toggle('selected',row===entry);
+      row.setAttribute('aria-current',String(row===entry));
+    }
+    renderCodexDetail(codexEntries().find(item=>item.id===codexSelectedId));
+    revealCodexEntry();
+  });
+  codexDetail.addEventListener('click',event=>{
+    const link=event.target.closest('[data-codex-open-tab]');if(!link)return;
+    codexTab=link.dataset.codexOpenTab;codexSelectedId=link.dataset.codexOpenId;
+    codexSearch.value='';renderCodex();revealCodexEntry();
+    codexList.querySelector('[aria-current="true"]')?.focus({preventScroll:true});
+  });
+  function codexKeys(e){
+    if(e.code==='Escape'){
+      e.preventDefault();
+      if(!e.repeat)closeCodex();
+    }else if(e.code==='Tab'){
+      const controls=Array.from(codexModal.querySelectorAll('button:not(:disabled),input')).filter(x=>x.getClientRects().length);
+      const first=controls[0],last=controls.at(-1);
+      if(e.shiftKey&&e.target===first){e.preventDefault();last?.focus();}
+      if(!e.shiftKey&&e.target===last){e.preventDefault();first?.focus();}
+    }else if((e.target===codexSearch||codexList.contains(e.target))&&['ArrowUp','ArrowDown'].includes(e.code)){
+      e.preventDefault();
+      const active=codexList.querySelector('[aria-current="true"]');
+      const next=e.code==='ArrowUp'?active?.previousElementSibling:active?.nextElementSibling;
+      if(next){next.click();if(e.target!==codexSearch)next.focus({preventScroll:true});}
+    }
+  }
   $('#codexBtn').addEventListener('click',event=>openCodex('weapons','',event.currentTarget));$('#codexBtnPause').addEventListener('click',event=>openCodex('weapons','',event.currentTarget));$('#codexCloseBtn').addEventListener('click',closeCodex);codexModal.addEventListener('click',event=>{if(event.target===codexModal)closeCodex()});
 
   // ---------- LAN co-op ----------
@@ -2442,19 +2641,32 @@ clear                        очистить консоль`;
   addEventListener('keydown',e=>{
     if(e.code==='Backquote'){e.preventDefault();toggleDevConsole();return;}
     if(!devConsole.classList.contains('hidden')){if(e.code==='Escape'){e.preventDefault();toggleDevConsole(false);}return;}
-    if(!codexModal.classList.contains('hidden')){if(e.code==='Escape'){e.preventDefault();closeCodex();}return;}
+    if(!codexModal.classList.contains('hidden')){codexKeys(e);return;}
     if(!customModal.classList.contains('hidden')){if(e.code==='Escape')closeCustomDifficulty();return;}
     if(!coopModal.classList.contains('hidden')){if(e.code==='Escape')closeCoopModal();return;}
     if(e.code==='Escape'&&state.mode==='menu'&&menuPage!=='home'){e.preventDefault();menuBack();return;}
     if(['menu','paused'].includes(state.mode)&&e.target.closest?.('.vfx-settings,.pause-fx,.pause-render-scale')&&e.code!=='Escape')return;
-    if(e.code==='Tab'){e.preventDefault();toggleBuildInspector();return;}
-    if(e.code==='Escape'&&!$('#buildInspector').classList.contains('hidden')){e.preventDefault();toggleBuildInspector(false);return;}
+    const inspecting=!$('#buildInspector').classList.contains('hidden');
+    if(e.code==='Tab'&&(inspecting||['playing','paused','choice'].includes(state.mode))){
+      e.preventDefault();if(!e.repeat)toggleBuildInspector();return;
+    }
+    if(inspecting){
+      if(e.code==='Escape'){e.preventDefault();if(!e.repeat)toggleBuildInspector(false);}
+      else if(e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(!e.repeat)$('#buildCodex').click();}
+      else if(['ArrowLeft','ArrowRight'].includes(e.code)){
+        e.preventDefault();setBuildPage(e.code==='ArrowLeft'?'equipment':'stats');
+      }
+      return;
+    }
+    if(state.mode==='choice'&&e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+      e.preventDefault();if(!e.repeat)openChoiceArticle();return;
+    }
     keys[e.code]=true;
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
     if(e.code==='Enter'&&state.mode==='menu'){e.preventDefault();handleMenuEnter();return;}
     if(e.code==='Escape'&&(state.mode==='playing'||state.mode==='paused'||state.mode==='remote'))pauseToggle();
     if(isCoop()&&['Digit1','Digit2','Digit3','Numpad1','Numpad2','Numpad3'].includes(e.code)){const index=Number(e.code.at(-1))-1;if(coopNet.mode==='guest')sendGuestChoice(index);else pickCompactChoice(index);}
-    if(state.mode==='choice'&&['Digit1','Digit2','Digit3','Digit4','Numpad1','Numpad2','Numpad3','Numpad4'].includes(e.code))pickChoice(Number(e.code.at(-1))-1);
+    if(state.mode==='choice'&&!e.repeat&&['Digit1','Digit2','Digit3','Digit4','Numpad1','Numpad2','Numpad3','Numpad4'].includes(e.code))pickChoice(Number(e.code.at(-1))-1);
   });
   addEventListener('keyup',e=>keys[e.code]=false);
   canvas.addEventListener('pointerdown',event=>{if(event.pointerType==='touch'||event.button!==0||!['playing','remote'].includes(state.mode))return;const target=enemyAtScreen(event.clientX,event.clientY);if(target){event.preventDefault();setLocalTarget(target)}});

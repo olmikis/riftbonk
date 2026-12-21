@@ -386,3 +386,220 @@ body :is(.codex-section,.build-inspector-grid>section,.build-inventory,.end-pane
 @media(prefers-reduced-motion:reduce){
   .terminal-cursor,#phaseNotice,.choice-print,#menuShell .menu-page.active{animation:none}
 }
+
+/* Build and reference share the active reality's terminal colour. */
+#encounterCount{font:700 clamp(10px,.9vw,13px)/1.3 var(--terminal);color:var(--signal);text-align:center;margin:2px 0 5px}
+#choiceScreen .choice-tools{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:12px}
+#choiceScreen .choice-hint{margin:0 6px}
+#choiceScreen[inert]{visibility:hidden}
+#buildInspector,#codexModal{
+  --panel:#090b10;--hair:#272b35;--soft:color-mix(in srgb,var(--signal) 9%,#08090d);
+  --read:clamp(12px,.94vw,15px);--caption:clamp(10px,.82vw,13px);
+  background:#030409e6;backdrop-filter:blur(6px);pointer-events:auto;
+  padding:clamp(6px,2vw,28px);font:var(--read)/1.45 var(--terminal);color:var(--ink);
+  text-align:left;letter-spacing:0
+}
+#buildInspector{z-index:40}
+#codexModal{z-index:50}
+#buildInspector [hidden]{display:none}
+:is(#codexModal,#buildInspector) :is(button,input){font-family:inherit;letter-spacing:0;cursor:pointer}
+:is(#codexModal,#buildInspector,#choiceScreen) button:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+#buildInspector .build-inspector-box,#codexModal .codex-box{
+  width:min(1250px,100%);height:min(820px,94dvh);max-height:100%;margin:auto;padding:0;overflow:hidden;
+  border:1px solid var(--rule);border-top:3px solid var(--signal);border-radius:0;clip-path:none;
+  box-shadow:0 16px 70px #000b;background:var(--panel)
+}
+#buildInspector .build-inspector-box{display:flex;flex-direction:column}
+#codexModal .codex-head,#buildInspector header{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 23px;
+  background:linear-gradient(100deg,var(--soft),transparent 80%),repeating-linear-gradient(0deg,#ffffff03 0 1px,transparent 1px 4px);
+  border-bottom:1px solid var(--rule)
+}
+:is(#buildInspector,#codexModal) header :is(.eyebrow,#buildStatus){font:bold 11px var(--terminal);letter-spacing:.13em;color:var(--signal)}
+:is(#buildInspector,#codexModal) header h2{margin:3px 0;font:700 clamp(22px,2.1vw,32px)/1.1 var(--terminal);letter-spacing:-.03em;color:var(--ink);text-shadow:none}
+:is(#buildInspector,#codexModal) header p{display:block;color:var(--dim);font:var(--caption)/1.35 var(--terminal);letter-spacing:.04em;margin:4px 0 0}
+#buildInspector header .terminal-back,#codexModal .terminal-back,#choiceScreen .choice-tools button,#buildInspector #inspectInCodex{
+  width:auto;height:auto;flex:none;min-height:34px;padding:7px 12px;border:1px solid var(--rule);border-radius:0;
+  background:#090a10;color:var(--signal);font:700 12px/1.3 var(--terminal);cursor:pointer
+}
+#buildInspector header .terminal-back:hover,#codexModal .terminal-back:hover,#choiceScreen .choice-tools button:hover,#buildInspector #inspectInCodex:hover{
+  color:#06070b;background:var(--signal)
+}
+#buildInspector .build-nav,#codexModal .codex-toolbar{
+  display:flex;align-items:center;gap:6px;flex:none;justify-content:space-between;
+  margin:0;padding:10px 20px;background:#0d0f16;border-bottom:1px solid var(--hair)
+}
+#buildInspector .build-nav{justify-content:flex-start}
+#buildInspector .build-nav button,#codexModal .codex-tab{
+  border:1px solid transparent;color:#c9cbd4;background:none;min-height:35px;
+  font:700 var(--read)/1.2 var(--terminal);padding:8px 12px;text-transform:uppercase;white-space:nowrap
+}
+#buildInspector .build-nav button[aria-pressed=true],#codexModal .codex-tab.selected{
+  color:#08090d;background:var(--signal);border-color:var(--signal);box-shadow:none
+}
+#buildInspector .build-nav button:hover,#codexModal .codex-tab:hover{border-color:var(--signal)}
+#buildInspector #buildCodex{margin-left:auto;color:var(--signal);border:1px solid var(--rule)}
+#buildInspector #buildCodex:hover{background:var(--soft)}
+:is(#buildOffers,#codexOffers){display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 20px;border-bottom:1px dashed var(--rule);color:var(--dim);font-size:var(--caption)}
+:is(#buildOffers,#codexOffers) span{padding-right:7px}
+:is(#buildOffers,#codexOffers) button{padding:5px 9px;background:var(--soft);border:1px solid var(--rule);color:var(--signal);font-size:var(--read)}
+:is(#buildOffers,#codexOffers) button:hover{border-color:var(--signal);color:var(--ink)}
+#buildInspector .build-content{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-color:var(--rule) var(--panel);padding:16px 20px}
+#buildInspector footer{display:flex;justify-content:space-between;gap:5px;flex:none;padding:9px 20px;color:var(--dim);font:var(--caption) var(--terminal);border-top:1px solid var(--hair)}
+#buildInspector :is(.build-inventory,.build-inspector-grid>section,.weapon-telemetry){
+  margin:0;padding:0;background:none;border:0;clip-path:none
+}
+#buildInspector .build-inventory-head{margin:0 0 13px;gap:8px;align-items:center;flex-wrap:wrap}
+#buildVitals,#buildBonus{font:700 var(--read)/1.4 var(--terminal);letter-spacing:0;color:var(--ink);text-align:left}
+#buildBonus{font-weight:400;color:var(--signal)}
+#buildInspector .build-inventory-layout{grid-template-columns: minmax(0,1.35fr) minmax(310px,1fr);align-items:start;gap:20px}
+#buildInspector .build-inventory-groups{gap:16px}
+#buildInspector :is(h3,.build-inventory-groups h4,.build-detail-section h5),#codexModal .codex-section h4{
+  margin:0 0 9px;color:var(--signal);font:700 var(--caption)/1.4 var(--terminal);letter-spacing:.08em
+}
+#buildInspector .build-inventory-groups h4 b{font:inherit;color:var(--ink)}
+#buildInspector :is(.build-inventory-list,.build-inventory-list.compact){grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#buildInspector .build-inventory-card,#codexModal .codex-entry{
+  --tone:var(--inventory-color);display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:9px;
+  margin:0;min-height:53px;padding:8px;text-align:left;background:#10121a;border:1px solid var(--hair);border-left:2px solid var(--tone);
+  box-shadow:none;transform:none;clip-path:none
+}
+#codexModal .codex-entry{--tone:var(--codex-color);margin-bottom:4px}
+#buildInspector .build-inventory-card:is(.selected,:hover,:focus-visible),#codexModal .codex-entry:is(.selected,:hover,:focus-visible){
+  border-color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,#0d0e14);box-shadow:inset 3px 0 var(--tone)
+}
+#buildInspector .build-inventory-icon,#codexModal .codex-entry-icon{
+  width:34px;height:34px;font:700 20px var(--terminal);color:var(--tone);background:#07080d;border:1px solid var(--hair);border-radius:0;text-shadow:none
+}
+#buildInspector .build-inventory-copy b,#codexModal .codex-entry-copy b{
+  display:block;color:var(--ink);font:700 var(--read)/1.2 var(--terminal);letter-spacing:0;white-space:normal;overflow-wrap:anywhere
+}
+#buildInspector .build-inventory-copy small,#codexModal .codex-entry-copy small{
+  display:block;margin-top:4px;color:var(--dim);font:var(--caption)/1.2 var(--terminal);letter-spacing:0
+}
+#buildInspector .build-inventory-rank,#codexModal .codex-entry-rank{display:block;font:700 var(--caption) var(--terminal);color:var(--tone)}
+#buildInspector .build-inventory-empty,#buildInspector .build-inventory-placeholder,#codexModal .codex-empty{
+  border:1px dashed var(--hair);font-size:var(--read);color:var(--dim);padding:12px
+}
+#buildInspector .build-inventory-detail{
+  position:sticky;top:0;min-width:0;padding:18px;border:1px solid var(--hair);border-top:2px solid var(--inventory-color);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--inventory-color) 7%,#0b0c12),#0b0c12 50%);border-radius:0
+}
+#buildInspector .build-detail-hero b{font:700 20px/1.2 var(--terminal)}
+#buildInspector .build-detail-hero small{font:700 var(--caption)/1.4 var(--terminal);letter-spacing:0}
+#buildInspector :is(.build-detail-description,.build-detail-note,.weapon-dps-row span),#codexModal :is(.codex-detail-lead,.codex-note,.codex-effect,.codex-ability p){
+  color:#c6c9d4;font:var(--read)/1.55 var(--terminal);letter-spacing:0
+}
+#buildInspector .build-detail-section{margin-top:14px}
+#buildInspector .build-detail-stats{display:grid;grid-template-columns:1fr;gap:0}
+#buildInspector .build-detail-stat{display:flex;justify-content:space-between;align-items:baseline;gap:12px;background:none;border:0;border-bottom:1px dotted #323644;padding:6px 0}
+#buildInspector .build-detail-stat :is(span,b){color:#c2c6d3;font:var(--read)/1.25 var(--terminal);letter-spacing:0;white-space:normal}
+#buildInspector .build-detail-stat b{color:var(--ink);text-align:right;font-weight:bold}
+#buildInspector #inspectInCodex{margin:14px 0 0;width:100%}
+#buildInspector .build-inspector-grid{margin:0;gap:22px}
+#buildInspector .formula-row{padding:10px;grid-template-columns:1fr 1.4fr auto}
+#buildInspector .formula-row :is(span,b,code){font-size:var(--read);line-height:1.35;white-space:normal}
+#buildInspector .formula-row span,#buildInspector .live-stat-grid small{color:#b5bac9;letter-spacing:0}
+#buildInspector .live-stat-grid small,#buildInspector .weapon-dps-row small{font-size:var(--caption);color:var(--dim)}
+#buildInspector .live-stat-grid div{background:#10121a;border-color:var(--hair);padding:13px}
+#buildInspector .live-stat-grid b{font-size:clamp(15px,1.4vw,22px);color:var(--signal);overflow-wrap:anywhere}
+#buildInspector .weapon-telemetry{margin-top:24px}
+#buildInspector .weapon-dps-row b{font:700 var(--read) var(--terminal);color:var(--signal)}
+#codexModal .codex-tabs{display:flex;gap:3px}
+#codexModal .codex-tab b{font:inherit;color:inherit;opacity:.78}
+#codexModal .codex-search{width:min(360px,40%);background:#07080d;border:1px solid var(--hair);border-radius:0;height:36px}
+#codexModal .codex-search:focus-within{border-color:var(--signal);box-shadow:none}
+#codexModal .codex-search span{font:bold 14px var(--terminal);color:var(--signal)}
+#codexModal #codexSearch{font-size:var(--read);cursor:text;color:var(--ink)}
+#codexModal .codex-layout{grid-template-columns:minmax(325px,34%) minmax(0,1fr)}
+#codexModal :is(.codex-list,.codex-detail){scrollbar-color:var(--rule) var(--panel);overscroll-behavior:contain}
+#codexModal .codex-list{padding:10px;background:#07080d;border-color:var(--hair)}
+#codexModal .codex-detail{
+  padding:22px;counter-reset:section;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--codex-color,var(--signal)) 6%,#090b10),#090b10 52%)
+}
+#codexModal .codex-detail-hero{display:grid;grid-template-columns:95px minmax(0,1fr);gap:18px;border-bottom:1px solid var(--hair);padding-bottom:17px}
+#codexModal .codex-detail-icon{
+  width:95px;height:87px;background:repeating-linear-gradient(0deg,#11121c 0 1px,#070809 1px 4px);
+  border:1px solid var(--codex-color);color:var(--codex-color);border-radius:0;text-shadow:none;font-size:36px
+}
+#codexModal .choice-print{display:block;white-space:pre;text-align:left;font:700 12px/1.2 var(--terminal);letter-spacing:0;color:var(--codex-color)}
+#codexModal .codex-detail-kicker{font:700 var(--caption) var(--terminal);letter-spacing:.08em}
+#codexModal .codex-detail h3{color:var(--ink);font:700 clamp(20px,2vw,29px)/1.12 var(--terminal);overflow-wrap:anywhere}
+#codexModal .codex-section{counter-increment:section;background:none;border:0;padding:0;margin:19px 0 0}
+#codexModal .codex-section h4:before{content:"[ " counter(section,decimal-leading-zero) " ]";color:var(--dim)}
+#codexModal .codex-section h4:after{background:none;border-top:1px dashed var(--rule)}
+#codexModal .codex-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#codexModal :is(.codex-stat,.codex-effect,.codex-ability,.codex-link){
+  padding:11px;background:#11131b;border:1px solid var(--hair);border-radius:0;overflow-wrap:anywhere
+}
+#codexModal :is(.codex-stat span,.codex-link small){font:var(--caption)/1.35 var(--terminal);color:var(--dim);letter-spacing:.03em}
+#codexModal :is(.codex-stat b,.codex-ability b,.codex-link b){color:var(--ink);font:700 var(--read)/1.4 var(--terminal);letter-spacing:0}
+#codexModal .codex-link:hover{border-color:var(--signal);background:var(--soft)}
+#codexModal .codex-tag,#buildInspector .build-detail-tag{
+  color:#d1d3de;background:#141620;border:1px solid #353746;border-radius:0;padding:4px 7px;
+  font:var(--caption)/1.25 var(--terminal);letter-spacing:0
+}
+@media(max-width:950px){
+  #buildInspector .build-inventory-layout{grid-template-columns:minmax(0,1fr) minmax(280px,1fr);gap:12px}
+  #buildInspector :is(.build-inventory-list,.build-inventory-list.compact){grid-template-columns:1fr}
+  #codexModal .codex-tab,#buildInspector .build-nav button{padding-inline:7px;font-size:11px}
+  #codexModal .codex-detail{padding:14px}
+  #codexModal .codex-layout{grid-template-columns:minmax(265px,36%) minmax(0,1fr)}
+  #codexModal .codex-entry-rank{display:none}
+  #codexModal .codex-entry{grid-template-columns:32px minmax(0,1fr)}
+  #buildInspector .build-inspector-grid{grid-template-columns:1fr}
+}
+@media(max-width:720px),(max-height:520px){
+  #buildInspector,#codexModal{padding:4px}
+  #buildInspector .build-inspector-box,#codexModal .codex-box{height:calc(100dvh - 8px)}
+  #buildInspector header,#codexModal .codex-head{padding:9px 11px;gap:4px}
+  :is(#buildInspector,#codexModal) header :is(.eyebrow,#buildStatus,p){display:none}
+  :is(#buildInspector,#codexModal) header h2{font-size:18px}
+  #buildInspector header .terminal-back,#codexModal .terminal-back{padding:5px 7px;font-size:11px}
+  #buildInspector .build-nav,#codexModal .codex-toolbar{padding:5px;gap:4px}
+  #buildInspector .build-nav button,#codexModal .codex-tab{font-size:10px;white-space:normal;padding:5px;min-width:0}
+  #buildInspector .build-nav button{flex:1}
+  #buildInspector .build-content{padding:10px}
+  :is(#buildOffers,#codexOffers){padding:5px;flex-wrap:nowrap;overflow-x:auto;flex:none}
+  :is(#buildOffers,#codexOffers) span,#buildInspector footer{display:none}
+  :is(#buildOffers,#codexOffers) button{font-size:11px;white-space:nowrap}
+  #codexModal .codex-detail-hero{grid-template-columns:72px minmax(0,1fr);gap:10px;padding-bottom:10px}
+  #codexModal .codex-detail-icon{width:72px;height:68px}
+  #codexModal .choice-print{font-size:9px}
+  #codexModal .codex-tab b{display:none}
+  #codexModal .codex-list{padding:5px}
+  #codexModal .codex-stat{padding:8px}
+  #buildInspector .formula-row{gap:4px;grid-template-columns:1fr auto}
+  #buildInspector .formula-row code{grid-area:2/1/3/3;color:var(--dim)}
+}
+@media(max-width:720px){
+  #codexModal .codex-toolbar{flex-wrap:wrap}
+  #codexModal .codex-tabs,#codexModal .codex-search{width:100%}
+  #codexModal .codex-tab{flex:1;padding-inline:2px}
+  #codexModal .codex-layout{grid-template-columns:1fr;grid-template-rows:min(25dvh,176px) minmax(0,1fr)}
+  #codexModal .codex-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #codexModal .codex-entry{grid-template-columns:23px minmax(0,1fr);align-content:center;gap:4px;margin:0;padding:5px;min-height:42px}
+  #codexModal .codex-entry-icon{width:22px;height:26px;font-size:14px}
+  #codexModal .codex-entry-copy b{font-size:11px}
+  #codexModal .codex-entry-copy small{display:none}
+  #buildInspector .build-inventory-layout{grid-template-columns:1fr}
+  #buildInspector .build-inventory-detail{position:static;min-height:0;padding:11px}
+  #buildInspector .build-inventory-groups{max-height:31dvh;overflow:auto;overscroll-behavior:contain}
+  #buildInspector .build-inventory-head{gap:1px}
+}
+@media(min-width:721px) and (max-height:520px){
+  #codexModal .codex-layout{grid-template-rows:minmax(0,1fr)}
+  #codexModal .codex-list{display:block}
+}
+#codexModal .codex-box{grid-template-rows:auto auto auto minmax(0,1fr)}
+#codexModal .codex-layout{grid-row:4}
+#codexOffers[hidden]{display:none}
+#codexOffers button[aria-pressed=true]{color:var(--ink);border-color:var(--signal);box-shadow:inset 0 -2px var(--signal)}
+#codexModal .codex-detail-kicker{line-height:1.55}
+@media(max-height:500px){
+  #codexModal:has(#codexOffers:not([hidden])) .codex-head h2{font-size:14px}
+  #codexModal .codex-head,#buildInspector header{padding-block:3px}
+  #codexModal:has(#codexOffers:not([hidden])) .codex-layout{grid-template-columns:34% 1fr;grid-template-rows:minmax(0,1fr)}
+  #codexModal .codex-list{display:block}
+}
