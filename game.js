@@ -416,7 +416,10 @@
     if(!obstacles.length)return[];const reach=radius+OBSTACLE_MAX_HALF,minX=Math.floor((x-reach)/OBSTACLE_CELL_SIZE),maxX=Math.floor((x+reach)/OBSTACLE_CELL_SIZE),minZ=Math.floor((z-reach)/OBSTACLE_CELL_SIZE),maxZ=Math.floor((z+reach)/OBSTACLE_CELL_SIZE),found=[];
     for(let gx=minX;gx<=maxX;gx++)for(let gz=minZ;gz<=maxZ;gz++){const bucket=obstacleGrid.get(`${gx}:${gz}`);if(bucket)found.push(...bucket);}return found;
   }
-  function pointBlockedByObstacle(x,z,radius=0){return nearbyObstacles(x,z,radius).some(obstacle=>Math.abs(x-obstacle.x)<obstacle.hx+radius&&Math.abs(z-obstacle.z)<obstacle.hz+radius);}
+  function pointBlockedByObstacle(x,z,radius=0){
+    return landscape?.waterBlocked(x,z,radius) ||
+      nearbyObstacles(x,z,radius).some(obstacle=>Math.abs(x-obstacle.x)<obstacle.hx+radius&&Math.abs(z-obstacle.z)<obstacle.hz+radius);
+  }
   function boxHitT(box,x,z,dx,dz,padding){
     const hx=box.hx+padding,hz=box.hz+padding;
     let near=0,far=1;
@@ -493,6 +496,15 @@
     return {x:(next.x-e.x)/length,z:(next.z-e.z)/length};
   }
   function lineBlockedByObstacle(x1,z1,x2,z2,padding=0){return obstacleSegmentHitT(x1,z1,x2,z2,padding)<=1;}
+  function pursuitVector(e,target,radius,distance){
+    if(state.map==='maze')return mazePursuitVector(e,target,radius);
+    const waypoint=landscape?.riverWaypoint(e,target,radius);
+    if(!waypoint)return sceneryPursuitVector(e,target,radius,distance);
+    const dx=waypoint.x-e.x,dz=waypoint.z-e.z,d=Math.hypot(dx,dz)||1;
+    const direction=sceneryPursuitVector(e,waypoint,radius,d) || {x:dx/d,z:dz/d};
+    direction.river=true;
+    return direction;
+  }
   function obstacleRayDistance(x,z,dx,dz,distance,padding=0){const t=obstacleSegmentHitT(x,z,x+dx*distance,z+dz*distance,padding);return Number.isFinite(t)?Math.max(0,distance*t):distance;}
   function moveWithObstacles(entity,dx,dz,radius=.5){
     let clear=true;
@@ -506,12 +518,53 @@
     return clear;
   }
   function resolveObstacleOverlaps(entity,radius=.5){
-    if(!obstacles.length)return entity;for(let pass=0;pass<4;pass++){let moved=false;for(const obstacle of nearbyObstacles(entity.x,entity.z,radius)){const left=obstacle.x-obstacle.hx-radius,right=obstacle.x+obstacle.hx+radius,top=obstacle.z-obstacle.hz-radius,bottom=obstacle.z+obstacle.hz+radius;if(entity.x<=left||entity.x>=right||entity.z<=top||entity.z>=bottom)continue;const choices=[[Math.abs(entity.x-left),0,left-.01],[Math.abs(right-entity.x),0,right+.01],[Math.abs(entity.z-top),1,top-.01],[Math.abs(bottom-entity.z),1,bottom+.01]].sort((a,b)=>a[0]-b[0]),choice=choices[0];if(choice[1]===0)entity.x=choice[2];else entity.z=choice[2];moved=true;}if(!moved)break;}return entity;
+    if(landscape?.waterBlocked(entity.x,entity.z,radius))
+      entity.x=landscape.dryBank(entity.x,entity.z,radius);
+    if(!obstacles.length)return entity;
+    for(let pass=0;pass<4;pass++){
+      let moved=false;
+      for(const obstacle of nearbyObstacles(entity.x,entity.z,radius)){
+        const {x,z}=entity;
+        const left=obstacle.x-obstacle.hx-radius,right=obstacle.x+obstacle.hx+radius;
+        const top=obstacle.z-obstacle.hz-radius,bottom=obstacle.z+obstacle.hz+radius;
+        if(x<=left||x>=right||z<=top||z>=bottom)continue;
+        const choice=[[x-left,left-.01,z],[right-x,right+.01,z],[z-top,x,top-.01],[bottom-z,x,bottom+.01]]
+          .sort((a,b)=>a[0]-b[0]).find(([,px,pz])=>!landscape?.waterBlocked(px,pz,radius));
+        if(choice){entity.x=choice[1];entity.z=choice[2];moved=true;}
+      }
+      if(!moved)break;
+    }
+    return entity;
   }
   function openFloorPosition(x,z,radius=.4,maxDistance=12){
+    if(landscape?.waterBlocked(x,z,radius)){
+      const bank=landscape.dryBank(x,z,radius);
+      if(Math.abs(bank-x)<=maxDistance&&!pointBlockedByObstacle(bank,z,radius))return {x:bank,z};
+    }
     const blocked=(px,pz)=>pointBlockedByObstacle(px,pz,radius);if(!blocked(x,z))return{x,z};const angleOffset=(seedHash(`${state.seedCode}:open-floor:${x.toFixed(2)}:${z.toFixed(2)}`)%6283)/1000,step=Math.max(.55,radius*.55);for(let distance=step;distance<=maxDistance;distance+=step){const samples=Math.max(12,Math.ceil(TAU*distance/step));for(let i=0;i<samples;i++){const angle=angleOffset+i/samples*TAU,nx=x+Math.cos(angle)*distance,nz=z+Math.sin(angle)*distance;if(!blocked(nx,nz))return{x:nx,z:nz};}}const fallback={x,z};resolveObstacleOverlaps(fallback,radius);return fallback;
   }
   function placeOnOpenFloor(entity,x,z,radius=.4,maxDistance=12){const position=openFloorPosition(x,z,radius,maxDistance);entity.x=position.x;entity.z=position.z;if('y'in entity)entity.y=0;return entity;}
+  // Teleports and burrowing may skip solid cover, but cannot skip a river.
+  function relocate(entity,x,z,radius,stopAtBank=false){
+    const end=stopAtBank?{x,z}:openFloorPosition(x,z,radius);
+    if(landscape){
+      const dx=end.x-entity.x,dz=end.z-entity.z,steps=Math.ceil(Math.hypot(dx,dz)/.32);
+      for(let i=1;i<=steps;i++){
+        const px=entity.x+dx*i/steps,pz=entity.z+dz*i/steps;
+        if(landscape.waterBlocked(px,pz,radius)){
+          // Leave a pursuing boss on its route to the bridge. Repeatedly
+          // snapping it back to the nearest bank would undo that progress.
+          if(!stopAtBank)return false;
+          end.x=entity.x+dx*(i-1)/steps;
+          end.z=entity.z+dz*(i-1)/steps;
+          break;
+        }
+      }
+    }
+    entity.x=end.x;entity.z=end.z;
+    resolveObstacleOverlaps(entity,radius);
+    return true;
+  }
   const mazeCellKey=(x,z)=>`${x}:${z}`;
   function rebuildMazeFlow(target=player){
     if(state.map!=='maze'){mazeFlowField=new Map();mazeFlowKey='';canvas.dataset.mazePathCells='0';return;}const targetX=Math.round(target.x/MAZE_CELL_SIZE),targetZ=Math.round(target.z/MAZE_CELL_SIZE),chunkX=Math.floor((target.x+MAZE_CHUNK_SIZE/2)/MAZE_CHUNK_SIZE),chunkZ=Math.floor((target.z+MAZE_CHUNK_SIZE/2)/MAZE_CHUNK_SIZE),key=`${targetX}:${targetZ}:${chunkX}:${chunkZ}:${generatedObstacleCells.size}`;if(key===mazeFlowKey)return;
@@ -1495,7 +1548,12 @@
   function updateBossSpecial(boss,target,dt) {
     if(!boss.boss||!boss.bossKind||boss.burrowWindup>0)return false;boss.bossSpecialClock=(boss.bossSpecialClock||8)-dt*bossActionTempo();if(boss.bossSpecialClock>0)return false;
     if(boss.bossKind==='worm'){
-      const a=gameRandom()*TAU,d=rand(5.8,3.5);placeEnemy(boss,target.entity.x+Math.cos(a)*d,target.entity.z+Math.sin(a)*d);boss.burrowWindup=1.2;boss.bossBurrowAttack=true;boss.burrowWarning={x:boss.x,z:boss.z,radius:2.6,life:1.2,max:1.2,color:COLORS.red,kind:'enemyWarning'};zones.push(boss.burrowWarning);boss.bossSpecialClock=rand(8.5,6.8);return true;
+      const a=gameRandom()*TAU,d=rand(5.8,3.5);
+      if(!relocate(boss,target.entity.x+Math.cos(a)*d,target.entity.z+Math.sin(a)*d,Math.max(.3,boss.size*.52))){
+        boss.bossSpecialClock=2;
+        return false;
+      }
+      boss.burrowWindup=1.2;boss.bossBurrowAttack=true;boss.burrowWarning={x:boss.x,z:boss.z,radius:2.6,life:1.2,max:1.2,color:COLORS.red,kind:'enemyWarning'};zones.push(boss.burrowWarning);boss.bossSpecialClock=rand(8.5,6.8);return true;
     }
     if(boss.bossKind==='architect')spawnArchitectTraps(boss,target);
     else if(boss.bossKind==='swarmking')summonSwarmPulse(boss);
@@ -1684,7 +1742,7 @@
     const mitigated=raw*100/(100+s.armor),bossHit=bossDamage||Boolean(e&&(e.boss||e.miniboss));
     const damage=!state.hardcore&&bossHit?Math.min(mitigated,s.maxHp*BOSS_SINGLE_HIT_CAP):mitigated;
     if(actorById(activeActorId)?.local)abyss.hurt(state.time);const armorBlocked=Math.max(0,raw-damage);s.hp-=damage;s.damageTaken+=damage;s.damageBlocked=(s.damageBlocked||0)+armorBlocked;queueCombatText('incoming',player.x,player.z,2.08,damage,activeActorId||'player',false,5);if(armorBlocked>=Math.max(1,raw*.15))queueCombatText('blocked',player.x,player.z,1.72,armorBlocked,`${activeActorId||'player'}:armor`,false,3);s.resonanceStacks=Math.floor((s.resonanceStacks||0)/2);state.invuln=.45;shake=Math.min(1.1,shake+.5);$('#damageFlash').style.opacity='.75';setTimeout(()=>$('#damageFlash').style.opacity='0',80);audio.tone(115,.09,'sawtooth',.045);
-    if(s.emergencyTeleport&&s.hp>0&&s.hp<=s.maxHp*.2&&s.teleportCooldown<=0){const away=e?Math.atan2(player.z-e.z,player.x-e.x):gameRandom()*TAU,distance=5.5+s.emergencyTeleport*.7;burst(player.x,player.z,COLORS.violet,10,.8);player.x+=Math.cos(away)*distance;player.z+=Math.sin(away)*distance;resolveObstacleOverlaps(player,.52);s.teleportCooldown=Math.max(25,45-(s.emergencyTeleport-1)*5);state.invuln=Math.max(state.invuln,.8);burst(player.x,player.z,COLORS.cyan,10,.8);toast('<b>АВАРИЙНЫЙ ТЕЛЕПОРТ</b> · критическая угроза','#38f3ff');}
+    if(s.emergencyTeleport&&s.hp>0&&s.hp<=s.maxHp*.2&&s.teleportCooldown<=0){const away=e?Math.atan2(player.z-e.z,player.x-e.x):gameRandom()*TAU,distance=5.5+s.emergencyTeleport*.7;burst(player.x,player.z,COLORS.violet,10,.8);relocate(player,player.x+Math.cos(away)*distance,player.z+Math.sin(away)*distance,.52,true);s.teleportCooldown=Math.max(25,45-(s.emergencyTeleport-1)*5);state.invuln=Math.max(state.invuln,.8);burst(player.x,player.z,COLORS.cyan,10,.8);toast('<b>АВАРИЙНЫЙ ТЕЛЕПОРТ</b> · критическая угроза','#38f3ff');}
     if(s.thorns&&e&&s.hp>0)damageEnemy(e,s.thorns*(30+s.level*2+s.maxHp*.1),'thorns',false);
     if(s.hp<=0&&s.revives>0){s.revives--;s.hp=0;healPlayer(s.maxHp*.6);state.buffs.immortal=4;toast('<b>ЗАПАСНАЯ РЕАЛЬНОСТЬ</b> отменила смерть','#ffbd3d');shake=1.4;}
     else if(s.hp<=0){s.hp=0;endGame(false);}
@@ -1886,10 +1944,14 @@
       s.mimicSpecialClock-=dt;if(s.mimicSpecialClock<=0){const target=enemyCandidates(player.x,player.z,30).filter(enemy=>!enemy.dead&&(enemy.elite||enemy.boss||enemy.miniboss)&&dist2(player,enemy)<30**2&&!lineBlockedByObstacle(player.x,player.z,enemy.x,enemy.z,.08)).sort((a,b)=>(b.boss+b.miniboss)-(a.boss+a.miniboss)||dist2(a,player)-dist2(b,player))[0];if(target){const count=(target.boss||target.miniboss?6:3)+extraProjectileCount();spawnHeroProjectile(player,target,'mimicSpecial',31+s.level*.65,count,target.boss||target.miniboss?COLORS.amber:target.affixColor||COLORS.violet,14);const copied=enemyDisplayName(target);s.heroActivations=(s.heroActivations||0)+1;if(s.mimicCopied!==copied){s.mimicCopied=copied;toast(`<b>МИМИК СКОПИРОВАЛ АТАКУ</b> · ${copied}`,'#dcefff');}}s.mimicSpecialClock=11;}
     }
   }
+  function moveMinion(unit,target,d,step){
+    const v=landscape&&pursuitVector(unit,target,.32,d);
+    moveWithObstacles(unit,(v?.x??(target.x-unit.x)/d)*step,(v?.z??(target.z-unit.z)/d)*step,.32);
+  }
   function updateHeroUnits(dt){
     for(let i=heroUnits.length-1;i>=0;i--){const unit=heroUnits[i],owner=actorById(unit.owner);unit.life-=dt;if(unit.life<=0||!owner){heroUnits.splice(i,1);continue;}unit.attackClock-=dt;
       if(unit.kind==='turret'){const target=nearestEnemies(unit.x,unit.z,26,1)[0];if(target&&unit.attackClock<=0){withActor(owner,()=>spawnHeroProjectile(unit,target,'engineerTurret',9+state.stats.level*.28,1,COLORS.amber,20));unit.attackClock=.52;}}
-      else if(unit.kind==='minion'){const target=nearestEnemies(unit.x,unit.z,24,1)[0];if(target){const dx=target.x-unit.x,dz=target.z-unit.z,d=Math.hypot(dx,dz)||1;if(d>1.45)moveWithObstacles(unit,dx/d*5.2*dt,dz/d*5.2*dt,.32);else if(unit.attackClock<=0){withActor(owner,()=>damageEnemy(target,7+state.stats.level*.28,'necrominion'));unit.attackClock=.68;burst(target.x,target.z,COLORS.violet,2,.25);}}else{const dx=owner.entity.x-unit.x,dz=owner.entity.z-unit.z,d=Math.hypot(dx,dz)||1;if(d>4)moveWithObstacles(unit,dx/d*4*dt,dz/d*4*dt,.32);}}
+      else if(unit.kind==='minion'){const target=nearestEnemies(unit.x,unit.z,24,1)[0];if(target){const dx=target.x-unit.x,dz=target.z-unit.z,d=Math.hypot(dx,dz)||1;if(d>1.45)moveMinion(unit,target,d,5.2*dt);else if(unit.attackClock<=0){withActor(owner,()=>damageEnemy(target,7+state.stats.level*.28,'necrominion'));unit.attackClock=.68;burst(target.x,target.z,COLORS.violet,2,.25);}}else{const dx=owner.entity.x-unit.x,dz=owner.entity.z-unit.z,d=Math.hypot(dx,dz)||1;if(d>4)moveMinion(unit,owner.entity,d,4*dt);}}
     }
   }
 
@@ -1997,7 +2059,10 @@
           const bothSmall=Math.max(enemy.size,other.size)<.8,minDistance=bothSmall?Math.max(.82,(enemy.size+other.size)*.9):Math.max(.56,(enemy.size+other.size)*.64),dx=other.x-enemy.x,dz=other.z-enemy.z,d2=dx*dx+dz*dz;if(d2>=minDistance*minDistance)continue;
           let nx,nz,distance;if(d2<.000001){const low=Math.min(enemy.nid||0,other.nid||0),high=Math.max(enemy.nid||0,other.nid||0),angle=((low*92821+high*68917)%6283)/1000,direction=(enemy.nid||0)<(other.nid||0)?1:-1;nx=Math.cos(angle)*direction;nz=Math.sin(angle)*direction;distance=0;}else{distance=Math.sqrt(d2);nx=dx/distance;nz=dz/distance;}
           const enemyMass=Math.max(.08,enemy.size*enemy.size)*(enemy.boss||enemy.miniboss?7:enemy.chargeTime>0?5:1),otherMass=Math.max(.08,other.size*other.size)*(other.boss||other.miniboss?7:other.chargeTime>0?5:1),enemyInverse=1/enemyMass,otherInverse=1/otherMass,inverseTotal=enemyInverse+otherInverse,correction=(minDistance-distance)*(bothSmall?smallCorrection:normalCorrection),enemyShare=enemyInverse/inverseTotal,otherShare=otherInverse/inverseTotal;
-          enemy.x-=nx*correction*enemyShare;enemy.z-=nz*correction*enemyShare;other.x+=nx*correction*otherShare;other.z+=nz*correction*otherShare;
+          const ex=enemy.x-nx*correction*enemyShare,ez=enemy.z-nz*correction*enemyShare;
+          const ox2=other.x+nx*correction*otherShare,oz2=other.z+nz*correction*otherShare;
+          if(!landscape?.waterBlocked(ex,ez,Math.max(.3,enemy.size*.52))){enemy.x=ex;enemy.z=ez;}
+          if(!landscape?.waterBlocked(ox2,oz2,Math.max(.3,other.size*.52))){other.x=ox2;other.z=oz2;}
         }
       }
     }
@@ -2012,7 +2077,7 @@
       if(e.burrowWindup>0){e.burrowWindup-=dt;if(e.burrowWindup<=0){e.burrowWindup=0;burst(e.x,e.z,COLORS.red,13,.8);if(e.bossBurrowAttack){fireBossRadial(e,14,.38);e.bossBurrowAttack=false;}audio.tone(105,.16,'sawtooth',.025);}continue;}
       if(e.type==='absorber'){e.absorbClock-=dt;if(e.absorbClock<=0){e.absorbActive=!e.absorbActive;e.absorbClock=e.absorbActive?rand(4.2,3.2):rand(3,2.2);burst(e.x,e.z,e.absorbActive?COLORS.cyan:COLORS.violet,6,.45);}}
       const target=closestActor(e);if(!target)continue;if(updateBossSpecial(e,target,dt))continue;const targetPlayer=target.entity;let dx=targetPlayer.x-e.x,dz=targetPlayer.z-e.z,d=Math.hypot(dx,dz)||1;
-      const bossLike=e.boss||e.miniboss,controlScale=bossLike?Math.min(e.affix==='relentless'?.2:1,.35):(e.affix==='relentless'?.2:1),slowPower=Math.max(e.slowPower||0,(e.chronoStacks||0)*.04,e.freezeTime>0?.96:0)*controlScale,slow=e.slow>0?1-slowPower:1,standardBoost=!bossLike&&e.type!=='standard'&&enemyCandidates(e.x,e.z,8.2).some(standard=>standard.type==='standard'&&!standard.dead&&standard.burrowWindup<=0&&dist2(e,standard)<8.2**2),speed=e.speed*slow*timeSpeed*lateScale.speed*(standardBoost?1.28:1),radius=Math.max(.3,e.size*.52),pursuit=state.map==='maze'?mazePursuitVector(e,targetPlayer,radius):sceneryPursuitVector(e,targetPlayer,radius,d),moveX=pursuit?.x??dx/d,moveZ=pursuit?.z??dz/d,clearPath=!(bossLike||e.type==='charger'||e.type==='shooter')||!lineBlockedByObstacle(e.x,e.z,targetPlayer.x,targetPlayer.z,Math.min(1.15,radius*.72));let contactMult=1;
+      const bossLike=e.boss||e.miniboss,controlScale=bossLike?Math.min(e.affix==='relentless'?.2:1,.35):(e.affix==='relentless'?.2:1),slowPower=Math.max(e.slowPower||0,(e.chronoStacks||0)*.04,e.freezeTime>0?.96:0)*controlScale,slow=e.slow>0?1-slowPower:1,standardBoost=!bossLike&&e.type!=='standard'&&enemyCandidates(e.x,e.z,8.2).some(standard=>standard.type==='standard'&&!standard.dead&&standard.burrowWindup<=0&&dist2(e,standard)<8.2**2),speed=e.speed*slow*timeSpeed*lateScale.speed*(standardBoost?1.28:1),radius=Math.max(.3,e.size*.52),pursuit=pursuitVector(e,targetPlayer,radius,d),moveX=pursuit?.x??dx/d,moveZ=pursuit?.z??dz/d,clearPath=!(bossLike||e.type==='charger'||e.type==='shooter')||!pursuit?.river&&!lineBlockedByObstacle(e.x,e.z,targetPlayer.x,targetPlayer.z,Math.min(1.15,radius*.72));let contactMult=1;
       if(bossLike&&e.bossWaveWindup>0){/* Босс замирает на коротком читаемом замахе. */}
       else if(bossLike&&e.bossDashTime>0){if(!moveWithObstacles(e,e.bossDashVx*dt,e.bossDashVz*dt,Math.max(.3,e.size*.52)))e.bossDashTime=0;else e.bossDashTime-=dt;contactMult=1.3;}
       else if(bossLike&&e.bossDashWindup>0){e.bossDashWindup-=dt;if(e.bossDashWindup<=0){const al=Math.hypot(dx,dz)||1;e.bossDashVx=dx/al*speed*7;e.bossDashVz=dz/al*speed*7;e.bossDashTime=.72;}}
@@ -2035,7 +2100,7 @@
       const meleeRange=e.size*.56+(target.hero==='guardian'?.3:.42);
       if(d<meleeRange&&Math.abs((Number(e.y)||0)-(Number(targetPlayer.y)||0))<Math.max(1.05,e.size*.9)){withActor(target,()=>{const canVampire=e.affix==='vampiric'&&state.invuln<=0&&state.buffs.immortal<=0;hurtPlayer(e.damage*contactMult,e);if(canVampire)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.12)});}
     }
-    resolveEnemyCrowding(dt);for(const enemy of enemies)if(!enemy.dead){if(obstacles.length)resolveObstacleOverlaps(enemy,Math.max(.3,enemy.size*.52));}
+    resolveEnemyCrowding(dt);for(const enemy of enemies)if(!enemy.dead){if(landscape||obstacles.length)resolveObstacleOverlaps(enemy,Math.max(.3,enemy.size*.52));}
     const survivors=liveActors();
     for(let i=enemies.length-1;i>=0;i--){
       const e=enemies[i];
@@ -2043,7 +2108,11 @@
       if(!survivors.length||survivors.some(actor=>dist2(e,actor.entity)<75**2))continue;
       if(!e.boss&&!e.miniboss){removePooledAt(enemies,i,'enemy');continue;}
       const focus=closestActor(e).entity,angle=Math.atan2(e.z-focus.z,e.x-focus.x);
-      placeEnemy(e,focus.x+Math.cos(angle)*28,focus.z+Math.sin(angle)*28);
+      if(e.retryRelocateAt>state.time)continue;
+      if(!relocate(e,focus.x+Math.cos(angle)*28,focus.z+Math.sin(angle)*28,Math.max(.3,e.size*.52))){
+        e.retryRelocateAt=state.time+1;
+        continue;
+      }
       e.bossDashWindup=e.bossDashTime=e.bossWaveWindup=0;
     }
     enemySpatialDirty=true;
