@@ -184,9 +184,37 @@ const RiftRealities = (() => {
     });
   }
 
+  // Batch all branches into a few strokes. Soft coloured edges surround a
+  // narrow hot core without a full-frame blur or a screen-wide flash.
+  function lightning(ctx,arcs,forks,sparks,ink,accent,power,scale){
+    if(power<=0)return;
+    ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+    function stroke(path,color,width,alpha){
+      ctx.globalAlpha=Math.min(1,power*alpha);
+      ctx.lineWidth=Math.max(.65,width*scale);ctx.strokeStyle=color;ctx.stroke(path);
+    }
+    stroke(arcs,'#05030a',6,.87);
+    stroke(forks,'#05030a',3,.76);
+    ctx.globalCompositeOperation='lighter';
+    stroke(arcs,accent,22,.11);
+    stroke(arcs,ink,10,.22);
+    stroke(forks,accent,5,.23);
+    stroke(forks,ink,1.3,.74);
+    stroke(arcs,ink,3.8,.61);
+    stroke(arcs,'#fffae9',1.45,.88);
+    stroke(sparks,ink,11,.48);
+    stroke(sparks,'#fffef9',3.3,1);
+    ctx.restore();
+  }
+
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
+  // The last glyphs settle after the terrain wave. Reward screens use
+  // the same game-time boundary as the renderer, including reduced motion.
+  function transitionActive(reality,time){
+    return !!reality?.previous&&!reduce.matches&&time-reality.changedAt<2.55;
+  }
   function createFloor(ctx,bitmap,noise,project,text,scenery,terrain){
     const tiles=new Map();
-    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
     function plate(ctx,world,focus,w,h,load){
       if(!tiles.has(world.id))tiles.set(world.id,ctx.createPattern(makePrint(world,bitmap,noise),'repeat'));
       ctx.save();
@@ -213,7 +241,7 @@ const RiftRealities = (() => {
     // Cache one viewport only after the camera stops. Comparing two projected
     // ground points also invalidates the copy on shake, scale and aspect changes.
     let previousView='',frozenView='',buffer;
-    function paint(world,focus,w,h,t,landscape,load,transition=false){
+    function paint(world,focus,w,h,t,landscape,load,transition,drift){
       const a=project(focus.x,0,focus.z),b=project(focus.x+1,0,focus.z+1);
       const view=[world.id,w,h,focus.x,focus.z,a.x,a.y,a.s,b.x,b.y,b.s].join('/');
       if(!transition&&view===previousView&&w*h<=4200000){
@@ -227,9 +255,9 @@ const RiftRealities = (() => {
         ctx.drawImage(buffer,0,0);
       }else plate(ctx,world,focus,w,h,load);
       previousView=transition?'':view;
-      scenery.meadow(world,focus,w,h,t,load);
+      scenery.meadow(world,focus,w,h,drift,load);
       // Symbols move on the ground, behind stains, units and danger markers.
-      const clock=reduce.matches?0:t;
+      const clock=reduce.matches?0:drift;
       const spacing=3.8,span=Math.ceil(22*w/h/spacing)+2;
       const ix=Math.floor(focus.x/spacing),iz=Math.floor(focus.z/spacing);
       ctx.save();
@@ -254,31 +282,98 @@ const RiftRealities = (() => {
       ctx.restore();
       if(landscape)terrain.ground(landscape,world,focus,w,h,t);
     }
+    // The mask and the scenery lookup share one uneven wavefront. It starts
+    // at the last fallen enemy, including when that point is off screen.
     return function drawFloor(reality,focus,w,h,t,landscape,load){
-      const world=reality.current;
-      const u=reduce.matches?1:Math.max(0,Math.min(1,(t-reality.changedAt)/1.2));
-      if(!reality.previous||u>=1){paint(world,focus,w,h,t,landscape,load);return ()=>world;}
-      // Decode the new plate from top to bottom. Combat layers never enter the mask.
-      paint(reality.previous,focus,w,h,t,landscape,load,true);
-      const y=(u*u*(3-2*u)*1.24-.12)*h;
-      const cell=Math.max(12,Math.ceil(w/62));
-      const edgeAt=x=>Math.round(y+(noise(Math.floor(x/cell)*cell+7)-.5)*.16*h);
-      ctx.save();ctx.beginPath();
-      for(let x=0;x<w;x+=cell){
-        const edge=edgeAt(x);
-        if(edge>0)ctx.rect(x,0,cell,edge);
+      const world=reality.current,old=reality.previous;
+      const elapsed=t-reality.changedAt,drift=reality.drift??t;
+      if(!transitionActive(reality,t)){
+        paint(world,focus,w,h,t,landscape,load,false,drift);return ()=>world;
       }
-      ctx.clip();
-      paint(world,focus,w,h,t,landscape,load,true);ctx.restore();
-      ctx.save();
-      for(let x=0;x<w;x+=cell){
-        const edge=edgeAt(x);
-        ctx.globalAlpha=.28+noise(x)*.25;
-        text('01#/::+-'[Math.floor(noise(x+Math.floor(u*32))*8)],x+cell*.5,edge,cell*.65,world.accent);
+      const center=project(focus.x,0,focus.z);
+      const source=reality.origin||focus;
+      const origin=project(source.x,0,source.z)||center;
+      const squash=.76;
+      const far=Math.hypot(Math.max(origin.x,w-origin.x),Math.max(origin.y,h-origin.y)/squash);
+      const limit=n=>Math.max(0,Math.min(1,n));
+      const progress=limit((elapsed-.24)/1.91);
+      const radius=far*1.14*progress;
+      const edge=a=>radius*(1+.035*Math.sin(a*7)+.018*Math.cos(a*17)+.012*Math.sin(a*43));
+      function distance(x,y){
+        const dx=x-origin.x,dy=(y-origin.y)/squash;
+        return Math.hypot(dx,dy)-edge(Math.atan2(dy,dx));
       }
-      ctx.restore();
-      return (x,row)=>row<edgeAt(x)?world:reality.previous;
+      function wave(){
+        ctx.beginPath();
+        for(let j=0;j<=192;j++){
+          const a=j*TAU/192,r=edge(a);
+          ctx.lineTo(origin.x+r*Math.cos(a),origin.y+r*squash*Math.sin(a));
+        }
+        ctx.closePath();
+      }
+      if(progress<1)paint(old,focus,w,h,t,landscape,load,true,drift);
+      if(progress>0){
+        ctx.save();
+        if(progress<1){wave();ctx.clip();}
+        paint(world,focus,w,h,t,landscape,load,true,drift);ctx.restore();
+      }
+      const lookup=(x,y)=>distance(x,y)<=0?world:old;
+      lookup.integrity=p=>.1+.9*limit(Math.abs(distance(p.x,p.y))/(h*.125));
+      lookup.effects=blocks=>{
+        ctx.save();
+        // A fast shock front precedes the slower change of terrain.
+        const pulse=limit(elapsed/.78);
+        if(pulse<1){
+          const r=far*pulse;
+          ctx.beginPath();ctx.ellipse(origin.x,origin.y,r,r*squash,0,0,TAU);
+          ctx.strokeStyle=old.accent;ctx.lineWidth=h*.065;ctx.globalAlpha=.16*(1-pulse);ctx.stroke();
+          ctx.strokeStyle='#fff9db';ctx.lineWidth=2;ctx.globalAlpha=.83*(1-pulse);ctx.stroke();
+        }
+        // Luminous stone fractures reach ahead of the boundary.
+        const arcs=new Path2D(),forks=new Path2D(),sparks=new Path2D();
+        for(let j=0;j<26;j++){
+          const a=j*TAU/26,r=edge(a),len=h*(.08+noise(j+18)*.29)*limit(elapsed*4);
+          for(let k=0;k<=8;k++){
+            const s=r+len*k/8,offset=k?(noise(j*351+k)-.5)*len*.18:0;
+            const x=origin.x+s*Math.cos(a)-offset*Math.sin(a),y=origin.y+squash*(s*Math.sin(a)+offset*Math.cos(a));
+            if(k)arcs.lineTo(x,y);else arcs.moveTo(x,y);
+            if(k===3||k===5){
+              const dir=a+(k===3?1:-1)*(.38+noise(j+24)*.67);
+              const dx=len*.23*Math.cos(dir),dy=len*.23*squash*Math.sin(dir);
+              forks.moveTo(x,y);forks.lineTo(x+dx*.61-dy*.27,y+dy*.61+dx*.27);
+              forks.lineTo(x+dx,y+dy);
+            }
+            if(k===1)sparks.moveTo(x,y);
+            if(k===2)sparks.lineTo(x,y);
+          }
+        }
+        lightning(ctx,arcs,forks,sparks,world.accent,old.ink,
+          .85*limit(elapsed*7)*limit((2.3-elapsed)*3),Math.max(.7,h/1100));
+        ctx.strokeStyle=world.accent;
+        wave();ctx.lineWidth=h*.035;ctx.globalAlpha=.12;ctx.stroke();
+        ctx.lineWidth=h*.009;ctx.globalAlpha=.3;ctx.stroke();
+        ctx.lineWidth=2;ctx.strokeStyle='#fff9da';ctx.globalAlpha=.88;ctx.stroke();
+        // Scatter symbols from actual scenery, spiral round the player and
+        // settle onto the new print. Limit work during large combat waves.
+        const count=load>150?64:144;
+        for(let j=0;j<count;j++){
+          const n=noise(j*43+89),v=limit((elapsed-n*.38)/2.16);
+          if(!v||v>=1)continue;
+          const b=blocks.length?blocks[j%blocks.length]:null;
+          const p=b?project(b.x,b.height*noise(j*7),b.z):null;
+          const px=p?p.x+(n-.5)*p.s*3:w*noise(j*83),py=p?p.y:h*noise(j*233);
+          const orbit=Math.sin(v*Math.PI),a=j*2.4+v*TAU*1.12,r=(.09+.35*n)*h;
+          const x=px+(center.x-px)*orbit+Math.cos(a)*r*orbit;
+          const y=py+(center.y-py)*orbit+Math.sin(a)*r*orbit*.64-h*.11*Math.sin(v*TAU);
+          if(x<0||x>w||y<0||y>h)continue;
+          const theme=v<.5?old:world;
+          ctx.globalAlpha=orbit*(.4+.46*n);
+          text(j%6?theme.alphabet[j%theme.alphabet.length]:theme.sigil,x,y,Math.max(10,h*(.009+.01*n)),theme.accent);
+        }
+        ctx.restore();
+      };
+      return lookup;
     };
   }
-  return {themes,createFloor};
+  return {themes,createFloor,lightning,transitionActive};
 })();

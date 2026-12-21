@@ -68,7 +68,9 @@ const RiftScenery=(()=>{
         c.fillText(letters[Math.floor(rand()*letters.length)],x,y+8);
       }
     });
-    return bitmap(180,240,c=>{
+    const large=kind==='landmark';
+    return bitmap(large?360:180,large?480:240,c=>{
+      if(large)c.scale(2,2);
       const print=c.createPattern(surface,'repeat');
       c.lineJoin='round';c.lineCap='round';
       function path(data,fill=null,color=stone,width=1.6){
@@ -277,7 +279,123 @@ const RiftScenery=(()=>{
         ring(90,115,74,stone,1);glow(90,114,42);plinth();
       }
 
-      if(variant===2){c.translate(180,0);c.scale(-1,1);}
+      // Three compositions per world. Reuse local stonework and foliage for
+      // scale, with a different silhouette visible above the surrounding trees.
+      function inset(draw,x,y,scale,tilt=0){
+        c.save();c.translate(x,y);c.rotate(tilt);c.scale(scale,scale);c.translate(-90,-222);draw();c.restore();
+      }
+      function landmark(){
+        const id=world.id;
+        if(id==='temple'){
+          if(variant===0){
+            plinth(208);
+            for(let j=-1;j<=1;j++){
+              c.save();c.translate(90+j*56,12+Math.abs(j)*58);c.scale(j?.55:1,j?.64:1);
+              slab('M0 0L25 37L21 146L0 179L-21 146L-25 37Z');
+              line('M0 0V179M-24 37L0 52L24 37M-21 146L0 131L21 146',light);
+              line('M0 60L12 87L0 115L-12 87Z',light,3);glow(0,87,27);c.restore();
+            }
+          }else if(variant===1){
+            inset(ruin,98,220,.94);inset(column,40,217,.76);inset(column,142,219,.8);
+            slab('M9 65L49 32L72 45L95 6L122 42L166 28L156 67Z');
+            slab('M48 143Q66 136 68 96Q90 60 112 96Q115 136 132 143L90 152Z');
+            line('M90 64V87M63 125Q90 134 117 125M51 140H129',light,3);glow(90,155,27);
+          }else{
+            plinth();path('M21 99A69 69 0 1 0 159 99A69 69 0 1 0 21 99',dark);
+            for(const r of [36,56,70,78])ring(90,99,r,r===56?light:stone);
+            for(let j=0;j<24;j++){
+              c.save();c.translate(90,99);c.rotate(j*TAU/24);
+              line(j%3?'M0 59V65':'M0 42V70',j%3?stone:light,2);c.restore();
+            }
+            path('M82 71Q48 109 96 128Q72 100 82 71Z',stone,light);
+            mirror(()=>slab('M29 151L54 174L39 211H13Z'));
+          }
+        }else if(id==='blood'){
+          if(variant===0){
+            mirror(()=>{
+              for(let j=0;j<6;j++){
+                c.save();c.translate(0,j*26);
+                line('M8 80Q74 73 69 20',stone,5);line('M7 80Q56 74 66 40',tip,2);c.restore();
+              }
+            });
+            line('M84 95Q93 32 120 31M96 72Q55 67 62 12M113 88Q137 55 155 67',shade,17);
+            path('M90 176C9 117 50 43 90 82C133 37 164 112 90 176Z','#690e24',stone,3);
+            line('M90 82L78 108L98 137L90 172M78 108L60 100M98 137L118 115V94',tip,3);
+            glow(90,112,44);plinth(204);
+          }else if(variant===1){
+            inset(arch,90,222,.95);
+            mirror(()=>slab('M42 216L49 73L62 13L78 74L81 211Z'));
+            inset(skull,90,164,.48);inset(ribs,90,228,.55);
+          }else{
+            inset(skull,90,205,.74);
+            mirror(()=>{
+              for(let j=0;j<10;j++){
+                c.save();c.translate(80-j*6,18+j*21);c.rotate(.3);c.scale(j%2?.54:1,1.56);
+                ring(0,0,9,dark,8);ring(0,0,9,stone,4);c.restore();
+              }
+            });plinth(202);
+          }
+        }else if(id==='woods'){
+          if(variant===0){
+            twistedTree();
+            slab('M53 88L76 105L91 79L108 103L127 86L112 157L92 188L64 153Z');
+            line('M61 112L82 123L74 126Z M119 112L98 123L106 126Z',light,4);
+            line('M77 149L90 135L103 149L90 178Z',dark,5);glow(90,153,24);
+          }else if(variant===1){
+            ring(90,99,69,leaf,5);ring(90,99,62,light,1.5);
+            c.save();c.translate(90,99);
+            for(let j=0;j<5;j++){c.rotate(TAU/5);line('M0 -65L38 53',stone,2);glow(0,-65,15);}
+            c.restore();inset(effigy,90,222,.6);
+          }else{
+            inset(hut,111,148,.59,.09);inset(hut,46,192,.51,-.14);inset(hut,119,229,.67,.06);
+            inset(cypress,24,222,.43);
+          }
+        }else if(id==='ash'){
+          if(variant===0){
+            slab('M26 201V73L11 28L57 62L90 6L123 62L169 28L154 73V201Z');
+            inset(king,90,194,.58);
+            mirror(()=>slab('M39 218L32 147L68 149L77 218Z'));
+            line('M63 52L90 21L117 52',light,3);glow(90,48,30);plinth(204);
+          }else if(variant===1){
+            inset(banner,107,167,.71,.18);
+            for(let j=0;j<7;j++)inset(sword,21+j*22,183+rand()*43,.24+rand()*.32,rand()-.5);
+          }else{
+            inset(column,127,178,.76,.14);inset(ruin,72,187,.81);inset(pyre,90,231,.83);
+          }
+        }else if(id==='ocean'){
+          if(variant===0){
+            inset(wreck,48,155,.53,-.19);inset(wreck,125,183,.55,.3);inset(wreck,81,233,.73,-.13);
+          }else if(variant===1){
+            line('M144 13Q10 51 84 190',stone,9);
+            for(let j=0;j<8;j++){
+              c.save();c.translate(122-57*Math.sin(.43+j*.34),28+j*17);c.rotate(-.8+j*.14);
+              line('M-51 26Q-49 -10 0 0Q49 -10 51 26',dark,9);
+              line('M-51 26Q-49 -10 0 0Q49 -10 51 26',stone,4);c.restore();
+            }
+            inset(skull,96,233,.49);
+          }else{
+            slab('M42 212L69 63H111L138 212Z M56 64V36L90 10L124 36V64Z');
+            line('M54 184L126 151M61 142L119 115M65 103L113 82',shade,14);
+            path('M69 38H111V61H69Z',light);glow(90,49,42);plinth(205);
+          }
+        }else if(variant===0){
+          mirror(()=>{
+            slab('M27 207L37 60L12 36L31 34L75 11L69 61L57 90L61 210Z');
+            line('M46 177L51 75L69 35',light,3);
+          });ring(90,110,40,light);glow(90,110,38);plinth(208);
+        }else if(variant===1){
+          for(const [x,y,s] of [[43,129,.45],[132,85,.43],[97,190,.78]]){
+            c.save();c.translate(x,y);c.scale(s,s);
+            slab('M-72 0L-39 -19H48L72 0L46 23L31 15L2 65L-28 25L-44 32Z');
+            line('M-72 0L4 13L72 0M4 13L2 65',light);c.restore();
+            inset(arch,x,y,.46*s);
+          }
+        }else{
+          ring(90,67,54,light);ring(90,67,60,stone);
+          inset(angel,90,228,.98);glow(90,51,24);
+        }
+      }
+      if(variant===2&&!large){c.translate(180,0);c.scale(-1,1);}
       const art={
         temple:{tree:cypress,stone:grave,pillar:column,wall:ruin,shrine:arch},
         blood:{tree:()=>branches(false),stone:skull,pillar:ribs,wall:ribs,shrine:skull},
@@ -286,7 +404,8 @@ const RiftScenery=(()=>{
         ocean:{tree:()=>branches(true),stone:()=>branches(true),pillar:column,wall:wreck,shrine:wreck},
         memory:{tree:shards,stone:grave,pillar:column,wall:ruin,shrine:angel}
       };
-      art[world.id][kind]();
+      if(large)landmark();
+      else art[world.id][kind]();
       // Asymmetric creepers, ash and broken traces at the foot of the print.
       c.font='bold 10px monospace';
       for(let i=0;i<100;i++){
@@ -430,23 +549,55 @@ const RiftScenery=(()=>{
       }
     }
 
+    function landmarkLight(world,b,x,y,w,h,t){
+      const time=reduce.matches?0:t;
+      const light=palettes[world.id][3];
+      ctx.save();ctx.translate(x,y);ctx.scale(w/180,h/240);
+      ctx.fillStyle=ctx.strokeStyle=light;
+      if(world.id==='temple'&&b.variant===2){
+        ctx.translate(90,99);
+        for(const speed of [.07,.43]){
+          ctx.save();ctx.rotate(time*speed+b.seed);
+          ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,7);ctx.lineTo(0,speed>.1?-51:-32);ctx.stroke();ctx.restore();
+        }
+      }else if(world.id==='ocean'&&b.variant===2){
+        ctx.translate(90,49);ctx.rotate(.31*Math.sin(time*.57));
+        const g=ctx.createLinearGradient(0,0,135,0);
+        g.addColorStop(0,light+'bb');g.addColorStop(1,light+'00');
+        ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(135,-22);ctx.lineTo(135,22);ctx.fill();
+      }else if(world.id==='blood'&&b.variant===0){
+        const pulse=Math.pow(.5+.5*Math.sin(time*5),6);
+        const g=ctx.createRadialGradient(90,112,0,90,112,40+24*pulse);
+        g.addColorStop(0,light+'df');g.addColorStop(1,world.ink+'00');
+        ctx.fillStyle=g;ctx.fillRect(23,45,134,134);
+      }else{
+        for(let i=0;i<12;i++){
+          const a=time*.32+b.seed+i*TAU/12;
+          ctx.fillRect(90+77*Math.sin(a),119+31*Math.cos(a)+14*Math.sin(a*3+time),2,3);
+        }
+      }
+      ctx.restore();
+    }
     function draw(blocks,focus,worldAt,t){
       const hero=project(focus.x,0,focus.z);
       ctx.save();
       for(const b of blocks){
         if(b.corner){
           const p=project(b.x,0,b.z);
-          if(p)terrain.rampart(b,focus,worldAt(p.x,p.y),t);
+          if(p)terrain.rampart(b,focus,worldAt(p.x,p.y),t,worldAt.integrity?.(p)??1);
           continue;
         }
         const p=project(b.x,0,b.z),right=project(b.x+b.hx,0,b.z);
         const front=project(b.x,0,b.z+b.hz),back=project(b.x,0,b.z-b.hz);
         if(!p||!right||!front||!back)continue;
         const world=worldAt(p.x,p.y),[leaf,tip,stone]=palettes[world.id];
-        const key=world.id+':'+b.kind+':'+b.variant;
-        if(!sprites.has(key))sprites.set(key,relief(bitmap,noise,world,b.kind,b.variant));
+        const large=b.kind==='shrine'||(b.kind==='wall'&&b.seed<TAU*.34);
+        const kind=large?'landmark':b.kind;
+        const key=world.id+':'+kind+':'+b.variant;
+        if(!sprites.has(key))sprites.set(key,relief(bitmap,noise,world,kind,b.variant));
         const rx=right.x-p.x,ry=(front.y-back.y)*.5;
-        const width=rx*(b.kind==='tree'?2.98:2.35),height=p.s*b.height+ry*1.5;
+        const width=large?p.s*7.2:rx*(b.kind==='tree'?2.98:2.35);
+        const height=large?p.s*9.6:p.s*b.height+ry*1.5;
         const base=p.y+ry*.75;
         ctx.globalAlpha=.64;ctx.fillStyle='#010207';
         ctx.beginPath();ctx.ellipse(p.x+rx*.31,p.y,rx*1.62,ry*1.16,-.16,0,TAU);ctx.fill();
@@ -467,8 +618,9 @@ const RiftScenery=(()=>{
         }
         const fade=hero?clamp((width*.5+hero.s-Math.abs(p.x-hero.x))/hero.s)
           *clamp((hero.y-base+height)/hero.s)*clamp((base-hero.y+hero.s*2)/hero.s):0;
-        ctx.globalAlpha=.95-.68*fade;
+        ctx.globalAlpha=(.95-.68*fade)*(worldAt.integrity?.(p)??1);
         ctx.drawImage(sprites.get(key),p.x-width*.5,base-height,width,height);
+        if(large)landmarkLight(world,b,p.x-width*.5,base-height,width,height,t);
       }
       ctx.restore();
     }

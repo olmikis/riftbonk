@@ -93,7 +93,9 @@
 
   const phaseNotice=$('#phaseNotice');
   const lobbyReality={current:RiftRealities.themes[0],previous:null,changedAt:0};
-  function nextReality(){
+  const omenLabel=$('#omenLabel');
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  function nextReality(defeated){
     const r=state.reality;
     if(!r)return;
     if(!r.deck.length){
@@ -106,6 +108,8 @@
       if(r.deck[last]===r.current)[r.deck[0],r.deck[last]]=[r.deck[last],r.deck[0]];
     }
     r.previous=r.current;
+    r.origin=defeated?{x:defeated.x,z:defeated.z}:null;
+    r.arrivals=[];
     r.current=r.deck.pop();
     r.changedAt=state.time;
     r.trail.push(r.current);
@@ -1257,6 +1261,12 @@
     // frozen. Previously we briefly switched back to `playing` between cards;
     // nearby XP could then add new levels faster than the queue was consumed.
     if(state.mode!=='playing'&&!(chained&&state.mode==='choice'))return;
+    if(!chained&&RiftRealities.transitionActive(state.reality,state.time)){
+      // Levels and chests already have counters. A collected totem needs
+      // its own entry because it has already been removed from the map.
+      if(kind==='totem'||kind==='endless')(state.deferredChoices??=[]).push(kind);
+      return;
+    }
     choiceKind=kind==='chest'?'boss':kind;choiceActionMode='';state.mode='choice';currentChoices=getChoices(choiceKind,{consumeKept:true});
     if(!currentChoices.length){
       if(choiceKind==='level')pendingLevels=0;
@@ -1422,6 +1432,22 @@
     return {health:1+.22*ramp,damage:1+.14*ramp,spawn:1+.12*ramp,speed:1+.08*ramp};
   }
   function scheduledBossTimes(){return CHALLENGES[state.challenge]?.bossRush?[180,480,780,1080,1380,1680]:[300,900,1500];}
+  // Keep the warning in game seconds even when the run timeline is accelerated.
+  const guardianTimes=[600,1200];
+  function approachingEncounter(){
+    if(!state.reality||state.overtime)return null;
+    const boss=state.endless?state.endlessNextBoss:pacedDelay(scheduledBossTimes()[state.bossIndex]??Infinity);
+    const guard=state.endless?Infinity:pacedDelay(guardianTimes[state.milestoneIndex]??Infinity);
+    const left=Math.min(guard,boss)-state.time;
+    if(!(left>0&&left<=16))return null;
+    return {left,guardian:guard<boss,strength:1-left/16};
+  }
+  function markArrival(e){
+    const r=state.reality;
+    if(!r)return;
+    r.arrivals=r.arrivals.filter(p=>state.time-p.at<3);
+    r.arrivals.push({x:e.x,z:e.z,at:state.time,guardian:!!e.miniboss});
+  }
   function bossHealthBudget(){
     const t=runTimelineTime(),d=state.difficulty,age=Math.max(0,t-1800),challenge=CHALLENGES[state.challenge];
     const base=curveValue(WAVE_CURVE.boss,t)*(1+age/480)**1.4;
@@ -1501,7 +1527,7 @@
   }
   function spawnBoss(forcedKind='',healthMultiplier=1) {
     const order=state.bossOrder?.length?state.bossOrder:NET_BOSS_KINDS,kind=BOSS_ARCHETYPES[forcedKind]?forcedKind:order[state.bossOrderIndex++%order.length]||'breaker',info=BOSS_ARCHETYPES[kind],encounter=newEncounter();let first=null;
-    for(let i=0;i<encounter.total;i++){const b=configureBoss(spawnEnemy(info.type,true),kind);b.encounter=encounter;b.hp*=healthMultiplier;b.maxHp*=healthMultiplier;b.bossHealthMultiplier=healthMultiplier;state.balance?.events.push({type:'boss_spawn',encounter:encounter.id,time:Number(state.time.toFixed(2)),nid:b.nid,kind,name:info.name,copy:i+1,maxHp:Math.round(b.maxHp),budget:Math.round(b.bossBudget),healthMultiplier});if(!first)first=b;}
+    for(let i=0;i<encounter.total;i++){const b=configureBoss(spawnEnemy(info.type,true),kind);b.encounter=encounter;markArrival(b);b.hp*=healthMultiplier;b.maxHp*=healthMultiplier;b.bossHealthMultiplier=healthMultiplier;state.balance?.events.push({type:'boss_spawn',encounter:encounter.id,time:Number(state.time.toFixed(2)),nid:b.nid,kind,name:info.name,copy:i+1,maxHp:Math.round(b.maxHp),budget:Math.round(b.bossBudget),healthMultiplier});if(!first)first=b;}
     const count=state.difficulty.bosses;toast(`<b>${count>1?count+'× ':''}${info.name}</b> вошёл в реальность`,'#ff3f68');shake=1.2;audio.tone(kind==='worm'?52:kind==='architect'?105:70,.7,'sawtooth',.07);return first;
   }
   function spawnMiniBoss(stage) {
@@ -1510,7 +1536,7 @@
       const e=spawnEnemy(type,false,false),boost=stage===0?.34:.46;
       e.encounter=encounter;e.miniboss=true;e.elite=true;e.affix=stage===0?'armored':'relentless';e.affixName=stage===0?'БРОНИРОВАННЫЙ':'НЕУДЕРЖИМЫЙ';e.affixColor=stage===0?[.45,.72,1,1]:COLORS.amber;
       const budget=bossHealthBudget();e.hp=budget*boost;e.maxHp=e.hp;e.damage*=1.35/(state.adaptive?.damage||1);e.speed*=1.06;e.size*=1.85;e.xp=stage===0?90:180;e.color=stage===0?[.18,.6,1,1]:[.92,.16,.68,1];e.shieldHits=stage===0?5:2;e.bossAttack=rand(6.8,4.8);e.bossDashClock=rand(12,9);e.bossDashWindup=0;e.bossDashTime=0;e.bossWaveClock=rand(15,12);e.bossWaveWindup=0;e.bossSummonMask=0;e.bossPhaseInvuln=0;e.bossBudget=budget;
-      const focus=spawnFocus(),a=gameRandom()*TAU,d=rand(27,22);placeEnemy(e,focus.x+Math.cos(a)*d,focus.z+Math.sin(a)*d);state.balance?.events.push({type:'miniboss_spawn',encounter:encounter.id,time:Number(state.time.toFixed(2)),nid:e.nid,stage:stage+1,copy:i+1,maxHp:Math.round(e.maxHp),budget:Math.round(budget)});if(!first)first=e;
+      const focus=spawnFocus(),a=gameRandom()*TAU,d=rand(27,22);placeEnemy(e,focus.x+Math.cos(a)*d,focus.z+Math.sin(a)*d);markArrival(e);state.balance?.events.push({type:'miniboss_spawn',encounter:encounter.id,time:Number(state.time.toFixed(2)),nid:e.nid,stage:stage+1,copy:i+1,maxHp:Math.round(e.maxHp),budget:Math.round(budget)});if(!first)first=e;
     }
     shake=1.35;audio.tone(stage===0?78:62,.8,'sawtooth',.075);return first;
   }
@@ -1632,7 +1658,10 @@
   function gainXP(amount) {
     const s=state.stats;s.xp+=amount*s.xpMult;
     while(s.xp>=s.xpNeed){s.xp-=s.xpNeed;s.level++;s.xpNeed=xpNeedForLevel(s.level);pendingLevels++;s.forgeWeapons=[];if(s.pocketForge&&s.level%5===0){const pool=Object.keys(state.weapons).filter(id=>state.weapons[id]>0);for(let i=pool.length-1;i>0;i--){const j=Math.floor(gameRandom()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}s.forgeWeapons=pool.slice(0,Math.min(s.pocketForge,pool.length));if(s.forgeWeapons.length)toast(`<b>КАРМАННАЯ КУЗНИЦА</b> · ${s.forgeWeapons.map(id=>WEAPON_INFO[id].name).join(', ')} +1 уровень`,'#ffbd3d');}if(s.levelPower&&s.level%5===0)s.levelPowerBonus=(s.levelPowerBonus||0)+s.baseDamage*s.levelPower*.02;if(state.hero==='gambler'&&s.level%8===0&&s.gamblerMilestone<12)applyGamblerMilestone();if(s.levelHeal)healPlayer((5+s.maxHp*.05)*s.levelHeal);}
-    if(pendingLevels>0&&state.mode==='playing'){if(isCoopHost())requestChoice('level');else openChoice('level');}
+    if(pendingLevels>0&&state.mode==='playing'){
+      if(isCoopHost())requestChoice('level');
+      else if(!pendingChests)openChoice('level');
+    }
   }
   function applyGamblerMilestone(){
     const s=state.stats,blessings=[()=>{s.damageMult+=s.baseDamage*.12;return'+12% базового урона'},()=>{s.fireRate*=1.1;return'+10% темпа атак'},()=>{s.crit+=.08;return'+8% критического шанса'},()=>{s.projectiles++;return'+1 снаряд'}],curses=[()=>{if(!state.hardcore){s.maxHp=Math.max(20,s.maxHp*.94);s.hp=Math.min(s.hp,s.maxHp);}return'−6% максимального HP'},()=>{s.armor=Math.max(-20,s.armor-6);return'−6 брони'},()=>{s.speed*=.95;return'−5% скорости'},()=>{s.pickup*=.85;return'−15% радиуса сбора'}],blessing=blessings[Math.floor(gameRandom()*blessings.length)](),curse=curses[Math.floor(gameRandom()*curses.length)]();s.gamblerMilestone=(s.gamblerMilestone||0)+1;toast(`<b>БРОСОК АЗАРТНИКА</b> · ${blessing}<br><small>${curse}</small>`,'#ffbd3d');
@@ -1664,7 +1693,7 @@
     const reward=finished?encounterReward(fight?.total||1):null;
     if(!fight||finished)dropGem(e,reward?.xp??1);
     dropConsumable(e);burst(e.x,e.z,e.boss||e.miniboss?COLORS.amber:e.elite?COLORS.violet:COLORS.white,e.boss||e.miniboss?32:e.elite?16:5,e.boss||e.miniboss?2:1);
-    if(finished)nextReality();
+    if(finished)nextReality(e);
     if((e.boss||e.miniboss)&&state.balance)state.balance.events.push({type:e.boss?'boss_kill':'miniboss_kill',encounter:fight?.id,remaining:fight?.remaining,time:Number(state.time.toFixed(2)),nid:e.nid,kind:e.bossKind||e.type,name:e.bossName||e.type,ttk:Number(Math.max(0,state.time-(e.spawnedAt??state.time)).toFixed(2)),source});
     if(state.hero==='duelist'&&wasLocked){state.buffs.duelist=Math.max(state.buffs.duelist,5);toast('<b>ДУЭЛЬ ЗАВЕРШЕНА</b> · скорость и критический шанс усилены','#dcefff');}
     if(state.hero==='necromancer'&&s.kills%35===0){heroUnits.push({kind:'minion',owner:activeActorId,x:e.x,z:e.z,life:30,max:30,attackClock:.2,seed:gameRandom()*TAU});s.heroActivations=(s.heroActivations||0)+1;while(heroUnits.filter(unit=>unit.kind==='minion'&&unit.owner===activeActorId).length>8)heroUnits.splice(heroUnits.findIndex(unit=>unit.kind==='minion'&&unit.owner===activeActorId),1);burst(e.x,e.z,COLORS.violet,9,.65);}
@@ -1692,7 +1721,7 @@
       const chests=reward.secondChest>0&&gameRandom()<reward.secondChest?2:1;
       state.balance?.events.push({type:'encounter_clear',time:Number(state.time.toFixed(2)),encounter:fight?.id,total:fight?.total||1,xpScale:reward.xp,chests});
       if(isCoopHost()){for(const actor of liveActors()){withActor(actor,()=>healPlayer(state.stats.maxHp*.35));actor.pendingChests++;setTimeout(()=>{if(state.mode==='playing'&&!actor.choice)withActor(actor,()=>openCompactChoice('boss'))},260);}}
-      else{healPlayer(s.maxHp*.35);pendingChests+=chests;state.chestReadyAt=state.time+.26;}
+      else{healPlayer(s.maxHp*.35);pendingChests+=chests;}
     }
   }
   function damageEnemy(e,amount,source='normal',canCrit=true,preScaled=false,impact=null) {
@@ -2181,7 +2210,7 @@
     toast(milestone?`<b>РУБЕЖ ${formatTime(pacedDelay(milestone===1?600:1200))}</b> · Страж и ${amount} врагов вошли в Разлом`:`<b>ОРДА №${state.hordes}</b> · ${amount} врагов окружают арену`,'#ff3f68');shake=1.25;audio.tone(58,.9,'sawtooth',.075);
   }
   function updateMilestones() {
-    const times=[600,1200],timeline=runTimelineTime();
+    const times=guardianTimes,timeline=runTimelineTime();
     while(state.milestoneIndex<times.length&&timeline>=times[state.milestoneIndex]){const stage=state.milestoneIndex;spawnMiniBoss(stage);triggerHorde(stage+1);state.milestoneIndex++;}
   }
   function queueHorde(amount,duration=state.runPace==='rush'?11:14) {
@@ -2221,11 +2250,25 @@
     if(state.stats.shield<state.stats.shieldMax){state.stats.shieldClock-=dt;if(state.stats.shieldClock<=0){state.stats.shield++;state.stats.shieldClock=6;toast(`<b>ЩИТ ВОССТАНОВЛЕН</b> · ${state.stats.shield}/${state.stats.shieldMax}`,'#38f3ff');}}
   }
   function update(dt) {
-    if(!isCoop()&&pendingChests>0&&state.time>=state.chestReadyAt){openChoice('boss');return;}
+    if(!isCoop()&&!RiftRealities.transitionActive(state.reality,state.time)){
+      const next=pendingChests>0?'boss':pendingLevels>0?'level':state.deferredChoices?.shift();
+      if(next){openChoice(next);return;}
+    }
     state.time+=dt;
+    if(state.reality){
+      const omen=approachingEncounter();
+      // Remember the scheduled instant independently of the HUD countdown.
+      // All copies of an encounter share a single closing ritual.
+      if(omen&&omen.left<1&&!(state.reality.ritual?.at>state.time)){
+        state.reality.ritual={at:state.time+omen.left,guardian:omen.guardian};
+      }
+      const speed=omen?clamp((omen.left-1)/4,0,1):1;
+      state.reality.drift=(state.reality.drift||0)+dt*speed;
+    }
     if(!state.endless&&state.time>=runDuration()&&state.bossIndex>=scheduledBossTimes().length&&state.milestoneIndex>=2){
       if(!enemies.some(e=>!e.dead&&(e.boss||e.miniboss))){
-        if(pendingChests>0){openChoice('boss');return;}
+        // Let the final transition finish before showing rewards or results.
+        if(!isCoop()&&(pendingChests>0||pendingLevels>0||state.deferredChoices?.length))return;
         if(!state.overtime)state.time=runDuration();
         endGame(true);return;
       }
@@ -2250,7 +2293,12 @@
     resize();
     const menu=state.mode==='menu',focus=menu?{x:0,z:0}:player;
     const reality=state.reality||lobbyReality;
-    const showPhase=Boolean(state.reality)&&state.mode==='playing'&&state.time>=reality.changedAt&&state.time-reality.changedAt<2.75;
+    const omen=menu?null:approachingEncounter();
+    const warning=omen?(omen.guardian?'СТРАЖ':'БОСС')+' · '+Math.ceil(omen.left)+' с':'';
+    if(omenLabel.textContent!==warning)omenLabel.textContent=warning;
+    const revealDelay=reality.previous&&!reducedMotion.matches?1.65:0;
+    const sinceReveal=state.time-reality.changedAt-revealDelay;
+    const showPhase=Boolean(state.reality)&&state.mode==='playing'&&sinceReveal>=0&&sinceReveal<2.75;
     const hidePhase=!showPhase;
     if(phaseNotice.hidden!==hidePhase)phaseNotice.hidden=hidePhase;
     canvas.dataset.hero=menu?selectedHero:(state.hero||'vanguard');canvas.dataset.weaponLimit=String(menu?(HEROES[selectedHero]?.weaponSlots||WEAPON_SLOT_LIMIT):currentWeaponSlotLimit());canvas.dataset.heroUnits=String(heroUnits.length);canvas.dataset.heroActivations=String(state.stats?.heroActivations||0);canvas.dataset.mimicCopied=state.stats?.mimicCopied||'';canvas.dataset.adaptiveHealth=String(state.adaptive?.health||1);canvas.dataset.adaptiveTargetHealth=String(state.adaptive?.targetHealth||1);canvas.dataset.adaptiveDamage=String(state.adaptive?.damage||1);canvas.dataset.adaptiveSpeed=String(state.adaptive?.speed||1);canvas.dataset.expectedLevel=String(state.adaptive?.expectedLevel||1);canvas.dataset.adaptivePressure=String(state.adaptive?.pressure||0);canvas.dataset.adaptiveDominant=String(Boolean(state.adaptive?.dominant));
@@ -2265,7 +2313,7 @@
       if(playerAttacksFaded?attackVisualLoad<ATTACK_FADE_EXIT:attackVisualLoad>=ATTACK_FADE_ENTER)playerAttacksFaded=!playerAttacksFaded;
       const playerAttackAlpha=(playerAttacksFaded?ATTACK_OVERLOAD_ALPHA:1)*attackOpacity;
     abyss.draw({
-      vp,focus,frame,menu,reality,actors:renderActors,
+      vp,focus,frame,menu,reality,omen,actors:renderActors,
       landscape:menu||state.coop?null:landscape,
       obstacles:menu?[]:nearbyObstacles(focus.x,focus.z,Math.max(50,23*canvas.width/canvas.height)),
       seconds:menu?time*.001:state.time, attackAlpha:playerAttackAlpha,

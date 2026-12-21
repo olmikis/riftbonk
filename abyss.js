@@ -817,10 +817,165 @@ function createAbyssRenderer(canvas) {
     stamp(bossArt('architect',t),x,y+Math.sin(t*1.5)*s*.02,s,s*.75);
     ctx.restore();
   }
-  function draw({vp,focus,frame,menu,reality,actors,obstacles,landscape,seconds,attackAlpha,target,consumables,colors}){
+  const quiet=matchMedia('(prefers-reduced-motion: reduce)');
+  function summoningSeal(p,r,color,strength,phase,sigil){
+    ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.76);
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.rotate(phase);
+    for(const scale of [.52,.82,.95,1]){
+      ctx.globalAlpha=strength*(scale===.82?.84:.46);
+      ctx.lineWidth=scale===1?2:1;
+      ctx.beginPath();ctx.arc(0,0,r*scale,0,TAU);ctx.stroke();
+    }
+    ctx.lineWidth=1.35;ctx.globalAlpha=strength*.76;
+    for(let j=0;j<24;j++){
+      ctx.rotate(TAU/24);
+      ctx.beginPath();ctx.moveTo(-.076*r,-.81*r);
+      ctx.lineTo(0,-(j%3?.72:.52)*r);ctx.lineTo(.076*r,-.81*r);ctx.stroke();
+      text(j%3?'╵':sigil,0,-r*.89,Math.max(9,r*.102),color);
+    }
+    ctx.rotate(-phase*2);
+    ctx.beginPath();
+    for(let j=0;j<=8;j++)ctx.lineTo(Math.cos(j*TAU*3/8)*r*.52,Math.sin(j*TAU*3/8)*r*.52);
+    ctx.stroke();ctx.restore();
+  }
+
+  function ease(value){
+    const u=clamp(value);
+    return u*u*(3-2*u);
+  }
+  function omenLightning(p,omen,ink,theme){
+    const age=Math.max(0,-omen.left);
+    const strength=ease((12-omen.left)/4)*(1-ease(age/1.6));
+    if(!strength)return;
+    const arcs=new Path2D(),forks=new Path2D(),sparks=new Path2D();
+    const scale=Math.max(.68,Math.min(w,h)/1000);
+    // Keep the channel anchored as it grows, then run short pulses along it.
+    // Endpoints meet the outer ellipse of the seal without crossing the hero.
+    for(let i=0;i<16;i++){
+      const seed=i*439+17,n=noise(seed);
+      const a=(i+.64*n)*TAU/16,dx=Math.cos(a),dy=Math.sin(a)*.76;
+      const start=Math.min(w*.51/Math.max(.001,Math.abs(dx)),h*.51/Math.max(.001,Math.abs(dy)));
+      const end=h*.26,span=start-end;
+      if(span<=0)continue;
+      const reach=ease((12-omen.left-n*4)/6);
+      if(!reach)continue;
+      const steps=Math.max(14,Math.ceil(span/(21*scale)));
+      const pulse=((12-omen.left)*(.56+.29*n)+i*.35)%1;
+      let x=p.x+dx*start,y=p.y+dy*start;
+      arcs.moveTo(x,y);
+      for(let j=1;j<=steps&&j-1<steps*reach;j++){
+        const f=j/steps,k=seed+j*5;
+        const r=start-f*span,bend=Math.sin(Math.PI*f)*Math.min(span*.17,h*.076);
+        const offset=bend*(.55*Math.sin(f*11+i)+noise(k)-.5);
+        const nextX=p.x+dx*r-dy*offset,nextY=p.y+dy*r+dx*offset;
+        const portion=Math.min(1,steps*reach-j+1);
+        const u=x+(nextX-x)*portion,v=y+(nextY-y)*portion;
+        arcs.lineTo(u,v);
+        if(Math.abs(f-pulse)<.073||j===Math.ceil(steps*reach)){
+          sparks.moveTo(x,y);sparks.lineTo(u,v);
+        }
+        x=u;y=v;
+        if(j%4!==2||f>.87)continue;
+        const side=noise(k+2)<.5?-1:1;
+        const len=Math.min(h*.11,span*.24)*(.55+noise(k+3))*ease((reach-f)*12);
+        forks.moveTo(x,y);
+        for(let l=1;l<=5;l++){
+          const d=len*l/5,s=side*(d*.68+len*.34*(noise(k*73+l)-.5));
+          const bx=x-dx*d-dy*s,by=y-dy*d+dx*s;
+          forks.lineTo(bx,by);
+          if(l===3){forks.lineTo(bx-dy*side*len*.36,by+dx*side*len*.36);forks.moveTo(bx,by);}
+        }
+      }
+    }
+    RiftRealities.lightning(ctx,arcs,forks,sparks,ink,theme.accent,strength*(.78+.2*omen.strength),scale);
+  }
+
+  function closingSeal(p,omen,ink,sigil){
+    const age=Math.max(0,-omen.left),forming=ease((6-omen.left)/4);
+    if(!forming)return;
+    const release=ease(age/3.2),fade=1-ease((age-.35)/2.85);
+    const radius=h*(.18+.08*forming+.075*release);
+    summoningSeal(p,radius,ink,.74*forming*fade,t*.13+release*.55,sigil);
+    if(!age)return;
+    ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.76);
+    const burn=Math.sin(Math.PI*ease(age/1.7));
+    ctx.beginPath();ctx.arc(0,0,radius+h*.09*ease(age/1.7),0,TAU);
+    ctx.strokeStyle=ink;ctx.globalAlpha=.5*burn;ctx.lineWidth=2;ctx.stroke();
+    for(let j=0;j<40;j++){
+      const n=noise(j*917),u=ease((age-n*.6)/2.6),a=j*TAU/40+t*.13+u*(n-.5);
+      const r=radius*(.89+u*(.24+n*.55));
+      ctx.globalAlpha=Math.sin(Math.PI*u)*.83;
+      text(j%5?'*+.:/|#'[j%7]:sigil,Math.cos(a)*r,Math.sin(a)*r-u*h*.13,
+        Math.max(9,h*.015),ink);
+    }
+    ctx.restore();
+  }
+
+
+  // This layer darkens the scenery only. Enemy aim markers, damage, loot
+  // and actors are rendered afterwards at their normal brightness.
+  function encounterArt(omen,reality,focus){
+    const records=reality.arrivals;
+    if(!omen&&!records?.some(entry=>t-entry.at<3))return;
+    const player=project(focus.x,0,focus.z);
+    const color=guardian=>guardian?'#a1cbff':'#ffb275';
+    ctx.save();
+    if(omen){
+      const amount=omen.strength,ink=color(omen.guardian);
+      const dusk=ctx.createRadialGradient(w/2,h/2,h*.11,w/2,h/2,Math.hypot(w,h)*.54);
+      dusk.addColorStop(0,'#03020c26');dusk.addColorStop(1,'#010107cd');
+      ctx.fillStyle=dusk;ctx.globalAlpha=amount;ctx.fillRect(0,0,w,h);
+      if(!quiet.matches){
+        omenLightning(player,omen,ink,reality.current);
+        closingSeal(player,omen,ink,reality.current.sigil);
+      }
+    }
+    for(const entry of records||[]){
+      const age=t-entry.at;
+      if(age<0||age>=3)continue;
+      const p=project(entry.x,0,entry.z);
+      if(!p)continue;
+      const ink=color(entry.guardian),fade=ease(age/.24)*(1-ease((age-1.1)/1.9));
+      // Most waves start beyond the camera. Point to the real emergence
+      // site at the edge until the projected seal comes into view.
+      const dx=p.x-w*.5,dy=p.y-h*.5;
+      const scale=Math.min(1,w*.43/Math.max(1,Math.abs(dx)),h*.37/Math.max(1,Math.abs(dy)));
+      if(scale<1){
+        ctx.save();ctx.translate(w*.5+dx*scale,h*.5+dy*scale);ctx.rotate(Math.atan2(dy,dx));
+        ctx.globalAlpha=.91*fade;ctx.strokeStyle=ink;ctx.lineWidth=2;
+        const size=Math.max(9,h*.015);
+        for(let j=0;j<2;j++){
+          ctx.beginPath();ctx.moveTo(0,-size);ctx.lineTo(size,0);ctx.lineTo(0,size);ctx.stroke();ctx.translate(-size*.62,0);
+        }
+        ctx.restore();
+      }
+      if(onScreen(p,p.s*6)){
+        const size=p.s*(entry.guardian?4.6:6.2);
+        summoningSeal(p,size,ink,.88*fade,quiet.matches?0:age*.48,reality.current.sigil);
+        if(!quiet.matches){
+          ctx.globalAlpha=.65*fade;
+          ring(p,size*(.85+age*.64),ink,2);
+          for(let j=0;j<18;j++){
+            const a=j*TAU/18,r=size*.82;
+            const bottom={x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r*.76};
+            line(bottom,{x:bottom.x,y:bottom.y-size*noise(j*411)*clamp(1.35-age)},ink,1.3);
+          }
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function draw({vp,focus,frame,menu,reality,omen,actors,obstacles,landscape,seconds,attackAlpha,target,consumables,colors}){
     m=vp;w=canvas.width;h=canvas.height;t=seconds;
     ctx.textAlign='center';ctx.textBaseline='middle';
     const load=frame.enemies.length+frame.projectiles.length+frame.beams.length;
+    const ritual=reality.ritual;
+    if(!menu&&!omen&&ritual){
+      const age=t-ritual.at;
+      if(age>=0&&age<3.2)omen={left:-age,guardian:ritual.guardian,strength:1-ease(age/2.5)};
+    }
+    terrain.setOmen(omen?.strength||0);
     const worldAt=floor(reality,focus,w,h,t,landscape,load);
     if(menu){menuScene();post();return;}
     terrain.reflections(landscape,reality.current,frame.projectiles,t,attackAlpha);
@@ -829,7 +984,7 @@ function createAbyssRenderer(canvas) {
       if(b.corner&&!b.front)continue;
       const p=project(b.x,0,b.z);
       if(!p)continue;
-      const pad=p.s*(b.corner?16:b.maze?8:6);
+      const pad=p.s*(b.corner?16:b.maze?8:b.kind==='wall'||b.kind==='shrine'?11:6);
       if(p.x< -pad||p.x>w+pad||p.y< -pad||p.y>h+pad+p.s*b.height)continue;
       blocks.push(b);
     }
@@ -837,13 +992,22 @@ function createAbyssRenderer(canvas) {
     if(!blocks[0]?.maze)scenery.scatter(blocks,worldAt);
     scorchedFloor();
     stainsLayer();
+    ctx.save();
+    if(omen&&!quiet.matches&&omen.left<5){
+      const skew=.006*clamp(1-omen.left/5)*(1-ease(-omen.left/1.25))*Math.sin(t*5);
+      ctx.transform(1,0,skew,1,-skew*h*.5,0);
+    }
     if(blocks[0]?.maze){
       for(const b of blocks){
         const p=project(b.x,0,b.z);
+        ctx.globalAlpha=worldAt.integrity?.(p)??1;
         mazeWall(b,worldAt(p.x,p.y));
       }
     }else scenery.draw(blocks,focus,worldAt,t);
-    terrain.atmosphere(reality.current,focus,w,h,t,load);
+    ctx.restore();
+    terrain.atmosphere(reality.current,focus,w,h,reality.drift??t,load);
+    encounterArt(omen,reality,focus);
+    worldAt.effects?.(blocks);
     for(const gem of frame.gems){
       const p=project(gem.x,.38+Math.sin(t*6+gem.x)*.12,gem.z);
       if(!p)continue;

@@ -193,12 +193,13 @@ const RiftLandscape=(()=>{
     ocean: ['#032140','#39e5ed','#629caa','#6efff8'],
     memory:['#2a2e39','#f2edcf','#c1bfb5','#fff2ad']
   };
-  const titles={
-    temple:'МОНАСТЫРЬ НУЛЯ',blood:'КОСТЯНАЯ ТВЕРДЫНЯ',woods:'ЛЕСНОЕ КАПИЩЕ',
-    ash:'ЗАМОК ПЕПЕЛЬНОГО КОРОЛЯ',ocean:'ЗАТОНУВШАЯ ЦИТАДЕЛЬ',memory:'НЕБЕСНЫЙ ДВОРЕЦ'
-  };
   function create(ctx,bitmap,noise,project){
     const cache=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+    let omen=0;
+    function setOmen(value){omen=reduce.matches?0:value;}
+    function lampStrength(t,phase){
+      return 1-omen*(.5+.32*Math.sin(6*t+phase)+.17*Math.sin(13*t-phase));
+    }
     function cached(key,paint){
       if(!cache.has(key))cache.set(key,paint());
       return cache.get(key);
@@ -646,7 +647,7 @@ const RiftLandscape=(()=>{
           if(!a||!b)continue;
           const size=a.s*(large?.29:.16);
           line([a,b],base,1,size*1.85);line([a,b],stone,.79,size*.68);
-          const flicker=.88+.12*Math.sin(time*3+side+j*4);
+          const flicker=(.88+.12*Math.sin(time*3+side+j*4))*lampStrength(time,side+j*4);
           if(large){
             const crest=beacon(world),w=a.s*1.82;
             ctx.globalAlpha=1;ctx.drawImage(crest,a.x-w*.5,a.y-w*1.29,w,w*1.375);
@@ -711,7 +712,6 @@ const RiftLandscape=(()=>{
           c.restore();
         }
         c.fillStyle=foam;c.globalAlpha=.53;c.font='58px serif';c.fillText(world.sigil,0,0);
-        c.font='bold 11px monospace';c.fillStyle=stone;c.fillText(titles[world.id],0,151);
         // Broken inlay and vines at the four inner corners.
         for(let k=0;k<4;k++){
           c.rotate(TAU/4);c.fillStyle=world.ink;
@@ -916,7 +916,7 @@ const RiftLandscape=(()=>{
       }));
     }
 
-    function rampart(b,focus,world,time){
+    function rampart(b,focus,world,time,integrity=1){
       if(!b.front)return;
       const {x,z,sx,sz,inner,outer,gapX,gapZ,style}=b.corner;
       const [,foam,stone,lamp]=inks[world.id],height=b.height*.78;
@@ -948,7 +948,7 @@ const RiftLandscape=(()=>{
         }
       }
       ctx.save();
-      const alpha=opacity([...base,...top]);
+      const alpha=opacity([...base,...top])*integrity;
       const shadow=points.map(([u,v])=>at(u+.72*sx,v+.46*sz));
       solid(shadow,'#010106',.56*alpha);
       solid(base,world.base,.86);outline(base,stone,.72);
@@ -994,7 +994,7 @@ const RiftLandscape=(()=>{
       if(peak&&[...foot,...sill,...eaves,...lip].every(Boolean)){
         const xs=lip.map(p=>p.x),r=(Math.max(...xs)-Math.min(...xs))*.5;
         const w=r*3.12,h=w*1.1,left=peak.x-w/2,y0=peak.y-h*.78;
-        const fade=opacity([...foot,{x:left,y:y0},{x:left+w,y:y0}]);
+        const fade=opacity([...foot,{x:left,y:y0},{x:left+w,y:y0}])*integrity;
         sides(foot,sill,fade);outline(sill,stone,.74*fade);
         sides(sill,eaves,fade,Array(8).fill(1));
         sides(eaves,lip,fade);solid(lip,world.base,fade);outline(lip,stone,fade,1.6);
@@ -1005,7 +1005,7 @@ const RiftLandscape=(()=>{
       for(const [u,v] of [[gapX+.5,mid],[mid,gapZ+.5]]){
         const p=at(u,v,height),q=at(u,v,height+.74);
         if(!p||!q)continue;
-        const size=p.s*.16,flicker=.9+.1*Math.sin(t*7+b.seed)+.08*Math.sin(t*15+p.s);
+        const size=p.s*.16,flicker=(.9+.1*Math.sin(t*7+b.seed)+.08*Math.sin(t*15+p.s))*lampStrength(t,b.seed);
         path([p,q],world.base,alpha,size*1.35);path([p,q],stone,alpha,size*.43);
         glow(q,p.s*1.42,lamp,alpha*.67*flicker);
         solid([{x:q.x-size,y:q.y},{x:q.x,y:q.y-size*2.6*flicker},
@@ -1054,7 +1054,7 @@ const RiftLandscape=(()=>{
       if(p)glow(p,p.s*6,lamp,.095);
       ctx.restore();
     }
-    return {ground,reflections,rampart,atmosphere};
+    return {ground,reflections,rampart,atmosphere,setOmen};
   }
   return {plan,create,detour};
 })();

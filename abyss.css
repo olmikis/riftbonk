@@ -96,6 +96,8 @@ body {--signal:#ff514d;--rule:color-mix(in srgb,var(--signal) 42%,#12141c);
 #timer:before{content:"[ "}#timer:after{content:" ]"}
 #hud #threat{display:block;color:var(--signal);font-size:.78em;letter-spacing:.12em;margin-top:4px}
 #hud:has(#bossWrap:not(.hidden)) #threat{display:none}
+#hud #omenLabel:empty,#hud .timer-panel:has(#omenLabel:not(:empty)) #threat{display:none}
+#hud #omenLabel{display:block;color:#ffca8d;font:bold clamp(9px,.8vw,14px)/1.2 var(--terminal);letter-spacing:.08em;margin-top:4px;white-space:nowrap}
 #hud #bossWrap{top:calc(var(--edge) + clamp(33px,3.55vw,56px));width:min(35vw,550px)}
 #hud .boss-name{color:var(--ink);font:700 clamp(10px,1vw,15px)/1.15 var(--terminal);letter-spacing:.06em;text-shadow:0 1px 3px #000;margin-bottom:4px}
 #hud .boss-track{height:12px;padding:2px;border:1px solid #ff585d;background:#150609}
