@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#050b09">
   <title>RIFTBONK: Rift Survivors</title>
   <link rel="stylesheet" href="styles.css?v=53">
+  <link rel="stylesheet" href="abyss.css?v=2">
 </head>
 <body>
   <canvas id="game" aria-label="Игровая арена"></canvas>
@@ -18,9 +19,9 @@
       <article class="menu-page menu-home-page active" data-menu-page="home" aria-hidden="false">
         <div class="menu-home-brand">
           <div class="logo-wrap">
-            <div class="eyebrow">OFFLINE 3D SURVIVOR</div>
+            <div class="eyebrow">[ ASCII ABYSS ]</div>
             <h1><span>RIFT</span>BONK</h1>
-            <div class="subtitle">RIFT SURVIVORS</div>
+            <div class="subtitle">RIFT SURVIVORS // 01</div>
             <p class="pitch">Сломай билдом баланс раньше, чем Разлом сломает тебя.</p>
           </div>
           <div class="menu-home-stats">
@@ -40,12 +41,12 @@
       <article class="menu-page menu-route-page" data-menu-page="mode" aria-hidden="true">
         <header class="menu-route-head">
           <button class="menu-back-btn" data-menu-back type="button">← <span>НАЗАД</span></button>
-          <div><span class="eyebrow">ШАГ 1 ИЗ 4</span><h2>ВЫБЕРИ ФОРМАТ ЗАБЕГА</h2><p>Темп меняет длительность и скорость всей временной шкалы.</p></div>
+          <div><span class="eyebrow">ШАГ 1 ИЗ 4</span><h2>ВЫБЕРИ ФОРМАТ ЗАБЕГА</h2><p>Доживи до конца таймера и победи всех боссов и стражей.</p></div>
           <div class="menu-progress"><i class="active"></i><i></i><i></i><i></i></div>
         </header>
         <div class="menu-route-options pace-select" role="radiogroup" aria-label="Продолжительность забега">
-          <button class="menu-route-card pace-option selected" data-pace="standard" data-menu-next="map" type="button"><span class="route-icon cyan">◷</span><div><small>КЛАССИЧЕСКИЙ ЗАБЕГ</small><b>30 МИНУТ</b><p>Полная кривая развития, пять основных боссов и переход в Бесконечный Разлом.</p><em>Стандартный опыт · события ×1</em></div><i>→</i></button>
-          <button class="menu-route-card pace-option rush" data-pace="rush" data-menu-next="map" type="button"><span class="route-icon amber">ϟ</span><div><small>УСКОРЕННЫЙ ЗАБЕГ</small><b>10 МИНУТ</b><p>Весь тридцатиминутный хаос сжат втрое. Быстрая прокачка и ранние боссы.</p><em>Опыт ×3 · события ×3</em></div><i>→</i></button>
+          <button class="menu-route-card pace-option selected" data-pace="standard" data-menu-next="map" type="button"><span class="route-icon cyan">◷</span><div><small>КЛАССИЧЕСКИЙ ЗАБЕГ</small><b>30 МИНУТ</b><p>Три босса и два стража в классическом режиме. После победы открывается Бесконечный Разлом.</p><em>Опыт ×1,05 · события ×1</em></div><i>→</i></button>
+          <button class="menu-route-card pace-option rush" data-pace="rush" data-menu-next="map" type="button"><span class="route-icon amber">ϟ</span><div><small>УСКОРЕННЫЙ ЗАБЕГ</small><b>10 МИНУТ</b><p>Боссы приходят раньше и имеют меньше HP. Орды меньше, а прокачка быстрее.</p><em>Опыт ×3,25 · события ×3</em></div><i>→</i></button>
         </div>
         <p class="menu-route-hint">Нажми на режим — сразу перейдёшь к выбору карты.</p>
       </article>
@@ -75,10 +76,10 @@
             <span class="hero-orb cyan">◆</span><span class="hero-copy"><strong>ВАНГАРД</strong><small>Сбалансированный</small></span><span>130 HP · +1 пробитие · +15 брони</span><i>→</i>
           </button>
           <button class="hero-card" data-hero="witch" data-menu-next="run" type="button">
-            <span class="hero-orb violet">✦</span><span class="hero-copy"><strong>ВЕДЬМА</strong><small>Стеклянная пушка</small></span><span>+35% урон · −25% здоровье</span><i>→</i>
+            <span class="hero-orb violet">✦</span><span class="hero-copy"><strong>ВЕДЬМА</strong><small>Стеклянная пушка</small></span><span>82 HP · урон ×1,45 · без брони</span><i>→</i>
           </button>
           <button class="hero-card" data-hero="runner" data-menu-next="run" type="button">
-            <span class="hero-orb amber">➤</span><span class="hero-copy"><strong>РАННЕР</strong><small>Скорость и крит</small></span><span>+20% скорость · +10% крит</span><i>→</i>
+            <span class="hero-orb amber">➤</span><span class="hero-copy"><strong>РАННЕР</strong><small>Скорость и крит</small></span><span>Скорость 8,8 · 15% крита</span><i>→</i>
           </button>
           <button class="hero-card" data-hero="engineer" data-menu-next="run" type="button">
             <span class="hero-orb amber">⬡</span><span class="hero-copy"><strong>ИНЖЕНЕР</strong><small>Техника и зоны</small></span><span>Дроны · турель каждые 20с · +25% длительности</span><i>→</i>
@@ -111,7 +112,7 @@
             <span class="hero-orb pink">♛</span><span class="hero-copy"><strong>ПРОКЛЯТЫЙ</strong><small>Реликвия за риск</small></span><span>Босс-реликвия сразу · усиленные враги · 4 выбора</span><i>→</i>
           </button>
           <button class="hero-card" data-hero="riftwalker" data-menu-next="run" type="button">
-            <span class="hero-orb green">╾</span><span class="hero-copy"><strong>СКИТАЛЕЦ РАЗЛОМА</strong><small>Мастер геометрии</small></span><span>+18% урона и +12% скорости возле препятствий</span><i>→</i>
+            <span class="hero-orb green">╾</span><span class="hero-copy"><strong>СКИТАЛЕЦ РАЗЛОМА</strong><small>Мастер геометрии</small></span><span>+18% урона · +12% скорости · +25 п. п. крита</span><i>→</i>
           </button>
           <button class="hero-card" data-hero="mimic" data-menu-next="run" type="button">
             <span class="hero-orb white">◈</span><span class="hero-copy"><strong>МИМИК</strong><small>Кража атак</small></span><span>Собственная атака · копирует элит · только 4 оружия</span><i>→</i>
@@ -172,10 +173,11 @@
           <section class="menu-settings-section">
             <span>КАЧЕСТВО ГРАФИКИ</span>
             <div class="menu-route-options graphics-select" role="radiogroup" aria-label="Качество графики">
-              <button class="menu-route-card graphics-option selected" data-graphics="normal" type="button"><span class="route-icon cyan">◇</span><div><small>THREE.JS · PERFORMANCE</small><b>ОБЫЧНАЯ</b><p>Освещение, emissive-эффекты, лёгкий bloom и атмосферные частицы — без динамических теней.</p></div></button>
-              <button class="menu-route-card graphics-option rtx" data-graphics="rtx" type="button"><span class="route-icon violet">✦</span><div><small>THREE.JS · ULTRA</small><b>RTX EDITION</b><p>VSM-тени 512², shader-эффекты оружия, HDR bloom и металлические материалы.</p></div></button>
+              <button class="menu-route-card graphics-option selected" data-graphics="normal" type="button"><span class="route-icon cyan">◇</span><div><small>ASCII · 01</small><b>КЛАССИКА</b><p>Чёткие символы и контрастные силуэты на чёрном фоне.</p></div></button>
+              <button class="menu-route-card graphics-option rtx" data-graphics="rtx" type="button"><span class="route-icon violet">✦</span><div><small>ASCII · 02</small><b>ASCII +</b><p>Больше частиц, деталей атак и надписей на плитах.</p></div></button>
             </div>
           </section>
+          <section class="vfx-settings" aria-label="Визуальные эффекты"></section>
           <section class="menu-settings-section combat-numbers-settings">
             <span>БОЕВОЙ ИНТЕРФЕЙС</span>
             <div class="settings-toggle-card">
@@ -245,15 +247,15 @@
   <section id="codexModal" class="overlay codex-modal hidden" aria-modal="true" role="dialog" aria-labelledby="codexTitle">
     <div class="codex-box">
       <header class="codex-head">
-        <div><span class="eyebrow">АРХИВ РАЗЛОМА</span><h2 id="codexTitle">ЭНЦИКЛОПЕДИЯ РАЗЛОМА</h2><p id="codexSummary">15 героев · 20 оружий · 68 предметов · 20 эволюций</p></div>
+        <div><span class="eyebrow">АРХИВ РАЗЛОМА</span><h2 id="codexTitle">ЭНЦИКЛОПЕДИЯ РАЗЛОМА</h2><p id="codexSummary">15 героев · 22 оружия · 22 эволюции</p></div>
         <button id="codexCloseBtn" class="custom-close" type="button" aria-label="Закрыть энциклопедию">×</button>
       </header>
       <div class="codex-toolbar">
         <div class="codex-tabs" role="tablist" aria-label="Раздел энциклопедии">
           <button class="codex-tab" data-codex-tab="heroes" type="button" role="tab">ГЕРОИ <b id="codexHeroesCount">15</b></button>
-          <button class="codex-tab selected" data-codex-tab="weapons" type="button" role="tab">ОРУЖИЕ <b id="codexWeaponsCount">20</b></button>
+          <button class="codex-tab selected" data-codex-tab="weapons" type="button" role="tab">ОРУЖИЕ <b id="codexWeaponsCount">22</b></button>
           <button class="codex-tab" data-codex-tab="items" type="button" role="tab">ПРЕДМЕТЫ <b id="codexItemsCount">68</b></button>
-          <button class="codex-tab" data-codex-tab="evolutions" type="button" role="tab">ЭВОЛЮЦИИ <b id="codexEvolutionsCount">20</b></button>
+          <button class="codex-tab" data-codex-tab="evolutions" type="button" role="tab">ЭВОЛЮЦИИ <b id="codexEvolutionsCount">22</b></button>
         </div>
         <label class="codex-search"><span>⌕</span><input id="codexSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Найти по названию, эффекту или характеристике…" aria-label="Поиск по энциклопедии"></label>
       </div>
@@ -266,7 +268,7 @@
 
   <main id="hud" class="hidden" aria-live="polite">
     <div id="combatTextLayer" class="combat-text-layer" aria-hidden="true"></div>
-    <div id="arenaZoneHud" class="arena-zone-hud"><span>СЕКТОР РАЗЛОМА</span><b id="arenaZoneName">ОБСИДИАНОВЫЙ ХРАМ</b><em id="graphicsRendererStatus">THREE · NORMAL · LIGHTING · BLOOM</em></div>
+    <div id="arenaZoneHud" class="arena-zone-hud"><span>СЕКТОР РАЗЛОМА</span><b id="arenaZoneName">ОБСИДИАНОВЫЙ ХРАМ</b><em id="graphicsRendererStatus">ASCII ABYSS</em></div>
     <div class="topbar">
       <div class="bar-panel health-panel">
         <div class="bar-label"><span>ЗДОРОВЬЕ</span><b id="hpText">100 / 100</b></div>
@@ -332,11 +334,6 @@
       </div>
       <small>КЛАВИШИ 1 · 2 · 3</small>
     </aside>
-
-    <div id="firstPersonHud" class="first-person-hud hidden" aria-hidden="true">
-      <div class="first-person-reticle" aria-hidden="true"></div>
-      <span>ПЕРВОЕ ЛИЦО · V — СМЕНИТЬ ВИД</span>
-    </div>
 
     <div class="bottom-hud">
       <div id="weaponSlots" class="weapon-slots"></div>
@@ -408,9 +405,9 @@
       <div class="pause-render-scale">
         <div>
           <span>РАЗРЕШЕНИЕ РЕНДЕРИНГА</span>
-          <b id="renderScaleValue">80%</b>
+          <b id="renderScaleValue">100%</b>
         </div>
-        <input id="renderScaleInput" type="range" min="50" max="100" step="5" value="80" aria-label="Разрешение рендеринга">
+        <input id="renderScaleInput" type="range" min="50" max="100" step="5" value="100" aria-label="Разрешение рендеринга">
         <small>Меньше — выше производительность. Интерфейс остаётся в полном разрешении.</small>
       </div>
       <div class="pause-render-scale pause-attack-opacity">
@@ -421,6 +418,7 @@
         <input id="attackOpacityInput" type="range" min="10" max="100" step="5" value="100" aria-label="Непрозрачность атак игрока">
         <small>Меньше — атаки прозрачнее и меньше закрывают врагов.</small>
       </div>
+      <details class="pause-fx"><summary>ЭФФЕКТЫ И СВЕЧЕНИЕ</summary><section class="vfx-settings" aria-label="Визуальные эффекты"></section></details>
       <button id="resumeBtn" class="primary-btn" type="button">ПРОДОЛЖИТЬ</button>
       <button id="codexBtnPause" class="ghost-btn pause-codex-btn" type="button">ЭНЦИКЛОПЕДИЯ РАЗЛОМА</button>
       <button id="restartBtnPause" class="ghost-btn" type="button">НАЧАТЬ ЗАНОВО</button>
@@ -451,7 +449,7 @@
       </div>
       <section id="balanceLab" class="balance-lab hidden">
         <header>
-          <div><span>ЛАБОРАТОРИЯ БАЛАНСА</span><h3>ДИАГНОСТИКА ЗАБЕГА</h3><p>Уровень, DPS, давление врагов и адаптация по всей временной шкале.</p></div>
+          <div><span>ЛАБОРАТОРИЯ БАЛАНСА</span><h3>ДИАГНОСТИКА ЗАБЕГА</h3><p>Уровень, урон, лечение и количество врагов каждые 5 секунд.</p></div>
           <div class="balance-export-actions">
             <button id="downloadBalancePng" class="ghost-btn" type="button">СКАЧАТЬ ГРАФИКИ PNG</button>
             <button id="downloadBalanceJson" class="ghost-btn" type="button">СКАЧАТЬ ДАННЫЕ JSON</button>
@@ -459,7 +457,7 @@
         </header>
         <canvas id="balanceReportCanvas" width="1200" height="820" aria-label="Графики баланса завершённого забега"></canvas>
         <div id="balanceFindings" class="balance-findings"></div>
-        <small>Для разбора баланса отправь PNG вместе с JSON — в JSON сохранены точные срезы, билд, настройки сложности и события боссов.</small>
+        <small>В JSON сохраняются сборка, история улучшений, настройки сложности, орды и время боя с каждым боссом.</small>
       </section>
       <div id="buildSummary" class="build-summary"></div>
       <button id="continueEndlessBtn" class="primary-btn endless-btn hidden" type="button">ВОЙТИ В БЕСКОНЕЧНЫЙ РАЗЛОМ</button>
@@ -475,9 +473,7 @@
   </section>
 
   <div id="mobileStick" class="mobile-stick"><div></div></div>
-  <script>(()=>{const bridge={hadExports:Object.prototype.hasOwnProperty.call(window,'exports'),hadModule:Object.prototype.hasOwnProperty.call(window,'module'),exports:window.exports,module:window.module},threeExports={};window.__threeCjsBridge=bridge;window.exports=threeExports;window.module={exports:threeExports};})();</script>
-  <script src="vendor/three.cjs?v=1851"></script>
-  <script>(()=>{const bridge=window.__threeCjsBridge;window.THREE=window.module?.exports||window.exports;if(bridge?.hadExports)window.exports=bridge.exports;else delete window.exports;if(bridge?.hadModule)window.module=bridge.module;else delete window.module;delete window.__threeCjsBridge;})();</script>
-  <script src="game.js?v=111"></script>
+  <script src="abyss.js?v=2"></script>
+  <script src="game.js?v=114"></script>
 </body>
 </html>

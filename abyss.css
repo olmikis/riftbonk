@@ -1,0 +1,144 @@
+/* ASCII ABYSS — terminal palette and compact in-run interface */
+:root {
+  --ink:#f7f6f1; --muted:#a1a1aa; --cyan:#47e9fb; --red:#ff302d;
+  --brass:#a5a5ac; --amber:#f6f2e7; --violet:#a6a4ff; --green:#77fff3;
+  --terminal:Consolas,"Lucida Console","Courier New",monospace;
+}
+html,body,#game {background:#020203}
+body,button,input,select,h1,h2,h3,b,strong {font-family:var(--terminal)}
+body:after,.vignette:after,#menu:before,.menu-grid,#menuShell:before,#menuShell:after,.timer-panel:before {display:none}
+body:before {opacity:.12;mix-blend-mode:normal}
+body .vignette,body.rtx-mode .vignette {background:radial-gradient(ellipse at center,transparent 58%,#0007 100%)}
+body .overlay {background:#030305de;backdrop-filter:blur(3px)}
+#menu {background:none;padding:12px}
+#menuShell {clip-path:none;box-shadow:none;background:#070709fa;backdrop-filter:none;border:1px solid #525258;overflow:auto}
+#menuShell:has(.menu-home-page.active) {border:0;background:none;width:100%;height:100%;max-height:none}
+#menu .menu-home-page {
+  padding:clamp(22px,6vh,80px) 7vw 4vh;grid-template-columns:min(38vw,540px) 1fr;
+  grid-template-rows:1fr auto 1fr;gap:clamp(18px,4vh,48px) 0;
+  background:linear-gradient(90deg,#020203fa,#020203dc 34%,transparent 60%);text-align:left;
+}
+#menu .menu-home-brand {justify-content:end;align-items:start;text-align:left}
+#menu .logo-wrap {text-align:left}
+#menu .menu-home-page h1 {font:bold clamp(52px,8.2vw,145px)/.95 var(--terminal);letter-spacing:-.08em;color:var(--red);margin:10px 0 0;filter:none}
+#menu .menu-home-page h1 span {color:var(--ink);text-shadow:none}
+#menu .subtitle {font-size:clamp(10px,1vw,15px);color:#ababb2;letter-spacing:.38em;text-shadow:none}
+#menu .pitch {border:0;padding:0;margin:2.5vh 0 0;font:clamp(12px,1.05vw,17px)/1.45 var(--terminal);color:#dddde2}
+#menu .menu-home-stats {border:none;margin-top:1.6vh}
+#menu .menu-home-stats span {display:none}
+#menu #bestTime {display:block;background:none;padding:0;border:none;color:#a6a6b0;font-size:12px}
+#menu .menu-home-actions {grid-column:1;grid-row:2;gap:7px}
+#menu .menu-main-action {clip-path:none;border:1px solid #434346;box-shadow:none;background:#080809;padding:clamp(8px,1.8vh,22px);border-radius:0}
+#menu .menu-main-action b {font:bold clamp(15px,1.45vw,22px)/1.15 var(--terminal);letter-spacing:.08em}
+#menu .menu-main-action small {display:none}
+#menu .menu-main-action>span {background:none;border:0;color:#9b9ba6;font-size:13px;width:auto;height:auto}
+#menu .menu-main-action>span:before {content:'['}
+#menu .menu-main-action>span:after {content:']'}
+#menu .menu-main-action>span {display:block;white-space:nowrap}
+#menu .menu-main-action.primary {border-color:var(--ink);background:var(--ink);color:black}
+#menu .menu-main-action.primary :is(span,b,i) {color:black}
+#menu .menu-main-action:is(:hover,:focus-visible) {background:var(--red);border-color:var(--red);transform:translateX(5px)}
+#menu .menu-main-action:is(:hover,:focus-visible) :is(span,b,i) {color:#000}
+#menu .menu-home-footer {align-self:end;color:#a1a1aa;font-size:11px;gap:22px;border-color:#39393d;flex-wrap:wrap}
+body .eyebrow,#menu .eyebrow {color:var(--red);text-shadow:none;letter-spacing:.18em;font:700 13px var(--terminal)}
+body :is(.pause-box,.end-box,.custom-box,.coop-box,.build-inspector-box,.codex-box,.menu-route-card,.hero-card,.menu-run-summary,.challenge-config,.custom-control,.choice-card,.menu-option,.ghost-btn,.menu-back-btn,.choice-preview,.choice-actions button) {
+  background:#09090b;clip-path:none;box-shadow:none;border:1px solid #414148;border-radius:0
+}
+body :is(.menu-route-card,.hero-card,.menu-option,.ghost-btn,.menu-back-btn,.choice-actions button):is(:hover,.selected,:focus-visible) {
+  background:#17171a;border-color:var(--ink);box-shadow:inset 4px 0 var(--red);color:white
+}
+#menu :is(.hero-orb,.route-icon),body .choice-icon {transform:none;box-shadow:none;background:black}
+#menu .menu-progress i.active {background:var(--red);box-shadow:none}
+#menu .menu-route-head {border-color:#333}
+#menu .menu-route-head h2 {font-size:clamp(23px,3vw,42px);letter-spacing:-.04em}
+#menu p, #menu .menu-route-card em,body .choice-card p {color:#afafb7}
+body .choice-card {border-top:3px solid var(--rarity)}
+body .choice-card:hover {box-shadow:none;border-color:var(--rarity)}
+body .primary-btn,#startBtn {background:var(--ink);box-shadow:none;color:#000;clip-path:none;border-radius:0}
+body .primary-btn:hover,#startBtn:hover {background:var(--red);color:black}
+#hud {font-family:var(--terminal);letter-spacing:0;text-shadow:1px 2px 1px #000}
+#hud .topbar {display:flex;flex-direction:column;gap:8px;align-items:start;padding:15px 19px;background:linear-gradient(#000c,transparent)}
+#hud .bar-panel {
+  display:grid;grid-template-columns:48px minmax(60px,16vw) auto;align-items:center;
+  gap:9px;padding:0;border:none;clip-path:none;background:none;box-shadow:none
+}
+#hud .bar-label {display:contents}
+#hud .health-panel .bar-label span {font-size:0}
+#hud .health-panel .bar-label span:after {content:'♥';font:24px/1 var(--terminal);color:white}
+#hud .bar-label b {order:3;white-space:nowrap;font:bold clamp(12px,1.3vw,20px) var(--terminal)}
+#hud #levelText {font:bold 14px var(--terminal);white-space:nowrap;color:white}
+#hud #xpText {font-size:11px;color:#acaeb4}
+#hud .bar-track,#hud .boss-track {padding:2px 4px;border:0;border-inline:2px solid white;height:18px;background:repeating-linear-gradient(90deg,#fff6 0 2px,transparent 2px 10px) center / 100% 2px no-repeat;box-shadow:none}
+#hud .bar-fill,#hud #bossBar {background:repeating-linear-gradient(90deg,var(--red) 0 8px,#060607 8px 10px);box-shadow:none}
+#hud .bar-fill:after {display:none}
+#hud .bar-fill.xp {background:repeating-linear-gradient(90deg,var(--cyan) 0 4px,#060607 4px 6px)}
+#hud .xp-panel .bar-track {height:13px}
+#hud .timer-panel {position:absolute;top:8px;left:50%;transform:translateX(-50%);padding:0;background:none;filter:none}
+#hud #timer {font:bold clamp(25px,3vw,42px)/1 var(--terminal);text-shadow:1px 2px 2px black}
+#hud #threat {font-size:11px;color:#a8a8b1}
+#hud:has(#bossWrap:not(.hidden)) #threat {display:none}
+#hud #bossWrap {top:clamp(40px,4vw,55px);width:min(37vw,580px)}
+#hud .boss-name {color:var(--ink);font:bold clamp(11px,1vw,17px) var(--terminal);text-shadow:none}
+#hud .left-hud {display:block;top:12px;left:auto;right:20px}
+#hud .stat {min-width:0;background:none;border:none;padding:0;gap:8px}
+#hud .stat b,#hud .stat>span {font:bold clamp(18px,2vw,31px)/1.1 var(--terminal);color:white}
+#hud .stat:not(:last-child),#hud .stat small,#hud .controls-hint,#hud #difficultyHud,#hud #itemSlots,#hud #relicSlots,#hud #arenaZoneHud {display:none}
+#hud .bottom-hud {bottom:12px;gap:0;padding:0;border:0;background:none}
+#hud .slot.weapon {width:clamp(42px,5vw,71px);height:clamp(44px,5.3vw,75px);padding-bottom:12px;clip-path:none;box-shadow:none;background:#030305ee;border:2px solid white;color:white}
+#hud .slot.empty {border:1px dashed #737379;color:#94949c}
+#hud .slot.evolved {border-color:var(--cyan)}
+#hud .slot .icon {font-size:clamp(21px,2.4vw,34px);color:inherit;text-shadow:none}
+#hud .slot .lvl {bottom:3px;right:0;width:100%;text-align:center;font-size:11px}
+#hud .slot:not(.evolved) .lvl:before {content:'LV '}
+#hud .buff-bar {bottom:clamp(66px,7vw,100px)}
+#hud .target-lock-hud {top:109px;background:#030304db;clip-path:none;border:1px solid var(--cyan)}
+#hud .toast {background:#050506e0;border-right-color:var(--red)}
+#hud .combat-text {font-family:var(--terminal)}
+@media(max-width:760px) {
+  #menu {padding:0}
+  #menu .menu-home-page {grid-template-columns:1fr;padding:6vh 7vw 3vh;min-height:100dvh;background:linear-gradient(#0008,#000e 55%)}
+  #menu .menu-home-page h1 {font-size:17vw}
+  #menu .menu-home-footer {gap:10px;font-size:10px;justify-content:start}
+  #menu .menu-main-action {padding:15px}
+  #hud .topbar {padding:8px;gap:3px}
+  #hud .bar-panel {grid-template-columns:34px 18vw;gap:3px}
+  #hud .bar-track {height:12px}
+  #hud #levelText {font-size:10px}
+  #hud .health-panel .bar-label span:after {font-size:16px}
+  #hud .bar-label b {grid-column:2;grid-row:2;font-size:10px;text-align:center}
+  #hud #xpText {display:none}
+  #hud #bossWrap {top:61px;width:62vw}
+  #hud .left-hud {right:10px}
+}
+@media(max-height:590px) {
+  #menu .menu-home-page {padding-block:12px;gap:12px}
+  #menu .menu-home-footer,#menu .pitch {display:none}
+  #menu .menu-home-page h1 {font-size:52px}
+  #menu .menu-main-action {padding:8px}
+}
+
+/* Both panels edit the same profile. Scroll the controls independently on short screens. */
+#menu .menu-settings-body {align-self:stretch;overflow-y:auto;padding:10px 8px 10px 0;scrollbar-color:#626269 #080809}
+#menu .menu-settings-page .menu-route-card {min-height:120px;padding-block:14px}
+#menu .menu-settings-page .menu-route-card:hover {transform:none}
+#menu .menu-settings-section>span {color:#c0c0ca;font-size:11px}
+.pause-fx {width:100%;margin:10px 0 15px;text-align:left}
+.pause-fx summary {cursor:pointer;font:bold 13px var(--terminal);padding:10px;border:1px solid #555560}
+.pause-fx[open] summary {color:var(--cyan)}
+.pause-box:has(.pause-fx) {max-height:94dvh;overflow:auto}
+.vfx-settings {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:8px 24px;padding:14px;border:1px solid #393941;text-align:left;background:#0a0a0d}
+.vfx-settings h3 {grid-column:1/-1;margin:0 0 5px;font:700 12px var(--terminal);color:#f3f3f6;letter-spacing:.13em}
+.vfx-settings label {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:26px;font:13px var(--terminal);color:#d9d9e1;cursor:pointer}
+.vfx-settings label:has(:disabled) {opacity:.5;cursor:default}
+.vfx-settings input {accent-color:var(--cyan);width:18px;height:18px;margin:0;cursor:pointer}
+.vfx-settings input[type=range] {width:32%;min-width:58px;margin-left:auto}
+.vfx-settings output {min-width:44px;text-align:right;color:var(--cyan)}
+.vfx-settings button[type=button] {background:#121217;color:#c1c1c8;text-align:center;font:12px var(--terminal);border:1px solid #42424b;cursor:pointer;margin:0;padding:6px;width:auto}
+.vfx-settings button:hover {border-color:var(--cyan)}
+body:before {display:none}
+body.fx-scanlines:before {display:block;opacity:1;mix-blend-mode:normal;background:repeating-linear-gradient(0deg,#0004 0 1px,transparent 1px 4px)}
+body.fx-crt .vignette {background:radial-gradient(ellipse at center,#87f8ff08 12%,#4079790a 52%,#000b 99%),linear-gradient(90deg,#ff505008 33%,#30ff5008 33% 66%,#347aff0b 66%) 0 0/3px 100%;box-shadow:inset 0 0 4vw #000}
+body.fx-crt #game {filter:contrast(1.12) saturate(1.15)}
+#hud .combat-text.damage.critical b {color:#ffde86;text-shadow:1px 1px #100900,-1px -1px #100900,0 0 5px #ab5709}
+#hud .combat-text.damage b {font-family:var(--terminal)}
+@media(max-width:760px){#menu .menu-settings-body{overflow:visible}.vfx-settings{padding:9px}.vfx-settings label{font-size:12px}}
