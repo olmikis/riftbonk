@@ -435,14 +435,14 @@ function createAbyssRenderer(canvas) {
     }
     if(locked)text('▼',p.x,p.y-r*(boss?2.45:2),15,blue);
   }
-  function hero(actor,alpha) {
+  function hero(actor,alpha,resting=false,clock=t) {
     const body=actor.entity, y=body.y||0, p=project(body.x,y,body.z);
     if(!p)return;
     const s=p.s,dir=body.dir||0,side=Math.cos(dir)<0?-1:1;
-    gear(actor,body,p,y,dir,alpha);
+    if(!resting)gear(actor,body,p,y,dir,alpha);
     ring(project(body.x,0,body.z),s*.67,'#969699',1,3);
     if(actor.buffs.immortal>0||actor.stats.shield>0)ring(p,s*1.21,blue,2,6);
-    const art=cloak[body.moving?Math.floor(t*10)%4:1];
+    const art=cloak[body.moving?Math.floor(clock*10)%4:1];
     ctx.save();ctx.translate(p.x,p.y);ctx.scale(side,1);
     ctx.globalAlpha=actor.invuln>0&&Math.sin(t*40)>0?.58:1;
     ctx.drawImage(art,-2.14*s,-2.1*s,3.35*s,2.28*s);
@@ -1022,7 +1022,130 @@ function createAbyssRenderer(canvas) {
     ctx.restore();
   }
 
-  function draw({vp,focus,frame,menu,reality,omen,actors,obstacles,landscape,seconds,attackAlpha,target,consumables,colors}){
+
+  // The hearth uses an independent clock and deterministic visual noise.
+  const cloakShadows=cloak.map(image=>bitmap(image.width,image.height,(c,w,h)=>{
+    c.drawImage(image,0,0);
+    c.globalCompositeOperation='source-in';c.fillStyle='#080308';c.fillRect(0,0,w,h);
+  }));
+  function fireShadow(body,p,clock,fade){
+    const foot=project(body.x,0,body.z);
+    if(!foot)return;
+    const dx=foot.x-p.x,dy=foot.y-p.y,d=Math.hypot(dx,dy);
+    if(d<1)return;
+    const side=Math.cos(body.dir||0)<0?-1:1;
+    const reach=1.2+.08*Math.sin(clock*8)+.06*Math.sin(clock*17);
+    const art=cloakShadows[body.moving?Math.floor(clock*10)%4:1];
+    ctx.save();
+    ctx.globalAlpha=.76*fade*clamp(d/foot.s);
+    ctx.translate(foot.x,foot.y);
+    ctx.transform(side,0,-dx/d*reach,-dy/d*reach-.16,0,0);
+    ctx.drawImage(art,-2.14*foot.s,-2.1*foot.s,3.35*foot.s,2.28*foot.s);
+    ctx.restore();
+  }
+
+  function firelight(site,p,unit,clock,fade){
+    const r=site.radius,near=project(site.x,0,site.z+r),far=project(site.x,0,site.z-r);
+    const wave=Math.sin(clock*5.2)*.023+Math.sin(clock*11.4)*.014;
+    ctx.save();
+    ctx.globalAlpha=fade;
+    ctx.translate(p.x,(near.y+far.y)/2);
+    ctx.scale(1,(near.y-far.y)/(2*r*unit));
+    const shade=ctx.createRadialGradient(0,0,0,0,0,unit*r*(1.22+wave));
+    shade.addColorStop(0,'#ffb74c8a');
+    shade.addColorStop(.31,'#eb702648');
+    shade.addColorStop(.58,'#54201454');
+    shade.addColorStop(.82,'#0d070cdd');
+    shade.addColorStop(1,'#030307');
+    ctx.fillStyle=shade;ctx.fillRect(-w*2,-h*3,w*4,h*6);
+    ctx.restore();
+
+    // Project the actual walk-out boundary, including the near side of the circle.
+    ctx.save();
+    const point=(a,d)=>project(site.x+Math.cos(a)*d,0,site.z+Math.sin(a)*d);
+    for(let i=0;i<144;i++){
+      const a=i/144*TAU,q=point(a,r);
+      ctx.globalAlpha=fade*(.46+.24*noise(i+55)+.12*Math.sin(clock*2+a*3));
+      if(i%18===0){
+        text('◇∴ᛉ✧◇∴ᛉ✧'[i/18],q.x,q.y,unit*.29,'#ffe9b7');
+      }else{
+        line(q,point(a+.023,r),'#edac68',Math.max(1,unit*.018));
+        if(i%3===0)line(point(a,r-.08),point(a,r-.17),'#fbb05b',Math.max(1,unit*.014));
+      }
+    }
+    ctx.restore();
+  }
+
+  function bonfire(site,clock,fade,actors,resting){
+    const p=project(site.x,0,site.z);
+    if(!p||fade<=0)return;
+    const unit=project(site.x+1,0,site.z).x-p.x;
+    if(quiet.matches)clock=0;
+    firelight(site,p,unit,clock,fade);
+    for(const actor of actors){
+      fireShadow(actor.entity,p,clock,fade);
+      if(resting&&actor.entity.z<site.z)hero(actor,0,true,clock);
+    }
+    const s=unit*.86,beat=Math.sin(clock*7)*.07+Math.sin(clock*14)*.04;
+    ctx.save();
+    ctx.translate(p.x,p.y);
+    ctx.globalAlpha=fade;
+    ctx.beginPath();ctx.ellipse(0,0,s*1.25,s*.76,0,0,TAU);
+    ctx.fillStyle='#1b0e0af0';ctx.fill();
+    // Charred stone ring and crossed logs, with embers in the gaps.
+    for(let i=0;i<20;i++){
+      const a=i*TAU/20,x=Math.cos(a)*1.12*s,y=Math.sin(a)*.69*s;
+      const size=s*(.31+.14*noise(i+21));
+      text('◆',x,y+size*.22,size*1.22,'#140c0c');
+      text('O%8@'[i%4],x,y,size,i%3?'#996349':'#cca57e');
+      text('·',x*.86,y*.86,size,'#ffd191');
+    }
+    for(const side of [-1,1]){
+      ctx.save();ctx.rotate(side*.36);
+      segment(-s,0,s,0,'#10090b',.26*s);
+      segment(-s,-.04*s,s,-.04*s,'#70321a',.16*s);
+      for(let j=-5;j<=5;j++)text(j%2?'#':'=',j*s*.18,-s*.05,s*.25,j%3?'#ff8b38':'#311615');
+      ctx.restore();
+    }
+    const glow=ctx.createRadialGradient(0,-s*.66,0,0,-s*.66,s*(2.5+beat));
+    glow.addColorStop(0,'#ffde78dc');glow.addColorStop(.31,'#ff741b73');
+    glow.addColorStop(.63,'#e9430b2b');glow.addColorStop(1,'#ff540000');
+    ctx.fillStyle=glow;ctx.fillRect(-3*s,-4*s,6*s,7*s);
+
+    // Curling smoke travels more slowly than the sparks.
+    for(let i=0;i<30;i++){
+      const age=(noise(i+81)+clock*(.16+.06*noise(i+130)))%1;
+      const x=.74*age+.19*Math.sin(age*10-clock*1.5)+(noise(i+52)-.5)*(.35+age);
+      ctx.globalAlpha=fade*.35*Math.sin(Math.PI*age);
+      text('~:·∴'[i%4],x*s,-s*(1.45+age*3.1),s*(.22+age*.25),'#e3c2a8');
+    }
+    // Three tapered flames. Offset their tips while keeping the bases on the logs.
+    for(let tongue=-1;tongue<=1;tongue++){
+      const phase=tongue*2.7+clock*5;
+      const height=(tongue===0?2.12:1.28)+.18*Math.sin(phase)+beat;
+      for(let row=0;row<12;row++){
+        const v=row/11;
+        const axis=tongue*(.44+.13*v)+v*(.18*Math.sin(phase-4*v)+.075*Math.cos(phase*1.7-v*6));
+        const width=Math.round((1-v)*(tongue===0?3:2));
+        for(let j=-width;j<=width;j++){
+          const heat=1-v*.72-.35*Math.abs(j)/(width+1)+.09*Math.sin(j+phase+row);
+          const ink=heat>.77?'#fffbd1':heat>.56?'#ffdc62':heat>.36?'#ff922a':'#ef481c';
+          const glyph=j===-width&&width?'╱':j===width&&width?'╲':heat>.65?'#':'^|:*'[Math.floor(row+clock*7+12+j)%4];
+          ctx.globalAlpha=fade*(1-.45*v);
+          text(glyph,(axis+j*.125)*s,-s*(.06+v*height),s*(.29-.085*v),ink);
+        }
+      }
+    }
+    for(let i=0;i<32;i++){
+      const age=(noise(i+400)+clock*(.32+.41*noise(i+300)))%1;
+      const x=(noise(i+113)-.5)*(1.36+age)+.14*Math.sin(age*9+i)+age*.38;
+      ctx.globalAlpha=fade*(1-age*age);
+      text(i%5?'·':'+',x*s,-s*(.42+age*(1.5+2.35*noise(i+173))),s*(.12+noise(i+201)*.12),i%3?'#ffb544':'#fff4c9');
+    }
+    ctx.restore();
+  }
+
+  function draw({vp,focus,frame,menu,reality,omen,camp,embers,ambientTime,actors,obstacles,landscape,seconds,attackAlpha,target,consumables,colors}){
     m=vp;w=canvas.width;h=canvas.height;t=seconds;
     ctx.textAlign='center';ctx.textBaseline='middle';
     const load=frame.enemies.length+frame.projectiles.length+frame.beams.length;
@@ -1099,9 +1222,30 @@ function createAbyssRenderer(canvas) {
     ctx.globalAlpha=1;
     drawImpacts(impacts);drawImpacts(bossPulses);
     for(const z of frame.zones)if(z.kind?.startsWith('enemy'))zone(z,1);
-    for(const actor of actors)hero(actor,attackAlpha);
+    if(camp){
+      bonfire(camp,ambientTime,1,actors,true);
+      const age=ambientTime-camp.since;
+      if(age<1.1&&!quiet.matches){
+        ctx.save();
+        ctx.globalAlpha=.6*(1-age/1.1);
+        for(const [x,z] of camp.ash){
+          const p=project(x,age*2,z);
+          if(!p||!onScreen(p))continue;
+          for(let i=0;i<5;i++){
+            const angle=i*2.4+x+z;
+            text(':+*·.'[i],p.x+Math.sin(angle)*p.s*age,p.y-Math.cos(angle)*p.s*age,p.s*.48,gold);
+          }
+        }
+        ctx.restore();
+      }
+    }
+    else if(embers)bonfire(embers,ambientTime,focus.fade,actors,false);
+    for(const actor of actors){
+      if(!camp||actor.entity.z>=camp.z)hero(actor,attackAlpha,!!camp,camp?ambientTime:t);
+    }
     shots(frame.enemyProjectiles,true,1,false);
     post();
   }
-  return {draw,stain,reset,hit,crater,settings:fx,hurt(time){splitUntil=time+.18;}};
+  function rest(){splitUntil=glitchUntil=0;impacts.length=bossPulses.length=0;}
+  return {draw,stain,reset,rest,hit,crater,settings:fx,hurt(time){splitUntil=time+.18;}};
 }

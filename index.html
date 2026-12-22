@@ -7,6 +7,7 @@
   <title>RIFTBONK // ASCII ABYSS</title>
   <link rel="stylesheet" href="styles.css?v=55">
   <link rel="stylesheet" href="abyss.css?v=6">
+  <link rel="stylesheet" href="camp.css?v=2">
 </head>
 <body class="rtx-mode">
   <canvas id="game" aria-label="Игровая арена"></canvas>
@@ -34,7 +35,7 @@
           </div>
           <div class="menu-home-stats">
             <span id="bestTime">Рекорд: 00:00</span>
-            <span>5 оружий · 8 предметов</span>
+            <span>2–5 оружий · 3–8 предметов</span>
             <span>Автоатака · 30 минут хаоса</span>
           </div>
         </div>
@@ -73,7 +74,7 @@
           <button class="menu-route-card map-option selected" data-map="normal" data-menu-next="hero" type="button"><span class="route-icon cyan">◎</span><div><small>ОТКРЫТАЯ АРЕНА</small><b>ОБЫЧНАЯ</b><p>Дороги ведут во дворы крепостей. Реки можно переходить где угодно. Стены перекрывают путь и огонь.</p><em>Открытые дворы · реки и мосты</em></div><i>→</i></button>
           <button class="menu-route-card map-option maze-map" data-map="maze" data-menu-next="hero" type="button"><span class="route-icon amber">⌗</span><div><small>ЗАПУТАННЫЙ КОМПЛЕКС</small><b>ЛАБИРИНТ</b><p>Связная сеть тесных коридоров и тупиков. Стены меняют маршруты врагов и перекрывают огонь.</p><em>Узкие коридоры · безопасный спавн</em></div><i>→</i></button>
         </div>
-        <p class="menu-route-hint">Seed задаёт расположение укрытий. После победы над боссом их облик меняется, а проходы остаются на месте.</p>
+        <p class="menu-route-hint">Seed задаёт расположение укрытий. В начале нового цикла меняется облик мира, проходы остаются на месте.</p>
       </article>
 
       <article class="menu-page menu-route-page" data-menu-page="hero" aria-hidden="true">
@@ -86,20 +87,11 @@
           <button class="hero-card selected" data-hero="vanguard" data-menu-next="run" type="button">
             <span class="hero-orb cyan">◆</span><span class="hero-copy"><strong>ВАНГАРД</strong><small>Сбалансированный</small></span><span>130 HP · +1 пробитие · +15 брони</span><i>→</i>
           </button>
-          <button class="hero-card" data-hero="witch" data-menu-next="run" type="button">
-            <span class="hero-orb violet">✦</span><span class="hero-copy"><strong>ВЕДЬМА</strong><small>Стеклянная пушка</small></span><span>82 HP · урон ×1,45 · без брони</span><i>→</i>
-          </button>
-          <button class="hero-card" data-hero="runner" data-menu-next="run" type="button">
-            <span class="hero-orb amber">➤</span><span class="hero-copy"><strong>РАННЕР</strong><small>Скорость и крит</small></span><span>Скорость 8,8 · 15% крита</span><i>→</i>
-          </button>
           <button class="hero-card" data-hero="engineer" data-menu-next="run" type="button">
             <span class="hero-orb amber">⬡</span><span class="hero-copy"><strong>ИНЖЕНЕР</strong><small>Техника и зоны</small></span><span>Дроны · турель каждые 20с · +25% длительности</span><i>→</i>
           </button>
           <button class="hero-card" data-hero="pyromancer" data-menu-next="run" type="button">
             <span class="hero-orb red">♨</span><span class="hero-copy"><strong>ПИРОМАНТ</strong><small>Цепное горение</small></span><span>5 зарядов огня · взрывы · −20% неогненного урона</span><i>→</i>
-          </button>
-          <button class="hero-card" data-hero="necromancer" data-menu-next="run" type="button">
-            <span class="hero-orb violet">☠</span><span class="hero-copy"><strong>НЕКРОМАНТ</strong><small>Армия мертвецов</small></span><span>Каждые 25 убийств создают прислужника</span><i>→</i>
           </button>
           <button class="hero-card" data-hero="duelist" data-menu-next="run" type="button">
             <span class="hero-orb white">⌖</span><span class="hero-copy"><strong>ДУЭЛЯНТ</strong><small>Ручной фокус</small></span><span>+35% по захваченной цели · награда за убийство</span><i>→</i>
@@ -116,20 +108,8 @@
           <button class="hero-card" data-hero="voidwalker" data-menu-next="run" type="button">
             <span class="hero-orb violet">●</span><span class="hero-copy"><strong>ПУСТОТНИК</strong><small>Властелин зон</small></span><span>+25% урона в гравитации · убийства сокращают КД</span><i>→</i>
           </button>
-          <button class="hero-card" data-hero="gambler" data-menu-next="run" type="button">
-            <span class="hero-orb amber">◆</span><span class="hero-copy"><strong>АЗАРТНИК</strong><small>Случайный забег</small></span><span>Случайное оружие · редкие выборы · бонус и проклятие</span><i>→</i>
-          </button>
-          <button class="hero-card" data-hero="cursed" data-menu-next="run" type="button">
-            <span class="hero-orb pink">♛</span><span class="hero-copy"><strong>ПРОКЛЯТЫЙ</strong><small>Реликвия за риск</small></span><span>Босс-реликвия сразу · усиленные враги · 4 выбора</span><i>→</i>
-          </button>
-          <button class="hero-card" data-hero="riftwalker" data-menu-next="run" type="button">
-            <span class="hero-orb green">╾</span><span class="hero-copy"><strong>СКИТАЛЕЦ РАЗЛОМА</strong><small>Мастер геометрии</small></span><span>+18% урона · +12% скорости · +25 п. п. крита</span><i>→</i>
-          </button>
-          <button class="hero-card" data-hero="mimic" data-menu-next="run" type="button">
-            <span class="hero-orb white">◈</span><span class="hero-copy"><strong>МИМИК</strong><small>Кража атак</small></span><span>Собственная атака · копирует элит · только 4 оружия</span><i>→</i>
-          </button>
         </div>
-        <p class="menu-route-hint">Нажми на героя — перейдёшь к финальным параметрам.</p>
+        <p class="menu-route-hint">Герой определяет стартовое оружие и точку входа в общее древо.</p>
       </article>
 
       <article class="menu-page menu-run-page" data-menu-page="run" aria-hidden="true">
@@ -251,12 +231,12 @@
   <section id="codexModal" class="overlay codex-modal hidden" aria-modal="true" role="dialog" aria-labelledby="codexTitle">
     <div class="codex-box">
       <header class="codex-head">
-        <div><span class="eyebrow">[ SYS / ARCHIVE ]</span><h2 id="codexTitle">ЭНЦИКЛОПЕДИЯ</h2><p id="codexSummary">15 героев · 22 оружия · 22 эволюции</p></div>
+        <div><span class="eyebrow">[ SYS / ARCHIVE ]</span><h2 id="codexTitle">ЭНЦИКЛОПЕДИЯ</h2><p id="codexSummary">8 героев · 22 оружия · 22 эволюции</p></div>
         <button id="codexCloseBtn" class="terminal-back" type="button">[ESC] НАЗАД</button>
       </header>
       <div class="codex-toolbar">
         <div class="codex-tabs" role="tablist" aria-label="Раздел энциклопедии">
-          <button class="codex-tab" data-codex-tab="heroes" type="button" role="tab">ГЕРОИ <b id="codexHeroesCount">15</b></button>
+          <button class="codex-tab" data-codex-tab="heroes" type="button" role="tab">ГЕРОИ <b id="codexHeroesCount">8</b></button>
           <button class="codex-tab selected" data-codex-tab="weapons" type="button" role="tab">ОРУЖИЕ <b id="codexWeaponsCount">22</b></button>
           <button class="codex-tab" data-codex-tab="items" type="button" role="tab">ПРЕДМЕТЫ <b id="codexItemsCount">68</b></button>
           <button class="codex-tab" data-codex-tab="evolutions" type="button" role="tab">ЭВОЛЮЦИИ <b id="codexEvolutionsCount">22</b></button>
@@ -278,6 +258,7 @@
       <span id="arenaIndex">REALITY / 01</span><b id="arenaZoneName">NULL TEMPLE</b>
       <em id="arenaZoneTrail" aria-hidden="true"></em>
     </div>
+    <output id="rankNotice"></output>
     <div id="phaseNotice" hidden><span id="phaseMessage"></span><strong id="phaseName"></strong></div>
     <div class="topbar">
       <div class="entity-header"><b id="entityName"></b><span id="levelText">LV 1</span><span id="shieldText" aria-label="Щиты"></span></div>
@@ -506,10 +487,47 @@
   </section>
 
   <div id="mobileStick" class="mobile-stick"><div></div></div>
+  <section id="camp" hidden aria-label="Привал">
+    <div id="ember">
+      <small id="campCycle"></small>
+      <button id="campOpen">[ E ] Созвездие Бездны</button>
+      <p>Выйди из света, чтобы начать цикл</p>
+      <button id="campGo">Начать цикл ↗</button>
+      <button id="campQuit">В меню</button>
+    </div>
+    <div id="constellation" hidden role="dialog" aria-label="Созвездие Бездны">
+      <header>
+        <strong>✧ Созвездие Бездны</strong>
+        <b id="souls"></b>
+        <button id="campUndo">↺ Отменить</button>
+        <button id="campClose">К огню [Esc]</button>
+      </header>
+      <div id="atlas">
+        <svg id="sky" aria-label="Древо навыков"></svg>
+        <div class="map-tools">
+          <input type="search" id="starSearch" placeholder="Поиск навыка…" aria-label="Поиск навыка">
+          <button id="starNext" title="Следующий результат">↓</button>
+          <button id="outward" aria-label="Отдалить">−</button>
+          <button id="inward" aria-label="Приблизить">+</button>
+          <button id="starHome" title="Старт героя">⌂</button>
+          <button id="starAll" title="Всё древо">⛶</button>
+        </div>
+        <output id="starHint"></output>
+      </div>
+      <aside>
+        <div id="starInfo"></div>
+        <div id="campGear"></div>
+        <small id="training"></small>
+        <p>За уровень героя растёт ранг одной вещи. Снятые вещи сохраняют ранг. Неизрасходованные очки переходят в следующий цикл.</p>
+        <button id="campCodex">[ C ] Энциклопедия</button>
+      </aside>
+    </div>
+  </section>
   <script src="landscape.js?v=6"></script>
   <script src="realities.js?v=7"></script>
   <script src="scenery.js?v=6"></script>
-  <script src="abyss.js?v=10"></script>
-  <script src="game.js?v=123"></script>
+  <script src="abyss.js?v=12"></script>
+  <script src="camp.js?v=1"></script>
+  <script src="game.js?v=125"></script>
 </body>
 </html>

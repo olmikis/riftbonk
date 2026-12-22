@@ -95,7 +95,7 @@
   const lobbyReality={current:RiftRealities.themes[0],previous:null,changedAt:0};
   const omenLabel=$('#omenLabel');
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  function nextReality(defeated){
+  function nextReality(origin){
     const r=state.reality;
     if(!r)return;
     if(!r.deck.length){
@@ -108,7 +108,7 @@
       if(r.deck[last]===r.current)[r.deck[0],r.deck[last]]=[r.deck[last],r.deck[0]];
     }
     r.previous=r.current;
-    r.origin=defeated?{x:defeated.x,z:defeated.z}:null;
+    r.origin=origin?{x:origin.x,z:origin.z}:null;
     r.arrivals=[];
     r.current=r.deck.pop();
     r.changedAt=state.time;
@@ -120,7 +120,7 @@
     document.body.style.setProperty('--signal',world.accent);
     $('#arenaZoneName').textContent=world.name;
     $('#arenaSymbol').textContent=world.sigil;
-    $('#arenaIndex').textContent='REALITY / '+index;
+    $('#arenaIndex').textContent='ЦИКЛ / '+index;
     const visited=RiftRealities.themes.length-r.deck.length;
     $('#arenaZoneTrail').textContent='▪ '.repeat(visited-1)+'█'+' ░'.repeat(r.deck.length);
     $('#phaseMessage').textContent=r.previous?'ПЕРЕХОД  //  '+r.previous.name+'  →  '+world.name:'КАНАЛ ОТКРЫТ  //  '+world.name;
@@ -146,38 +146,24 @@
   const threatLabel=tier=>THREAT_NAMES[tier]||`Ω-${Math.max(1,tier-29)}`;
   const HEROES = {
     vanguard:{name:'ВАНГАРД',color:COLORS.cyan,maxHp:130,speed:7.2,armor:15,damage:1.1,crit:.05,pierce:2,starter:'blaster'},
-    witch:{name:'ВЕДЬМА',color:COLORS.violet,maxHp:82,speed:7,armor:0,damage:1.45,crit:.08,pierce:1,starter:'blaster'},
-    runner:{name:'РАННЕР',color:COLORS.amber,maxHp:105,speed:8.8,armor:5,damage:1.1,crit:.15,pierce:1,starter:'blaster'},
     engineer:{name:'ИНЖЕНЕР',color:COLORS.amber,maxHp:110,speed:6.8,armor:12,damage:1.05,crit:.05,pierce:1,duration:1.25,starter:'drone'},
     pyromancer:{name:'ПИРОМАНТ',color:COLORS.red,maxHp:96,speed:7.1,armor:3,damage:1.18,crit:.06,pierce:1,starter:'firetrail'},
-    necromancer:{name:'НЕКРОМАНТ',color:COLORS.violet,maxHp:92,speed:6.9,armor:4,damage:1.05,crit:.06,pierce:1,starter:'nanoswarm'},
     duelist:{name:'ДУЭЛЯНТ',color:COLORS.white,maxHp:104,speed:7.6,armor:6,damage:1.1,crit:.12,pierce:1,starter:'boomerang'},
     chronomancer:{name:'ХРОНОМАНТ',color:COLORS.cyan,maxHp:94,speed:7.2,armor:4,damage:.95,crit:.08,pierce:1,starter:'chrononeedles'},
     berserker:{name:'БЕРСЕРК',color:COLORS.red,maxHp:145,speed:7.4,armor:0,damage:1.1,crit:.08,pierce:1,starter:'saw'},
     guardian:{name:'СТРАЖ',color:COLORS.cyan,maxHp:165,speed:6.1,armor:28,damage:1,crit:.04,pierce:1,starter:'aura'},
     voidwalker:{name:'ПУСТОТНИК',color:COLORS.violet,maxHp:102,speed:7,armor:8,damage:1.1,crit:.06,pierce:1,projSpeed:.75,starter:'gravity'},
-    gambler:{name:'АЗАРТНИК',color:COLORS.amber,maxHp:100,speed:7.4,armor:5,damage:1.1,crit:.1,pierce:1,randomStarter:true},
-    cursed:{name:'ПРОКЛЯТЫЙ',color:COLORS.pink,maxHp:112,speed:7.2,armor:8,damage:1.18,crit:.08,pierce:1,starter:'blaster'},
-    riftwalker:{name:'СКИТАЛЕЦ РАЗЛОМА',color:COLORS.green,maxHp:106,speed:7.5,armor:8,damage:1.1,crit:.08,pierce:1,starter:'riftlance'},
-    mimic:{name:'МИМИК',color:COLORS.white,maxHp:118,speed:7.2,armor:10,damage:1.1,crit:.08,pierce:1,weaponSlots:4}
   };
   const HERO_BASE_DAMAGE_MULTIPLIER=1.15;
   const CODEX_HEROES = {
     vanguard:{icon:'◆',color:'#38f3ff',role:'СБАЛАНСИРОВАННЫЙ',summary:'Надёжный герой без ситуационных условий. Выдерживает ошибки и с самого начала прошивает дополнительную цель.',abilities:[['Усиленная база','130 HP, 15 брони и базовое пробитие 2 делают Вангарда самым ровным стартовым героем.'],['Без скрытых условий','У Вангарда нет отдельной активной способности или штрафа: все указанные характеристики работают постоянно.']],tags:['Выживаемость','Пробитие','Простой старт']},
-    witch:{icon:'✦',color:'#a56cff',role:'СТЕКЛЯННАЯ ПУШКА',summary:'Сразу получает высокий множитель урона, расплачиваясь самым маленьким запасом здоровья и отсутствием брони.',abilities:[['Запретная мощь','Множитель героя ×1,45 применяется ко всему оружию и большинству атакующих эффектов.'],['Хрупкость','Только 82 HP и 0 брони. Отдельной защиты или аварийной способности у Ведьмы нет.']],tags:['Высокий урон','Низкое HP','Риск']},
-    runner:{icon:'➤',color:'#ffbd3d',role:'СКОРОСТЬ И КРИТ',summary:'Мобильный герой с высокой стартовой скоростью и критическим шансом, удобный для постоянного кайтинга.',abilities:[['Фора в движении','Стартовая скорость 8,8 — одна из самых высоких среди героев.'],['Точный темп','15% базового шанса критического удара вместо стандартных 5–8%. Отдельных условных пассивов нет.']],tags:['Скорость','Криты','Кайтинг']},
     engineer:{icon:'⬡',color:'#ffbd3d',role:'ТЕХНИКА И ЗОНЫ',summary:'Усиливает автономное оружие, поддерживает дополнительный дрон и регулярно разворачивает временные турели.',abilities:[['Дополнительный дрон','Дроны-охотники всегда получают +1 дрон сверх количества от уровня оружия.'],['Автотурель','Первая турель появляется через 5 секунд, следующие — каждые 20 секунд. Турель существует 34 секунды; одновременно может быть не больше 2.'],['Огонь турели','Турель стреляет каждые 0,52 секунды. Базовый урон выстрела: 9 + 0,28 × уровень героя; урон дополнительно масштабируется глобальными бонусами.'],['Инженерный ресурс','Длительность всех подходящих атак, зон и временных эффектов изначально умножена на 1,25.']],tags:['Призывы','Автоматизация','Длительность']},
     pyromancer:{icon:'♨',color:'#ff3f68',role:'ЦЕПНОЕ ГОРЕНИЕ',summary:'Разгоняет огненный урон повторными попаданиями и превращает горящих врагов в цепочку взрывов.',abilities:[['Заряды огня','Каждое огненное попадание добавляет конкретному врагу 1 заряд, максимум 5. Каждый заряд после первого даёт +12% огненного урона: на 5 зарядах бонус составляет +48%.'],['Сброс зарядов','Если враг около 1,1 секунды не получает огненный урон, его заряды полностью исчезают. У каждого врага свой счётчик.'],['Цепное воспламенение','Убийство горящего врага с вероятностью 30% создаёт взрыв радиусом 3. Базовый урон: 18 + 0,25 × уровень героя. Взрывы не запускают новые взрывы напрямую.'],['Узкая специализация','Любой неогненный урон Пироманта умножается на 0,8. Огненными считаются Огненный след, Огнемёт и его горение, огонь от трупов и взрыв Пироманта.']],tags:['Огонь','Стаки','Цепные взрывы']},
-    necromancer:{icon:'☠',color:'#a56cff',role:'АРМИЯ МЕРТВЕЦОВ',summary:'Превращает накопленные убийства в самостоятельных прислужников, которые преследуют ближайшие цели.',abilities:[['Подъём мертвеца','Каждые 35 общих убийств появляется один прислужник в месте смерти врага.'],['Предел армии','Прислужник существует 30 секунд; одновременно разрешено не больше 8 прислужников. Старые исчезают при превышении лимита.'],['Атака прислужника','Базовый урон удара: 7 + 0,28 × уровень героя. Интервал атаки — 0,68 секунды; скорость преследования — 5,2. Урон получает глобальные модификаторы героя.']],tags:['Призывы','Убийства','Масштабирование от уровня']},
     duelist:{icon:'⌖',color:'#dcefff',role:'РУЧНОЙ ФОКУС',summary:'Максимально раскрывается при ручном захвате опасной цели и получает короткую награду за завершённую дуэль.',abilities:[['Условия дуэли','Весь урон по цели, захваченной ЛКМ, умножается на 1,35. Пока цель не захвачена, весь исходящий урон умножается на 0,9.'],['Награда за убийство','Убийство захваченной цели даёт на 5 секунд ×1,25 скорости движения и +25 процентных пунктов к шансу крита.'],['Возврат в авторежим','После смерти захваченной цели прицел автоматически возвращается к обычному выбору целей. ПКМ отменяет захват вручную.']],tags:['Захват цели','Боссы','Криты']},
     chronomancer:{icon:'⌛',color:'#38f3ff',role:'КОНТРОЛЬ ВРЕМЕНИ',summary:'Периодически останавливает наступающую толпу и ускоряет собственные атаки рядом с замедленными врагами.',abilities:[['Хроносфера','Первая сфера срабатывает через 8 секунд, следующие — каждые 30 секунд. Радиус 9; обычные враги получают замедление 65% на 4 секунды.'],['Сопротивление боссов','Боссы и мини-боссы ослабляют любой контроль, поэтому фактический эффект Хроносферы на них заметно меньше.'],['Темп против замедленных','Если в радиусе 14 находится хотя бы один замедленный враг, итоговый темп атак умножается на 1,18.']],tags:['Замедление','Контроль толпы','Темп атак']},
     berserker:{icon:'✺',color:'#ff3f68',role:'СИЛА ЧЕРЕЗ БОЛЬ',summary:'Становится опаснее с потерей здоровья, но сам получает больше урона и вынужден сражаться на грани.',abilities:[['Ярость','За каждые полные 10% недостающего здоровья исходящий урон повышается на 6%, вплоть до +60%.'],['Безумный темп','Темп атак растёт плавно с потерей здоровья и достигает +40% около нулевого HP.'],['Кровавое восстановление','При 50% HP и ниже получает +0,15% вампиризма с общим пределом до 5% HP/с.'],['Открытая защита','Весь входящий сырой урон умножается на 1,15 до применения брони.']],tags:['Низкое HP','Урон','Самолечение']},
     guardian:{icon:'⬣',color:'#38f3ff',role:'ЩИТ И КОНТРВОЛНА',summary:'Самый стойкий герой: полностью поглощает отдельные попадания, имеет уменьшенные хитбоксы и отвечает контрволной.',abilities:[['Два щита','Начинает с 2 зарядами. Каждый заряд поглощает одно попадание. Восстанавливается по одному заряду за 6 секунд без урона.'],['Контрволна','Когда ломается последний заряд, наносит всем врагам в радиусе 5,2 базовый урон 22 + 0,30 × уровень героя.'],['Уменьшенный хитбокс','Радиус попадания вражеских снарядов уменьшен с 0,58 до 0,44; добавка к дистанции вражеской ближней атаки — с 0,42 до 0,30.'],['Цена защиты','Высокие 165 HP и 28 брони компенсируются скоростью 6,1 и множителем урона ×1.']],tags:['Щиты','Броня','Малый хитбокс']},
     voidwalker:{icon:'●',color:'#a56cff',role:'ВЛАСТЕЛИН ЗОН',summary:'Собирает врагов Гравитационным колодцем, разрывает их уникальным Давлением пустоты и ускоряет следующий колодец убийствами.',abilities:[['Давление пустоты','Только у Пустотника его собственный колодец наносит урон раз в 0,45 секунды. Базовый урон тика: 9 + 2,5 × уровень Гравитационного колодца. Эволюция умножает его на 1,45.'],['Власть гравитации','Весь урон по врагу, находящемуся внутри собственного Гравитационного колодца, умножается на 1,25. Этот бонус усиливает и Давление пустоты.'],['Коллапс','Каждое убийство внутри собственного колодца немедленно сокращает текущую перезарядку Гравитационного колодца на 0,32 секунды.'],['Тяжёлые снаряды','Глобальная скорость снарядов изначально умножена на 0,75. Для всех остальных героев Гравитационный колодец по-прежнему наносит 0 урона.']],tags:['Притягивание','Урон по площади','Сокращение перезарядки']},
-    gambler:{icon:'◆',color:'#ffbd3d',role:'СЛУЧАЙНЫЙ ЗАБЕГ',summary:'Получает случайное стартовое оружие, чаще видит высокие редкости и раз в восемь уровней принимает бонус вместе с проклятием.',abilities:[['Случайный арсенал','Начинает с одним случайным оружием, способным наносить урон. Сохранение улучшения отключено: 0 удержаний вместо 2.'],['Смещённые редкости','Вес обычных улучшений ×0,55, редких ×1,15, эпических ×1,65, легендарных ×2,2. Это влияет на вес выбора, а не гарантирует редкость.'],['Бросок каждые 8 уровней','Получает один случайный бонус: +12% базового урона, ×1,10 темпа атак, +8 процентных пунктов крита или +1 снаряд. Максимум 12 бросков за забег.'],['Обязательное проклятие','Одновременно получает один штраф: −6% максимального HP, −6 брони, ×0,95 скорости или ×0,85 радиуса сбора. HP не опускается ниже 20; броня — ниже −20.']],tags:['Случайность','Редкость','Бонус и проклятие']},
-    cursed:{icon:'♛',color:'#ff4fa3',role:'РЕЛИКВИЯ ЗА РИСК',summary:'Начинает забег с уникальной босс-реликвией, но навсегда усиливает противников и играет с расширенным выбором награды босса.',abilities:[['Похищенная реликвия','В начале забега получает одну случайную доступную босс-реликвию. Она имеет один ранг и не занимает обычный слот предмета.'],['Проклятие мира','Множитель здоровья всех врагов повышается ещё на 18%, а их урон — ещё на 10% поверх выбранной сложности.'],['Расширенная награда','После победы над боссом выбирает одну реликвию из 4 вариантов вместо стандартных 3. Обычное повышение уровня по-прежнему показывает 3 варианта.']],tags:['Босс-реликвии','Высокий риск','Усиленные враги']},
-    riftwalker:{icon:'╾',color:'#63ff9a',role:'МАСТЕР ГЕОМЕТРИИ',summary:'Использует окружение или набранную инерцию, чтобы одновременно ускориться, повысить урон и повысить шанс критического удара.',abilities:[['Резонанс с препятствием','В лабиринте пассив включается рядом со стенами. Пока она активна: ×1,18 урона, ×1,12 скорости и +25 п. п. к шансу критического удара.'],['Обычная карта','На обычной карте пассив включается во время движения после заполнения инерции выше 80%. Полный заряд набирается примерно за 1,2 секунды непрерывного движения.'],['Потеря инерции','После остановки заряд постепенно исчезает примерно за 1,5 секунды; бонус отключается ниже порога активации.']],tags:['Препятствия','Движение','Гарантированный крит']},
-    mimic:{icon:'◈',color:'#dcefff',role:'КРАЖА АТАК',summary:'Не имеет обычного стартового оружия, зато постоянно использует встроенную автоатаку и периодически копирует опасных противников.',abilities:[['Эхо Мимика','Встроенная автоатака не занимает слот. Дальность 27, базовый урон 19 + 0,40 × уровень героя, перезарядка 0,82 / темп атак секунды; параметр снарядов увеличивает залп до 6.'],['Поиск образца','Первая попытка копирования происходит через 5 секунд, следующие — каждые 11 секунд. Целью может быть элита, мини-босс или босс в радиусе 30 и на прямой линии огня.'],['Украденная атака','По элите выпускает 3 + бонус снарядов, по мини-боссу или боссу — 6 + бонус снарядов. Базовый урон каждого: 31 + 0,65 × уровень героя; приоритет отдаётся боссам и мини-боссам.'],['Ограниченный арсенал','Доступно только 4 слота обычного оружия вместо 5. Если подходящей цели для копирования нет, одиннадцатисекундная перезарядка всё равно начинается заново.']],tags:['Встроенная атака','Элиты и боссы','Снаряды','4 слота оружия']}
   };
   const WEAPON_INFO = {
     blaster:{name:'Осколочный залп',icon:'✦',color:'cyan'},
@@ -591,7 +577,8 @@
       if(state.challenge==='ascended'){const arsenal=Object.keys(state.weapons).slice(0,currentWeaponSlotLimit());for(const id of Object.keys(state.weapons))state.weapons[id]=arsenal.includes(id)?8:0;for(const evolution of evolutionUpgrades)if(arsenal.includes(evolution.weapon))state.relics[evolution.id]=1;}
     });
   }
-  function currentWeaponSlotLimit(){return HEROES[state?.hero||selectedHero]?.weaponSlots||WEAPON_SLOT_LIMIT;}
+  function currentWeaponSlotLimit(){return state?.skills?.build.weaponCap??WEAPON_SLOT_LIMIT;}
+  function currentItemSlotLimit(){return state?.skills?.build.itemCap??ITEM_SLOT_LIMIT;}
   function applyHeroLoadout(){
     const hero=HEROES[state.hero]||HEROES.vanguard;for(const id of Object.keys(state.weapons))state.weapons[id]=0;let starter=hero.starter;
     if(hero.randomStarter){const pool=Object.keys(state.weapons).filter(id=>id!=='gravity');starter=pool[Math.floor(gameRandom()*pool.length)];state.stats.forge.holds=0;}
@@ -864,7 +851,7 @@
   function hasUpgradeSlot(item){
     if(item.type==='ОРУЖИЕ')return Boolean(state.weapons[item.id])||equippedWeaponIds().length<currentWeaponSlotLimit();
     if(!upgrades.includes(item)||item.type==='ЭВОЛЮЦИЯ')return true;
-    return upCount(item.id)>0||equippedItemIds().length<ITEM_SLOT_LIMIT;
+    return upCount(item.id)>0||equippedItemIds().length<currentItemSlotLimit();
   }
   const choicePool=kind=>kind==='totem'?totemUpgrades:kind==='endless'?endlessTotems:kind==='boss'||kind==='chest'?bossRelics:upgrades;
   const findChoiceItem=(id,kind)=>(kind==='level'?[...upgrades,...evolutionUpgrades,...riftResonanceUpgrades]:choicePool(kind)).find(item=>item.id===id);
@@ -880,7 +867,142 @@
   };
 
   // ---------- Run and UI ----------
+
+  // Apply the permanent part of the build once, when leaving the fire.
+  // Keep the live stats object, run counters, cooldowns and totem difficulty.
+  function equipConstellation(){
+    const sk=state.skills,b=sk.build,s=state.stats,relics=state.relics;
+    const base=defaultStats(state.hero,state.hardcore),fraction=s.hp/s.maxHp;
+    const oldShield=s.shieldMax;
+    if(state.hero==='guardian')base.shieldMax=2;
+    for(const id of Object.keys(state.weapons))state.weapons[id]=b.weapons.includes(id)?b.ranks[id]:0;
+    for(const u of upgrades)delete relics[u.id];
+    for(const e of evolutionUpgrades){
+      if(state.weapons[e.weapon]&&b.owned.includes(e.id))relics[e.id]=1;
+      else delete relics[e.id];
+    }
+    // Replay the same item formulas in a fresh stat block, without re-triggering heals.
+    try{
+      state.stats=base;state.rebuildingGear=true;
+      for(const u of upgrades){
+        if(!b.items.includes(u.id))continue;
+        for(let i=1;i<=b.ranks[u.id];i++){u.apply();relics[u.id]=i;}
+      }
+      for(const u of bossRelics)if(relics[u.id])u.apply();
+    }finally{state.stats=s;state.rebuildingGear=false;}
+    const bonuses=RiftCamp.bonuses(sk);
+    for(const [key,value] of Object.entries(bonuses)){
+      if(key==='power')base.damageMult+=base.baseDamage*value;
+      else if(['maxHp','speed','fireRate','pickup','duration','projSize'].includes(key))base[key]*=1+value;
+      else base[key]+=value;
+    }
+    const fields='damageMult fireRate speed maxHp armor pickup crit critMult projectiles pierce projSize projSpeed projectileDamage duration xpMult regen regenFraction echo critExplosion feedback blood levelPower execute thorns lifesteal killNova shieldMax dropLuck revives corpseFire desperation chainBonus bossSlayer crowdPower levelHeal burnPower inertiaFlywheel hunterAnchor thermoSiphon dischargeCap cryoCapillary emergencyTeleport pocketForge shardAccumulator blackPowder riftStabilizer gildedLure soulCollector reversedClock pursuitMark unstableDuplicator bloodContract cleanupProtocol';
+    for(const key of fields.split(' '))s[key]=base[key];
+    s.maxHp=state.hardcore?1:s.maxHp;
+    s.hp=s.maxHp*fraction;
+    s.shield=Math.min(s.shieldMax,s.shield+Math.max(0,s.shieldMax-oldShield));
+    s.revives=Math.max(0,(relics.revive||0)-sk.spentLives)+(relics.bossPhoenix&&!sk.phoenixSpent?1:0);
+    // Preserve accumulated bonuses in the pack without applying them there.
+    if(s.blood){s.bloodBonus=sk.storedBlood??s.bloodBonus;delete sk.storedBlood;}
+    else{sk.storedBlood??=s.bloodBonus;s.bloodBonus=0;}
+    if(s.levelPower){s.levelPowerBonus=sk.storedPower??s.levelPowerBonus;delete sk.storedPower;}
+    else{sk.storedPower??=s.levelPowerBonus;s.levelPowerBonus=0;}
+    if(!s.soulCollector)s.soulCharges=0;
+    if(!s.cleanupProtocol)s.cleanupStacks=0;
+    if(!s.pocketForge)s.forgeWeapons=[];
+    const events=state.balance?.events;
+    if(events){
+      events.push({type:'camp',time:state.time,cycle:sk.cycle,earned:sk.earned,points:b.points,owned:[...b.owned],weapons:[...b.weapons],items:[...b.items],ranks:{...b.ranks}});
+      for(const id of b.owned){
+        if(sk.nodes.get(id).kind==='evo'&&!events.some(e=>e.evolution&&e.id===id))
+          events.push({type:'choice',time:state.time,level:s.level,kind:'camp',id,rank:1,evolution:true});
+      }
+    }
+  }
+
+  function trainGear(){
+    const sk=state.skills,b=sk.build;
+    const available=ids=>ids.filter(id=>b.ranks[id]<sk.nodes.get(id).u.max);
+    const arms=available(b.weapons),items=available(b.items);
+    if(!arms.length&&!items.length)return false;
+    // Alternate categories, advancing the least trained gear first.
+    const pool=arms.length&&(!items.length||sk.turn%2===0)?arms:items;
+    const id=pool.reduce((a,d)=>b.ranks[a]<=b.ranks[d]?a:d);
+    const u=sk.nodes.get(id).u;
+    sk.turn++;
+    u.apply();
+    b.ranks[id]++;
+    if(sk.nodes.get(id).kind==='item')state.relics[id]=b.ranks[id];
+    sk.lastRank={name:u.name,rank:b.ranks[id],until:state.time+2.2};
+    state.balance?.events.push({type:'choice',kind:'auto',time:state.time,level:state.stats.level,id,rank:b.ranks[id]});
+    updateSlots();
+    return true;
+  }
+  function stopWalking(){keys={};resetFloatingStick();player.moving=false;}
+  function enterCamp(first=false){
+    const sk=state.skills;
+    if(!first)RiftCamp.award(sk,state.stats.level,state.endless,CHALLENGES[state.challenge]?.bossRush);
+    state.mode='camp';
+    const camp={radius:5.6,since:ambientTime,ash:state.campAsh||[],from:{x:player.x,z:player.z}};
+    state.campAsh=null;
+    abyss.rest();
+    placeOnOpenFloor(camp,player.x,player.z-2.15,.42,2);
+    if(dist2(player,camp)>16){camp.x=player.x;camp.z=player.z;}
+    state.camp=camp;
+    $('#hud').classList.add('hidden');
+    RiftCamp.show(state,{
+      icon:CODEX_HEROES[state.hero].icon,name:HEROES[state.hero].name,
+      stop:stopWalking,go:leaveCamp,quit:returnMenu,codex:openCodex,
+      chime:()=>audio.tone(620,.12,'triangle',.04)
+    });
+  }
+  function leaveCamp(){
+    if(state.mode!=='camp'||RiftCamp.editing())return;
+    const origin=state.camp,sk=state.skills;
+    RiftCamp.hide(true);
+    equipConstellation();
+    while(sk.bank>0&&trainGear())sk.bank--;
+    state.mode='playing';state.camp=null;
+    state.invuln=Math.max(state.invuln,1.15);
+    state.embers={x:origin.x,z:origin.z,radius:origin.radius,at:state.time,from:campView(origin)};
+    if(sk.cycle===1){
+      // Reveal the first world without consuming a second entry in the deck.
+      Object.assign(state.reality,{previous:state.reality.current,origin,changedAt:state.time});
+      for(let i=0;i<9;i++){
+        const e=spawnEnemy(i%4===0?'runner':'grunt'),a=i/9*TAU,d=10+(i%3)*2;
+        placeEnemy(e,player.x+Math.cos(a)*d,player.z+Math.sin(a)*d);
+      }
+    }else nextReality(origin);
+    $('#hud').classList.remove('hidden');
+    updateSlots();updateUI(true);audio.tone(110,.7,'triangle',.06);
+  }
+  function walkAtCamp(dt){
+    if(RiftCamp.editing()||!codexModal.classList.contains('hidden')||!devConsole.classList.contains('hidden'))return;
+    const {x,z}=currentInput();
+    player.moving=!!(x||z);
+    if(!player.moving)return;
+    player.dir=player.moveDir=Math.atan2(z,x);
+    moveWithObstacles(player,x*6*dt,z*6*dt,.52);
+    ensureMapObstacles(player.x,player.z);
+    if(dist2(player,state.camp)>=state.camp.radius**2)leaveCamp();
+  }
+  function finishEncounter(){
+    state.needsCamp=false;
+    state.campAsh=enemies.filter(e=>!e.dead&&dist2(e,player)<18**2).slice(0,120).map(e=>[e.x,e.z]);
+    const xp=gems.reduce((sum,g)=>sum+g.value,0);
+    if(xp)gainXP(xp);
+    enemies=[];activeStandards=[];projectiles=[];enemyProjectiles=[];gems=[];particles=[];
+    beams=[];zones=[];heroUnits=[];consumables=[];enemySpatialDirty=true;
+    state.hordeRemaining=state.hordeDuration=state.hordeSpawnBudget=state.hordeSpawnRate=0;
+    state.spawnClock=0;shake=0;clearCombatTexts();clearLocalTarget(false);
+    state.reality.arrivals=[];state.reality.ritual=null;
+    state.restPending=state.endless||state.time<runDuration()||state.bossIndex<scheduledBossTimes().length||state.milestoneIndex<guardianTimes.length;
+    stopWalking();
+  }
+
   function startGame() {
+    RiftCamp.hide();
+    if(!HEROES[selectedHero])selectedHero="vanguard";
     if(isCoop())closeCoop();
     resetFloatingStick();
     audio.init();
@@ -890,13 +1012,11 @@
     $('#menu').classList.remove('active');
     $('#hud').classList.remove('hidden');
     $('#endScreen').classList.add('hidden');$('#pauseScreen').classList.add('hidden');$('#choiceScreen').classList.add('hidden');$('#buildInspector').classList.add('hidden');
-    for(let i=0;i<9;i++){
-      const e=spawnEnemy(i%4===0?'runner':'grunt'),a=i/9*TAU,d=10+(i%3)*2;
-      placeEnemy(e,player.x+Math.cos(a)*d,player.z+Math.sin(a)*d);
-    }
-    updateSlots();updateUI(true);toast(`<b>${HEROES[state.hero].name}</b> · ${state.challengeName} · SEED ${state.seedCode}${state.startingBossRelic?`<br><small>Стартовая реликвия: ${state.startingBossRelic}</small>`:''}`,'#ffbd3d');audio.tone(440,.15,'sawtooth',.04);
+    state.skills=RiftCamp.create(state,upgrades,evolutionUpgrades);
+    enterCamp(true);
   }
   function returnMenu() {
+    RiftCamp.hide();
     if(isCoop())closeCoop();
     resetFloatingStick();
     document.body.style.removeProperty('--signal');
@@ -951,6 +1071,7 @@
   function renderRunDetails(stats){const detailStats=$('.end-detail-stats'),balanceLab=$('#balanceLab');$('#endDpsStat').classList.toggle('hidden',!TELEMETRY_ENABLED);detailStats.classList.toggle('telemetry-disabled',!TELEMETRY_ENABLED);balanceLab.classList.toggle('hidden',!TELEMETRY_ENABLED);if(TELEMETRY_ENABLED){stats.bestDps=Math.max(stats.bestDps||0,stats.dpsWindow||0);$('#endBestDps').textContent=Math.floor(stats.bestDps).toLocaleString('ru-RU');}$('#endCrits').textContent=Number(stats.criticalHits||0).toLocaleString('ru-RU');$('#endHealing').textContent=Math.floor(stats.healingDone||0).toLocaleString('ru-RU');$('#endBlocked').textContent=Math.floor(stats.damageBlocked||0).toLocaleString('ru-RU');const rows=Object.entries(stats.damageBySource||{}).filter(([,damage])=>damage>0).sort((a,b)=>b[1]-a[1]).slice(0,24),total=Math.max(1,rows.reduce((sum,[,damage])=>sum+damage,0));$('#damageBreakdown').innerHTML=rows.length?rows.map(([source,damage])=>`<div><span>${DAMAGE_SOURCE_NAMES[source]||source}</span><b>${Math.floor(damage).toLocaleString('ru-RU')}</b><i style="--share:${Math.max(.02,damage/total)}"></i><small>${Number(stats.killsBySource?.[source]||0).toLocaleString('ru-RU')} убийств</small></div>`).join(''):'<p>Урон ещё не был нанесён.</p>';renderEndlessRecords();if(TELEMETRY_ENABLED)renderBalanceLab(stats);}
   function endGame(win=false,fromNetwork=false) {
     if(state.mode==='end')return;
+    if(state.mode==='camp'){RiftCamp.hide();state.camp=null;}
     resetFloatingStick();
     if(state.balance?.sampleElapsed>0){state.balance.sampleClock=0;updateBalanceTelemetry(0);}
     state.mode='end';state.runWon=win;document.body.classList.remove('target-lock-active');$('#targetLockHud').classList.add('hidden');canvas.dataset.targetMode='auto';canvas.dataset.targetNid='';$('#buildInspector').classList.add('hidden');
@@ -972,10 +1093,11 @@
   function enterEndless(fromNetwork=false){
     if(state.endless)return;state.endless=true;state.overtime=false;state.spawnClock=0;state.endlessStartedAt=state.time;state.nextHorde=state.time+pacedDelay(105);state.endlessNextBoss=state.time+pacedDelay(45);state.endlessNextTotem=state.time+pacedDelay(2);state.runWon=false;state.mode=coopNet.mode==='guest'?'remote':'playing';$('#endScreen').classList.add('hidden');$('#continueEndlessBtn').classList.add('hidden');
     if(coopNet.mode!=='guest'){if(coopNet.mode==='host'&&!fromNetwork){sendCoop({type:'event',event:'continue-endless',time:state.time});sendRunState();sendSnapshot(true);}}
+    if(state.skills){enterCamp();return;}
     toast('<b>БЕСКОНЕЧНЫЙ РАЗЛОМ</b> · угроза ускоряется без ограничений','#63ffb0');audio.tone(52,.9,'sawtooth',.075);updateUI(true);
   }
   function updateEndless(){
-    if(!state.endless)return;if(state.time>=state.endlessNextBoss){spawnBoss();state.endlessNextBoss+=pacedDelay(180);}
+    if(!state.endless)return;if(state.time>=state.endlessNextBoss&&!encounterBusy()){spawnBoss();state.endlessNextBoss+=pacedDelay(180);}
     if(state.time>=state.endlessNextTotem){if(isCoopHost()){for(const actor of liveActors()){actor.pendingEndless=(actor.pendingEndless||0)+1;if(!actor.choice)withActor(actor,()=>openCompactChoice('endless'));}}else if(!isCoop()&&state.mode==='playing')openChoice('endless');state.endlessNextTotem+=pacedDelay(240);}
   }
   function pauseToggle() {
@@ -988,9 +1110,9 @@
   function emptySlotHTML(kind,name){return `<div class="slot ${kind} empty"><span class="icon">·</span><span class="tip">${name}</span></div>`;}
   function updateSlots() {
     if(!state.weapons)return;
-    const weaponLimit=currentWeaponSlotLimit(),weapons=Object.entries(state.weapons).filter(([,v])=>v).slice(0,weaponLimit),items=equippedItemIds().slice(0,ITEM_SLOT_LIMIT).map(id=>[id,upCount(id)]);
+    const weaponLimit=currentWeaponSlotLimit(),weapons=Object.entries(state.weapons).filter(([,v])=>v).slice(0,weaponLimit),items=equippedItemIds().slice(0,currentItemSlotLimit()).map(id=>[id,upCount(id)]);
     $('#weaponSlots').innerHTML=weapons.map(([id,v])=>{const evolution=evolutionUpgrades.find(item=>item.weapon===id&&state.relics[item.id]);return slotHTML(evolution?.icon||WEAPON_INFO[id].icon,evolution?'EVO':v,`weapon${evolution?' evolved':''}`,evolution?.name||WEAPON_INFO[id].name)}).join('')+Array.from({length:weaponLimit-weapons.length},()=>emptySlotHTML('weapon','Свободный слот оружия')).join('');
-    $('#itemSlots').innerHTML=items.map(([id,v])=>{const item=relicInfo(id);return slotHTML(item.icon,v,'item',item.name)}).join('')+Array.from({length:ITEM_SLOT_LIMIT-items.length},()=>emptySlotHTML('item','Свободный слот предмета')).join('');
+    $('#itemSlots').innerHTML=items.map(([id,v])=>{const item=relicInfo(id);return slotHTML(item.icon,v,'item',item.name)}).join('')+Array.from({length:currentItemSlotLimit()-items.length},()=>emptySlotHTML('item','Свободный слот предмета')).join('');
     $('#relicSlots').innerHTML=Object.entries(state.relics).filter(([id,v])=>{const item=relicInfo(id);return v&&item&&item.type==='РЕЛИКВИЯ БОССА'}).slice(-7).map(([id,v])=>{const item=relicInfo(id);return slotHTML(item.icon,v,'relic',item.name)}).join('');
     const activeTotems=Object.entries(state.totems).filter(([,v])=>v);
     $('#totemSlots').innerHTML=activeTotems.slice(-8).map(([id,v])=>{const t=[...totemUpgrades,...endlessTotems].find(x=>x.id===id);return t?`<span class="totem-pip" title="${t.name} ×${v}">${t.icon}</span>`:''}).join('');
@@ -1002,6 +1124,8 @@
   function setHudStyle(selector,property,value){const element=$(selector),next=String(value);if(element&&element.style[property]!==next)element.style[property]=next;}
   function updateUI(force=false) {
     if(!state.stats)return;const s=state.stats,slow=force||uiSlowTick<=0;
+    const rank=state.skills?.lastRank;
+    setHudText('#rankNotice',rank&&rank.until>state.time?'↑ '+rank.name+' · '+rank.rank:'');
     setHudText('#entityName',HEROES[state.hero]?.name||'ГЕРОЙ');
     setHudText('#shieldText',s.shieldMax?'[ '+s.shield+'/'+s.shieldMax+' ]':'');
     $('#hud').classList.toggle('hp-critical',s.hp/s.maxHp<=.25);
@@ -1074,7 +1198,7 @@
         '<p class="build-detail-description">'+inspectorEsc(item.desc())+'</p>'+
         inspectorDetailStats([['Базовый бонус опыта за ранг','+'+item.xpPoints+'%'],['Общий бонус всех тотемов','+'+codexNumber(totemBonus(state.totemPoints||0))+'%']]);
     }
-    const isBoss=entry.kind==='boss',isResonance=entry.kind==='resonance',impacts=isResonance?(item.preview||[]).map(([label])=>label):CODEX_ITEM_IMPACTS[item.id]||['Особый эффект'],note=CODEX_ITEM_NOTES[item.id],evolutions=evolutionUpgrades.filter(evolution=>evolution.requires===item.id),slot=isBoss?'Отдельный слот реликвии':isResonance?'Не занимает слот':'1 из 8 слотов предметов',maxRank=isResonance?'Без предела':String(item.max||1);
+    const isBoss=entry.kind==='boss',isResonance=entry.kind==='resonance',impacts=isResonance?(item.preview||[]).map(([label])=>label):CODEX_ITEM_IMPACTS[item.id]||['Особый эффект'],note=CODEX_ITEM_NOTES[item.id],evolutions=evolutionUpgrades.filter(evolution=>evolution.requires===item.id),slot=isBoss?'Отдельный слот реликвии':isResonance?'Не занимает слот':'1 слот предмета · от 3 до 8',maxRank=isResonance?'Без предела':String(item.max||1);
     return hero(`${rarity.label} · ${item.type||'ПРЕДМЕТ'} · РАНГ ${entry.level}${isResonance?'':`/${item.max||1}`}`,item.name,entry.icon)+`<p class="build-detail-description">${inspectorEsc(inspectorDescription(item))}</p><section class="build-detail-section"><h5>ХАРАКТЕРИСТИКИ</h5>${inspectorDetailStats([['Текущий ранг',String(entry.level)],['Максимальный ранг',maxRank],['Редкость',rarity.label],['Слот',slot]])}</section><section class="build-detail-section"><h5>ВЛИЯЕТ НА</h5>${inspectorDetailTags(impacts)}</section>${note?`<p class="build-detail-note">${inspectorEsc(note)}</p>`:''}${isResonance?'<p class="build-detail-note">Каждый ранг также усиливает всех текущих и будущих врагов: +0,5% здоровья и +0,1% скорости.</p>':''}${evolutions.length?`<p class="build-detail-note">Компонент эволюции: ${inspectorEsc(evolutions.map(evolution=>evolution.name).join(', '))}.</p>`:''}`;
   }
   function selectInspectorInventory(key){
@@ -1085,7 +1209,7 @@
   }
   function renderBuildInventory(actor){
     const {weaponEntries,itemEntries,specialEntries}=inspectorInventoryData(actor),allEntries=[...weaponEntries,...itemEntries,...specialEntries];inspectorInventoryEntries.clear();for(const entry of allEntries)inspectorInventoryEntries.set(entry.key,entry);
-    $('#inspectorWeaponCount').textContent=`${weaponEntries.length} / ${currentWeaponSlotLimit()}`;$('#inspectorItemCount').textContent=`${itemEntries.length} / ${ITEM_SLOT_LIMIT}`;
+    $('#inspectorWeaponCount').textContent=`${weaponEntries.length} / ${currentWeaponSlotLimit()}`;$('#inspectorItemCount').textContent=`${itemEntries.length} / ${currentItemSlotLimit()}`;
     const empty=label=>`<div class="build-inventory-empty">${label}</div>`;$('#inspectorWeaponList').innerHTML=weaponEntries.length?weaponEntries.map(inspectorInventoryCard).join(''):empty('ОРУЖИЯ ПОКА НЕТ');$('#inspectorItemList').innerHTML=itemEntries.length?itemEntries.map(inspectorInventoryCard).join(''):empty('ПРЕДМЕТОВ ПОКА НЕТ');$('#inspectorSpecialList').innerHTML=specialEntries.map(inspectorInventoryCard).join('');$('#inspectorSpecialGroup').classList.toggle('hidden',!specialEntries.length);
     $$('.build-inventory-card').forEach(card=>{const select=()=>selectInspectorInventory(card.dataset.inventoryKey);card.addEventListener('mouseenter',select);card.addEventListener('focus',select);card.addEventListener('click',event=>{event.preventDefault();select();});});
     if(!inspectorInventoryEntries.has(inspectorInventorySelected))inspectorInventorySelected=(itemEntries[0]||weaponEntries[0]||specialEntries[0])?.key||'';
@@ -1409,7 +1533,8 @@
     damage:[1,1.14,1.34,1.55,1.77,2,2.24],
     spawn:[2,4,7,10,13,16,18],
     level:[1,17,34,52,68,81,92],
-    boss:[1000,7500,26000,70000,155000,325000,470000]
+    boss:[1000,7500,26000,70000,155000,325000,470000],
+    campBoss:[1000,4900,21000,55000,127000,265000,375000]
   };
   function curveValue(values,t){
     const step=clamp(t/300,0,6),index=Math.min(5,Math.floor(step));
@@ -1431,7 +1556,10 @@
     const ramp=clamp((runTimelineTime(time)-600)/1200,0,1)*(state.difficulty?.rift??1);
     return {health:1+.22*ramp,damage:1+.14*ramp,spawn:1+.12*ramp,speed:1+.08*ramp};
   }
-  function scheduledBossTimes(){return CHALLENGES[state.challenge]?.bossRush?[180,480,780,1080,1380,1680]:[300,900,1500];}
+  function encounterBusy(){
+    return state.skills&&(state.needsCamp||enemies.some(e=>!e.dead&&(e.boss||e.miniboss)));
+  }
+  function scheduledBossTimes(){return CHALLENGES[state.challenge]?.bossRush?[180,480,780,1080,1380,1680]:state.skills?[300,900,1500,1800]:[300,900,1500];}
   // Keep the warning in game seconds even when the run timeline is accelerated.
   const guardianTimes=[600,1200];
   function approachingEncounter(){
@@ -1450,7 +1578,10 @@
   }
   function bossHealthBudget(){
     const t=runTimelineTime(),d=state.difficulty,age=Math.max(0,t-1800),challenge=CHALLENGES[state.challenge];
-    const base=curveValue(WAVE_CURVE.boss,t)*(1+age/480)**1.4;
+    // The first evolution is earned only after the first kill. Later, the
+    // slot costs delay the third and fourth weapons compared to random rolls.
+    const curve=state.skills&&state.challenge!=='ascended'?WAVE_CURVE.campBoss:WAVE_CURVE.boss;
+    const base=curveValue(curve,t)*(1+age/480)**1.4;
     const late=clamp((t-600)/1200,0,1);
     return (1000+(base-1000)*(d.scaling??1))*d.health*(d.bossHealth??1)
       *(1+late*((d.rift??1)-1)*.18)*(state.runPace==='rush' ? .62 : 1)*(challenge?.bossScale??1);
@@ -1654,10 +1785,13 @@
   function lifestealRate(s){return s.lifesteal+(state.hero==='berserker'&&s.hp<=s.maxHp*.5 ? .0015 : 0);}
   function lifestealLimit(s,rate=lifestealRate(s)){return rate>0?s.maxHp*Math.min(.05,.012+rate*4.75):0;}
   function healthRegen(s){return s.regen+s.maxHp*(s.regenFraction||0);}
-  function healPlayer(amount){const s=state.stats,before=s.hp;s.hp=Math.min(s.maxHp,s.hp+Math.max(0,amount));const healed=Math.max(0,s.hp-before);s.healingDone=(s.healingDone||0)+healed;if(healed>.05)queueCombatText('heal',player.x,player.z,1.95,healed,activeActorId||'player',false,2);return healed;}
+  function healPlayer(amount){const s=state.stats,before=s.hp;s.hp=Math.min(s.maxHp,s.hp+Math.max(0,amount));if(state.rebuildingGear)return 0;const healed=Math.max(0,s.hp-before);s.healingDone=(s.healingDone||0)+healed;if(healed>.05)queueCombatText('heal',player.x,player.z,1.95,healed,activeActorId||'player',false,2);return healed;}
   function gainXP(amount) {
     const s=state.stats;s.xp+=amount*s.xpMult;
-    while(s.xp>=s.xpNeed){s.xp-=s.xpNeed;s.level++;s.xpNeed=xpNeedForLevel(s.level);pendingLevels++;s.forgeWeapons=[];if(s.pocketForge&&s.level%5===0){const pool=Object.keys(state.weapons).filter(id=>state.weapons[id]>0);for(let i=pool.length-1;i>0;i--){const j=Math.floor(gameRandom()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}s.forgeWeapons=pool.slice(0,Math.min(s.pocketForge,pool.length));if(s.forgeWeapons.length)toast(`<b>КАРМАННАЯ КУЗНИЦА</b> · ${s.forgeWeapons.map(id=>WEAPON_INFO[id].name).join(', ')} +1 уровень`,'#ffbd3d');}if(s.levelPower&&s.level%5===0)s.levelPowerBonus=(s.levelPowerBonus||0)+s.baseDamage*s.levelPower*.02;if(state.hero==='gambler'&&s.level%8===0&&s.gamblerMilestone<12)applyGamblerMilestone();if(s.levelHeal)healPlayer((5+s.maxHp*.05)*s.levelHeal);}
+    while(s.xp>=s.xpNeed){s.xp-=s.xpNeed;s.level++;s.xpNeed=xpNeedForLevel(s.level);if(state.skills){
+        if(!trainGear())state.skills.bank=Math.min(5,state.skills.bank+1);
+      }else pendingLevels++;
+      s.forgeWeapons=[];if(s.pocketForge&&s.level%5===0){const pool=Object.keys(state.weapons).filter(id=>state.weapons[id]>0);for(let i=pool.length-1;i>0;i--){const j=Math.floor(gameRandom()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}s.forgeWeapons=pool.slice(0,Math.min(s.pocketForge,pool.length));if(s.forgeWeapons.length)toast(`<b>КАРМАННАЯ КУЗНИЦА</b> · ${s.forgeWeapons.map(id=>WEAPON_INFO[id].name).join(', ')} +1 уровень`,'#ffbd3d');}if(s.levelPower&&s.level%5===0)s.levelPowerBonus=(s.levelPowerBonus||0)+s.baseDamage*s.levelPower*.02;if(state.hero==='gambler'&&s.level%8===0&&s.gamblerMilestone<12)applyGamblerMilestone();if(s.levelHeal)healPlayer((5+s.maxHp*.05)*s.levelHeal);}
     if(pendingLevels>0&&state.mode==='playing'){
       if(isCoopHost())requestChoice('level');
       else if(!pendingChests)openChoice('level');
@@ -1693,7 +1827,7 @@
     const reward=finished?encounterReward(fight?.total||1):null;
     if(!fight||finished)dropGem(e,reward?.xp??1);
     dropConsumable(e);burst(e.x,e.z,e.boss||e.miniboss?COLORS.amber:e.elite?COLORS.violet:COLORS.white,e.boss||e.miniboss?32:e.elite?16:5,e.boss||e.miniboss?2:1);
-    if(finished)nextReality(e);
+    if(finished){if(state.skills)state.needsCamp=true;else nextReality(e);}
     if((e.boss||e.miniboss)&&state.balance)state.balance.events.push({type:e.boss?'boss_kill':'miniboss_kill',encounter:fight?.id,remaining:fight?.remaining,time:Number(state.time.toFixed(2)),nid:e.nid,kind:e.bossKind||e.type,name:e.bossName||e.type,ttk:Number(Math.max(0,state.time-(e.spawnedAt??state.time)).toFixed(2)),source});
     if(state.hero==='duelist'&&wasLocked){state.buffs.duelist=Math.max(state.buffs.duelist,5);toast('<b>ДУЭЛЬ ЗАВЕРШЕНА</b> · скорость и критический шанс усилены','#dcefff');}
     if(state.hero==='necromancer'&&s.kills%35===0){heroUnits.push({kind:'minion',owner:activeActorId,x:e.x,z:e.z,life:30,max:30,attackClock:.2,seed:gameRandom()*TAU});s.heroActivations=(s.heroActivations||0)+1;while(heroUnits.filter(unit=>unit.kind==='minion'&&unit.owner===activeActorId).length>8)heroUnits.splice(heroUnits.findIndex(unit=>unit.kind==='minion'&&unit.owner===activeActorId),1);burst(e.x,e.z,COLORS.violet,9,.65);}
@@ -1764,6 +1898,7 @@
     return dealt;
   }
   function hurtPlayer(raw,e,bossDamage=false) {
+    if(state.needsCamp&&!enemies.some(e=>!e.dead&&(e.boss||e.miniboss)))return;
     if(actorById(activeActorId)?.debugGod||state.invuln>0||state.buffs.immortal>0||state.mode!=='playing')return;const s=state.stats;
     if(s.shield>0){s.shield--;s.shieldClock=6;s.damageBlocked=(s.damageBlocked||0)+raw;queueCombatText('blocked',player.x,player.z,2.05,raw,activeActorId||'player',false,4);state.invuln=.35;toast(`<b>ЩИТ ПОГЛОТИЛ УДАР</b> · зарядов ${s.shield}/${s.shieldMax}`,'#38f3ff');burst(player.x,player.z,COLORS.cyan,8,.7);if(state.hero==='guardian'&&s.shield===0){const radius=5.2;zones.push({owner:activeActorId,x:player.x,z:player.z,radius,life:.48,max:.48,color:COLORS.cyan,kind:'pulse'});for(const enemy of enemyCandidates(player.x,player.z,radius))if(!enemy.dead&&dist2(player,enemy)<radius*radius)damageEnemy(enemy,22+s.level*.3,'guardianNova',false);toast('<b>КОНТРВОЛНА СТРАЖА</b> · щит разрушен','#38f3ff');}return;}
     if(s.shieldMax)s.shieldClock=6;
@@ -1773,7 +1908,10 @@
     if(actorById(activeActorId)?.local)abyss.hurt(state.time);const armorBlocked=Math.max(0,raw-damage);s.hp-=damage;s.damageTaken+=damage;s.damageBlocked=(s.damageBlocked||0)+armorBlocked;queueCombatText('incoming',player.x,player.z,2.08,damage,activeActorId||'player',false,5);if(armorBlocked>=Math.max(1,raw*.15))queueCombatText('blocked',player.x,player.z,1.72,armorBlocked,`${activeActorId||'player'}:armor`,false,3);s.resonanceStacks=Math.floor((s.resonanceStacks||0)/2);state.invuln=.45;shake=Math.min(1.1,shake+.5);$('#damageFlash').style.opacity='.75';setTimeout(()=>$('#damageFlash').style.opacity='0',80);audio.tone(115,.09,'sawtooth',.045);
     if(s.emergencyTeleport&&s.hp>0&&s.hp<=s.maxHp*.2&&s.teleportCooldown<=0){const away=e?Math.atan2(player.z-e.z,player.x-e.x):gameRandom()*TAU,distance=5.5+s.emergencyTeleport*.7;burst(player.x,player.z,COLORS.violet,10,.8);relocate(player,player.x+Math.cos(away)*distance,player.z+Math.sin(away)*distance,.52,true);s.teleportCooldown=Math.max(25,45-(s.emergencyTeleport-1)*5);state.invuln=Math.max(state.invuln,.8);burst(player.x,player.z,COLORS.cyan,10,.8);toast('<b>АВАРИЙНЫЙ ТЕЛЕПОРТ</b> · критическая угроза','#38f3ff');}
     if(s.thorns&&e&&s.hp>0)damageEnemy(e,s.thorns*(30+s.level*2+s.maxHp*.1),'thorns',false);
-    if(s.hp<=0&&s.revives>0){s.revives--;s.hp=0;healPlayer(s.maxHp*.6);state.buffs.immortal=4;toast('<b>ЗАПАСНАЯ РЕАЛЬНОСТЬ</b> отменила смерть','#ffbd3d');shake=1.4;}
+    if(s.hp<=0&&s.revives>0){s.revives--;if(state.skills){
+      if(state.skills.spentLives<(state.relics.revive||0))state.skills.spentLives++;
+      else state.skills.phoenixSpent=true;
+    }s.hp=0;healPlayer(s.maxHp*.6);state.buffs.immortal=4;toast('<b>ЗАПАСНАЯ РЕАЛЬНОСТЬ</b> отменила смерть','#ffbd3d');shake=1.4;}
     else if(s.hp<=0){s.hp=0;endGame(false);}
   }
   function nearestEnemies(x,z,range=99,count=1,exclude=[]) {
@@ -2156,7 +2294,7 @@
       const count=Math.min(waves,Math.max(0,cap-enemies.length));
       for(let i=0;i<count;i++)spawnEnemy();
     }
-    const bossTimes=scheduledBossTimes();if(state.bossIndex<bossTimes.length&&timeline>=bossTimes[state.bossIndex]){spawnBoss();state.bossIndex++;}
+    const bossTimes=scheduledBossTimes();if(state.bossIndex<bossTimes.length&&timeline>=bossTimes[state.bossIndex]&&!encounterBusy()){spawnBoss();state.bossIndex++;}
   }
   function updateGems(dt) {
     for(let i=gems.length-1;i>=0;i--){const g=gems[i];g.life-=dt;g.vx*=Math.pow(.02,dt);g.vz*=Math.pow(.02,dt);g.x+=g.vx*dt;g.z+=g.vz*dt;
@@ -2211,7 +2349,7 @@
   }
   function updateMilestones() {
     const times=guardianTimes,timeline=runTimelineTime();
-    while(state.milestoneIndex<times.length&&timeline>=times[state.milestoneIndex]){const stage=state.milestoneIndex;spawnMiniBoss(stage);triggerHorde(stage+1);state.milestoneIndex++;}
+    while(state.milestoneIndex<times.length&&timeline>=times[state.milestoneIndex]&&!encounterBusy()){const stage=state.milestoneIndex;spawnMiniBoss(stage);triggerHorde(stage+1);state.milestoneIndex++;}
   }
   function queueHorde(amount,duration=state.runPace==='rush'?11:14) {
     amount=Math.max(0,Math.floor(amount));if(!amount)return;
@@ -2250,9 +2388,11 @@
     if(state.stats.shield<state.stats.shieldMax){state.stats.shieldClock-=dt;if(state.stats.shieldClock<=0){state.stats.shield++;state.stats.shieldClock=6;toast(`<b>ЩИТ ВОССТАНОВЛЕН</b> · ${state.stats.shield}/${state.stats.shieldMax}`,'#38f3ff');}}
   }
   function update(dt) {
+    if(state.needsCamp&&!enemies.some(e=>!e.dead&&(e.boss||e.miniboss)))finishEncounter();
     if(!isCoop()&&!RiftRealities.transitionActive(state.reality,state.time)){
       const next=pendingChests>0?'boss':pendingLevels>0?'level':state.deferredChoices?.shift();
       if(next){openChoice(next);return;}
+      if(state.restPending){state.restPending=false;enterCamp();return;}
     }
     state.time+=dt;
     if(state.reality){
@@ -2289,9 +2429,33 @@
   }
 
   // ---------- Rendering ----------
+  const fireReturnSeconds=1.15;
+  function cameraEase(t){
+    const u=clamp(t,0,1);
+    return u*u*(3-2*u);
+  }
+  function campView(site){
+    // The arrival starts from a snapshot so walking cannot drag the camera.
+    const u=reducedMotion.matches?1:cameraEase((ambientTime-site.since)/.95);
+    return {x:lerp(site.from.x,site.x,u),z:lerp(site.from.z,site.z,u),weight:u};
+  }
+  function arenaView(){
+    if(state.mode==='menu')return {x:0,z:0,weight:0};
+    if(state.camp)return campView(state.camp);
+    const embers=state.embers;
+    if(embers){
+      const u=reducedMotion.matches?1:cameraEase((state.time-embers.at)/fireReturnSeconds);
+      if(u<1){
+        const from=embers.from;
+        return {x:lerp(from.x,player.x,u),z:lerp(from.z,player.z,u),weight:from.weight*(1-u),fade:1-u};
+      }
+      state.embers=null;
+    }
+    return {x:player.x,z:player.z,weight:0};
+  }
   function render(time) {
     resize();
-    const menu=state.mode==='menu',focus=menu?{x:0,z:0}:player;
+    const menu=state.mode==='menu',focus=arenaView();
     const reality=state.reality||lobbyReality;
     const omen=menu?null:approachingEncounter();
     const warning=omen?(omen.guardian?'СТРАЖ':'БОСС')+' · '+Math.ceil(omen.left)+' с':'';
@@ -2301,10 +2465,14 @@
     const showPhase=Boolean(state.reality)&&state.mode==='playing'&&sinceReveal>=0&&sinceReveal<2.75;
     const hidePhase=!showPhase;
     if(phaseNotice.hidden!==hidePhase)phaseNotice.hidden=hidePhase;
-    canvas.dataset.hero=menu?selectedHero:(state.hero||'vanguard');canvas.dataset.weaponLimit=String(menu?(HEROES[selectedHero]?.weaponSlots||WEAPON_SLOT_LIMIT):currentWeaponSlotLimit());canvas.dataset.heroUnits=String(heroUnits.length);canvas.dataset.heroActivations=String(state.stats?.heroActivations||0);canvas.dataset.mimicCopied=state.stats?.mimicCopied||'';canvas.dataset.adaptiveHealth=String(state.adaptive?.health||1);canvas.dataset.adaptiveTargetHealth=String(state.adaptive?.targetHealth||1);canvas.dataset.adaptiveDamage=String(state.adaptive?.damage||1);canvas.dataset.adaptiveSpeed=String(state.adaptive?.speed||1);canvas.dataset.expectedLevel=String(state.adaptive?.expectedLevel||1);canvas.dataset.adaptivePressure=String(state.adaptive?.pressure||0);canvas.dataset.adaptiveDominant=String(Boolean(state.adaptive?.dominant));
-    const eye=[focus.x,24,focus.z+20],lookTarget=[focus.x,0,focus.z],fov=.82;
+    canvas.dataset.hero=menu?selectedHero:(state.hero||'vanguard');canvas.dataset.weaponLimit=String(menu?(selectedChallenge==='ascended'?WEAPON_SLOT_LIMIT:2):currentWeaponSlotLimit());canvas.dataset.heroUnits=String(heroUnits.length);canvas.dataset.heroActivations=String(state.stats?.heroActivations||0);canvas.dataset.mimicCopied=state.stats?.mimicCopied||'';canvas.dataset.adaptiveHealth=String(state.adaptive?.health||1);canvas.dataset.adaptiveTargetHealth=String(state.adaptive?.targetHealth||1);canvas.dataset.adaptiveDamage=String(state.adaptive?.damage||1);canvas.dataset.adaptiveSpeed=String(state.adaptive?.speed||1);canvas.dataset.expectedLevel=String(state.adaptive?.expectedLevel||1);canvas.dataset.adaptivePressure=String(state.adaptive?.pressure||0);canvas.dataset.adaptiveDominant=String(Boolean(state.adaptive?.dominant));
+    // Zoom through the lens so floor, sprites and the exit ring scale together.
+    const aspect=canvas.width/canvas.height;
+    const zoom=lerp(1,clamp(aspect*1.94,1,2.24),focus.weight);
+    const fov=zoom===1 ? .82 : 2*Math.atan(Math.tan(.41)/zoom);
+    const eye=[focus.x,24,focus.z+20],lookTarget=[focus.x,0,focus.z];
     if(!menu&&shake>0){const amount=shake*SCREEN_SHAKE_SCALE*abyss.settings.shake/100;eye[0]+=rand(amount,-amount);eye[1]+=rand(amount*.4,-amount*.4);eye[2]+=rand(amount,-amount);shake=Math.max(0,shake-.055);}
-    const vp=mat4Multiply(mat4Perspective(fov,canvas.width/canvas.height,.1,110),mat4LookAt(eye,lookTarget));
+    const vp=mat4Multiply(mat4Perspective(fov,aspect,.1,110),mat4LookAt(eye,lookTarget));
     lastViewProjection=vp;
     const frame=collectVisibleFrame(vp,menu);
     const renderActors=menu?[]:coopActors.filter(actor=>actor.connected&&actor.stats.hp>0);
@@ -2314,6 +2482,7 @@
       const playerAttackAlpha=(playerAttacksFaded?ATTACK_OVERLOAD_ALPHA:1)*attackOpacity;
     abyss.draw({
       vp,focus,frame,menu,reality,omen,actors:renderActors,
+      camp:state.camp,embers:state.embers,ambientTime,
       landscape:menu||state.coop?null:landscape,
       obstacles:menu?[]:nearbyObstacles(focus.x,focus.z,Math.max(50,23*canvas.width/canvas.height)),
       seconds:menu?time*.001:state.time, attackAlpha:playerAttackAlpha,
@@ -2324,7 +2493,7 @@
 
   function loop(now) {
     const dt=Math.min(.05,(now-last)/1000||0);last=now;ambientTime+=dt;
-    if(state.mode==='playing')update(dt);else if(state.mode==='remote')updateGuest(dt);else if(state.mode==='menu')player={x:0,z:0,y:0};
+    if(state.mode==='playing')update(dt);else if(state.mode==='camp')walkAtCamp(dt);else if(state.mode==='remote')updateGuest(dt);else if(state.mode==='menu')player={x:0,z:0,y:0};
     render(now);requestAnimationFrame(loop);
   }
 
@@ -2354,7 +2523,7 @@
   function codexEntries(tab=codexTab){
     if(tab==='heroes')return Object.entries(CODEX_HEROES).map(([id,data])=>({id,name:HEROES[id].name,type:'ГЕРОЙ',max:1,...data,codexColor:data.color}));
     if(tab==='weapons')return upgrades.filter(item=>item.type==='ОРУЖИЕ');
-    if(tab==='items')return [...upgrades.filter(item=>item.type!=='ОРУЖИЕ'),...bossRelics,...riftResonanceUpgrades,...totemUpgrades,...endlessTotems];
+    if(tab==='items')return [...upgrades.filter(item=>item.type!=='ОРУЖИЕ'),...bossRelics,...totemUpgrades,...endlessTotems];
     return evolutionUpgrades;
   }
   function codexDescription(item){try{return item.desc?.()||''}catch(_error){return ''}}
@@ -2365,7 +2534,7 @@
   const codexMultiplier=value=>`×${codexNumber(value)}`;
   function codexHeroStats(item){
     const hero=HEROES[item.id],starter=hero.randomStarter?'Случайное атакующее оружие (21 вариант)':hero.starter?`${WEAPON_INFO[hero.starter]?.name||hero.starter} · уровень 1`:'Собственная автоатака · слот не занимает';
-    return [['Стартовое оружие',starter],['Здоровье',`${hero.maxHp} HP`],['Глобальный урон',codexMultiplier(hero.damage*HERO_BASE_DAMAGE_MULTIPLIER)],['Скорость движения',codexNumber(hero.speed)],['Броня',String(hero.armor)],['Шанс крита',`${Math.round(hero.crit*100)}%`],['Множитель крита','×2'],['Базовые снаряды','1'],['Базовое пробитие',String(hero.pierce)],['Темп атак',codexMultiplier(hero.fireRate||1)],['Размер атак','×1'],['Скорость снарядов',codexMultiplier(hero.projSpeed||1)],['Длительность эффектов',codexMultiplier(hero.duration||1)],['Радиус сбора','4'],['Слоты билда',`${hero.weaponSlots||WEAPON_SLOT_LIMIT} оружий · ${ITEM_SLOT_LIMIT} предметов`]];
+    return [['Начальная ветка',RiftCamp.branch(item.id)],['Стартовое оружие',starter],['Здоровье',`${hero.maxHp} HP`],['Глобальный урон',codexMultiplier(hero.damage*HERO_BASE_DAMAGE_MULTIPLIER)],['Скорость движения',codexNumber(hero.speed)],['Броня',String(hero.armor)],['Шанс крита',`${Math.round(hero.crit*100)}%`],['Множитель крита','×2'],['Базовые снаряды','1'],['Базовое пробитие',String(hero.pierce)],['Темп атак',codexMultiplier(hero.fireRate||1)],['Размер атак','×1'],['Скорость снарядов',codexMultiplier(hero.projSpeed||1)],['Длительность эффектов',codexMultiplier(hero.duration||1)],['Радиус сбора','4'],['Слоты билда','2–5 оружий · 3–8 предметов']];
   }
   function codexSearchText(item,tab){
     const weapon=CODEX_WEAPONS[item.id],evolutionStats=CODEX_EVOLUTION_STATS[item.id]||[],required=tab==='evolutions'?codexRequiredItem(item):null,base=tab==='evolutions'?codexWeaponItem(item.weapon):null,impacts=CODEX_ITEM_IMPACTS[item.id]||[];
@@ -2415,13 +2584,13 @@
       (evolution?`<section class="codex-section"><h4>ЭВОЛЮЦИЯ</h4><div class="codex-links">${codexLink('evolutions',evolution.id,evolution.icon,evolution.name,`8-й уровень + ${required?.name||'нужный предмет'}`)}</div></section>`:'');
   }
   function renderCodexItem(item){
-    const rarity=codexRarity(item),isBoss=bossRelics.includes(item),isResonance=riftResonanceUpgrades.includes(item),impacts=item.xpPoints?['Сложность','Опыт']:isResonance?(item.preview||[]).map(([label])=>label):CODEX_ITEM_IMPACTS[item.id]||['Особый эффект'],note=item.xpPoints?'Бонусы опыта тотемов складываются. Часть сверх 20% делится пополам.':CODEX_ITEM_NOTES[item.id],evolutions=evolutionUpgrades.filter(entry=>entry.requires===item.id),unlockRequirement=itemUnlockRequirementText(item),rules=[['Максимальный ранг',isResonance?'Без предела':String(item.max)],['Редкость',rarity.label],['Слот',isBoss?'Отдельная босс-реликвия':isResonance?'Не занимает слот':'1 из 8 слотов предметов'],['Повторный выбор',isResonance?'Всегда повышает ранг':item.max===1?'Не повышается':'Повышает ранг']];
+    const rarity=codexRarity(item),isBoss=bossRelics.includes(item),isResonance=riftResonanceUpgrades.includes(item),impacts=item.xpPoints?['Сложность','Опыт']:isResonance?(item.preview||[]).map(([label])=>label):CODEX_ITEM_IMPACTS[item.id]||['Особый эффект'],note=item.xpPoints?'Бонусы опыта тотемов складываются. Часть сверх 20% делится пополам.':CODEX_ITEM_NOTES[item.id],evolutions=evolutionUpgrades.filter(entry=>entry.requires===item.id),unlockRequirement=itemUnlockRequirementText(item),rules=[['Максимальный ранг',isResonance?'Без предела':String(item.max)],['Редкость',rarity.label],['Слот',isBoss?'Отдельная босс-реликвия':isResonance?'Не занимает слот':'1 слот предмета · от 3 до 8'],['Рост ранга',isResonance||item.xpPoints?'За выбор':item.max===1?'Один ранг':'Автоматически в бою']];
     if(item.xpPoints){
       rules[2]=['Слот','Не занимает слот'];
       rules.push(['Базовый бонус опыта за ранг','+'+item.xpPoints+'%']);
     }
     if(isResonance)rules.push(['Появляется после','Исчерпания обычных улучшений и эволюций']);
-    if(unlockRequirement)rules.push(['Появляется после',unlockRequirement]);
+    if(unlockRequirement)rules.push(['Сочетается с',unlockRequirement]);
     codexDetail.style.setProperty('--codex-color',rarity.color);
     codexDetail.innerHTML=codexHero(item,codexDescription(item))+
       `<section class="codex-section"><h4>ПРАВИЛА ПРЕДМЕТА</h4>${codexStats(rules)}</section>`+
@@ -2433,7 +2602,7 @@
     const rarity=codexRarity(item),weapon=codexWeaponItem(item.weapon),required=codexRequiredItem(item),changes=CODEX_EVOLUTION_STATS[item.id]||[];
     codexDetail.style.setProperty('--codex-color',rarity.color);
     codexDetail.innerHTML=codexHero(item,codexDescription(item))+
-      `<section class="codex-section"><h4>УСЛОВИЕ ЭВОЛЮЦИИ</h4><div class="codex-effect"><b>${codexEsc(weapon?.name||item.weapon)}</b> должен достигнуть 8-го уровня, а <b>${codexEsc(required?.name||item.requires)}</b> — находиться в текущем билде. Эволюция имеет строго один ранг.</div></section>`+
+      `<section class="codex-section"><h4>УСЛОВИЕ ЭВОЛЮЦИИ</h4><div class="codex-effect"><b>${codexEsc(weapon?.name||item.weapon)}</b> должен достигнуть 8-го уровня, а <b>${codexEsc(required?.name||item.requires)}</b> — быть изучен. Потрать 3 очка на узел эволюции у костра. Предмет можно снять.</div></section>`+
       `<section class="codex-section"><h4>ИЗМЕНЕНИЯ ОРУЖИЯ</h4>${codexStats(changes.map((value,index)=>[`Модификатор ${String(index+1).padStart(2,'0')}`,value]))}</section>`+
       `<section class="codex-section"><h4>СВЯЗАННЫЕ ЗАПИСИ</h4><div class="codex-links">${codexLink('weapons',weapon.id,weapon.icon,weapon.name,'Базовое оружие')}${codexLink('items',required.id,required.icon,required.name,'Требуемый предмет')}</div></section>`;
   }
@@ -2723,7 +2892,17 @@ clear                        очистить консоль`;
       else if(command==='xp'){const amount=number(1,NaN);if(!Number.isFinite(amount)||amount<=0)throw Error('Пример: xp 1000');gainXP(amount);text=`Выдано опыта: ${amount}`;}
       else if(command==='gear'){const mode=(tokens[1]||'test').toLowerCase();if(!['test','broken','reset'].includes(mode))throw Error('Допустимо: gear test, gear broken, gear reset');resetDebugBuild(mode,actor);text=mode==='reset'?'Билд сброшен':mode==='broken'?'Выдан максимально сломанный билд':'Выдан тестовый билд';}
       else if(command==='weapon'){const id=(tokens[1]||'').toLowerCase(),level=Math.floor(clamp(number(2,1),0,99)),limit=currentWeaponSlotLimit();if(id==='all'){const arsenal=Object.keys(state.weapons).slice(0,limit);for(const key of Object.keys(state.weapons))state.weapons[key]=level>0&&arsenal.includes(key)?level:0;text=`Заполнены ${limit} слотов оружия: уровень ${level}`;}else{if(!(id in state.weapons))throw Error(`Неизвестное оружие. Доступно: ${Object.keys(state.weapons).join(', ')}`);if(level>0&&!state.weapons[id]&&equippedWeaponIds().length>=limit)throw Error(`Все ${limit} слотов оружия заняты`);state.weapons[id]=level;text=`${id}: уровень ${level}`;}}
-      else if(command==='hero'){const id=(tokens[1]||'').toLowerCase();if(!HEROES[id])throw Error(`Доступно: ${Object.keys(HEROES).join(', ')}`);if(state.heroCursedApplied){state.difficulty.health/=1.18;state.difficulty.damage/=1.1;state.heroCursedApplied=false;}state.hero=id;actor.hero=id;state.stats=defaultStats(id,state.hardcore);state.weapons=freshWeapons();state.cooldowns=freshCooldowns();state.relics={};state.buffs=freshBuffs();heroUnits=heroUnits.filter(unit=>unit.owner!==activeActorId);pendingLevels=0;pendingChests=0;currentChoices=[];applyHeroLoadout();text=`Герой переключён: ${HEROES[id].name} · старт ${equippedWeaponIds().map(weapon=>WEAPON_INFO[weapon].name).join(', ')||'собственная атака'}`;}
+      else if(command==='hero'){const id=(tokens[1]||'').toLowerCase();if(!HEROES[id])throw Error(`Доступно: ${Object.keys(HEROES).join(', ')}`);if(state.heroCursedApplied){state.difficulty.health/=1.18;state.difficulty.damage/=1.1;state.heroCursedApplied=false;}state.hero=id;actor.hero=id;state.stats=defaultStats(id,state.hardcore);state.weapons=freshWeapons();state.cooldowns=freshCooldowns();state.relics={};state.buffs=freshBuffs();heroUnits=heroUnits.filter(unit=>unit.owner!==activeActorId);pendingLevels=0;pendingChests=0;currentChoices=[];applyHeroLoadout();
+        if(state.skills){
+          const {cycle}=state.skills;
+          state.skills=null;
+          applyChallengeLoadout();
+          state.skills=RiftCamp.create(state,upgrades,evolutionUpgrades);
+          state.skills.cycle=cycle;
+          if(state.mode==='camp')enterCamp(true);
+          else equipConstellation();
+        }
+        text=`Герой переключён: ${HEROES[id].name} · старт ${equippedWeaponIds().map(weapon=>WEAPON_INFO[weapon].name).join(', ')||'собственная атака'}`;}
       else if(command==='herocheck'){const before=s.heroActivations||0;if(state.hero==='engineer'||state.hero==='chronomancer'){s.heroClock=0;updateHeroMechanics(0);}else if(state.hero==='necromancer'){s.kills=34;const target=spawnEnemy('grunt',false,false);placeEnemy(target,player.x+3,player.z);target.hp=1;target.maxHp=1;damageEnemy(target,2,'normal',false,true);}else if(state.hero==='voidwalker'){const target=spawnEnemy('grunt',false,false),hp=target.hp;placeEnemy(target,player.x+3,player.z);zones.push({owner:activeActorId,weapon:'gravity',evolved:hasEvolution('gravity'),x:target.x,z:target.z,radius:4,life:2,max:2,color:COLORS.violet,kind:'gravity',tick:0});updateZones(0);if(target.hp<hp)s.heroActivations=(s.heroActivations||0)+1;}else if(state.hero==='mimic'){const target=spawnEnemy('warden',false,false);target.elite=true;placeEnemy(target,player.x+7,player.z);s.mimicSpecialClock=0;updateHeroMechanics(0);}else{s.heroActivations=(s.heroActivations||0)+1;}const activated=(s.heroActivations||0)>before;if(!activated)throw Error(`Пассив ${HEROES[state.hero].name} не сработал`);text=`${HEROES[state.hero].name} · способность OK · активаций ${s.heroActivations}`;}
       else if(command==='item'){const id=tokens[1],count=Math.floor(clamp(number(2,1),1,99)),upgrade=upgrades.find(item=>item.id===id);if(!upgrade)throw Error('Неизвестный id. Введите items');if(!hasUpgradeSlot(upgrade))throw Error(upgrade.type==='ОРУЖИЕ'?`Все ${currentWeaponSlotLimit()} слотов оружия заняты`:`Все ${ITEM_SLOT_LIMIT} слотов предметов заняты`);let granted=0;for(let i=0;i<count;i++){const level=upgrade.level?upgrade.level():upCount(upgrade.id);if(level>=(upgrade.max||99)||upgrade.when&&!upgrade.when())break;upgrade.apply();state.relics[upgrade.id]=(state.relics[upgrade.id]||0)+1;granted++;}text=`${upgrade.name}: выдано рангов ${granted}`;}
       else if(command==='unlock'){const id=tokens[1]||'',upgrade=upgrades.find(item=>item.id===id&&ITEM_UNLOCK_RULES[item.id]);if(!upgrade)throw Error(`Предмет с условием не найден. Доступно: ${Object.keys(ITEM_UNLOCK_RULES).join(', ')}`);const available=itemUnlockedForBuild(upgrade);text=`${upgrade.name}: ${available?'ДОСТУПЕН':'ЗАБЛОКИРОВАН'} · требуется ${itemUnlockRequirementText(upgrade)}`;}
@@ -2759,6 +2938,7 @@ clear                        очистить консоль`;
     if(e.code==='Backquote'){e.preventDefault();toggleDevConsole();return;}
     if(!devConsole.classList.contains('hidden')){if(e.code==='Escape'){e.preventDefault();toggleDevConsole(false);}return;}
     if(!codexModal.classList.contains('hidden')){codexKeys(e);return;}
+    if(state.mode==='camp'&&(RiftCamp.key(e)||(e.repeat&&!keys[e.code])))return;
     if(!customModal.classList.contains('hidden')){if(e.code==='Escape')closeCustomDifficulty();return;}
     if(!coopModal.classList.contains('hidden')){if(e.code==='Escape')closeCoopModal();return;}
     if(e.code==='Escape'&&state.mode==='menu'&&menuPage!=='home'){e.preventDefault();menuBack();return;}
@@ -2809,6 +2989,10 @@ clear                        очистить консоль`;
   }
   $$('[data-menu-go]').forEach(button=>button.addEventListener('click',()=>showMenuPage(button.dataset.menuGo)));
   $$('[data-menu-back]').forEach(button=>button.addEventListener('click',menuBack));
+  for(const card of $$('.hero-card')){
+    const branch=RiftCamp.branch(card.dataset.hero);
+    card.querySelector('.hero-copy small').textContent='✧ '+branch;
+  }
   $$('.hero-card').forEach(card=>card.addEventListener('click',()=>{selectedHero=card.dataset.hero;$$('.hero-card').forEach(c=>c.classList.toggle('selected',c===card));syncMenuSummary();audio.init();audio.tone(300,.05,'triangle',.02);if(card.dataset.menuNext)setTimeout(()=>showMenuPage(card.dataset.menuNext),90);}));
   $$('.difficulty-option').forEach(option=>option.addEventListener('click',()=>option.dataset.difficulty==='custom'?openCustomDifficulty():selectDifficulty(option.dataset.difficulty)));
   function selectRunPace(mode,sound=true){selectedRunPace=RUN_PACES[mode]?mode:'standard';$$('.pace-option').forEach(option=>option.classList.toggle('selected',option.dataset.pace===selectedRunPace));try{localStorage.setItem('riftRunPace',selectedRunPace)}catch(_error){}loadBest();if(sound){audio.init();audio.tone(selectedRunPace==='rush'?690:360,.12,'triangle',.028);}}
@@ -2832,7 +3016,7 @@ clear                        очистить консоль`;
   function syncFloatingStickDebug(active){canvas.dataset.mobileStickActive=String(active);canvas.dataset.mobileInputX=touchMove.x.toFixed(3);canvas.dataset.mobileInputZ=touchMove.z.toFixed(3);}
   function floatingStickBlockedTarget(target){return Boolean(target?.closest?.('button,a,input,select,textarea,label,[role="button"],[contenteditable="true"],.overlay,.menu,.dev-console,.build-inspector,.coop-choice-panel'))}
   function startFloatingStick(event){
-    if(event.pointerType!=='touch'||floatingStickPointer!==null||!['playing','remote'].includes(state.mode)||floatingStickBlockedTarget(event.target))return;
+    if(event.pointerType!=='touch'||floatingStickPointer!==null||RiftCamp.editing()||!['playing','remote','camp'].includes(state.mode)||floatingStickBlockedTarget(event.target))return;
     floatingStickPointer=event.pointerId;floatingStickX=event.clientX;floatingStickY=event.clientY;touchMove={x:0,z:0};document.body.classList.add('touch-input');stick.style.left=`${floatingStickX}px`;stick.style.top=`${floatingStickY}px`;stick.classList.add('active');nub.style.transform='translate(0px,0px)';syncFloatingStickDebug(true);event.preventDefault();
   }
   function moveFloatingStick(event){

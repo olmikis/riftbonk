@@ -1,0 +1,94 @@
+#hud #rankNotice{position:absolute;top:66%;left:50%;transform:translateX(-50%);white-space:nowrap;font:bold clamp(11px,1vw,15px) var(--terminal);color:#ffd593;text-shadow:1px 1px 2px #000,-1px -1px 2px #000;pointer-events:none}
+#camp, #camp * {box-sizing:border-box}
+#camp [hidden],#camp[hidden]{display:none!important}
+#camp{
+  --ash:#a29d91;--coal:#0d0e10;--line:#37352e;--flame:#ffca76;
+  position:fixed;inset:0;z-index:39;pointer-events:none;
+  color:#e7dfd1;font:14px/1.5 Consolas,"Courier New",monospace;
+}
+#camp button,#camp input{
+  border-radius:0;box-shadow:none;background:#101012;color:#f3dec2;font:inherit;
+  letter-spacing:.03em;padding:.52em .85em;border:1px solid #554530;cursor:pointer;min-width:0;
+}
+#camp button:hover:not(:disabled),#camp button:focus-visible,#camp input:focus{
+  color:#fff1cf;background:#322117;border-color:var(--flame);outline:none;
+}
+#camp button:disabled{opacity:.52;cursor:default}
+#camp small,#camp header strong,#campOpen{letter-spacing:.13em;text-transform:uppercase}
+#camp small{display:block;color:var(--flame);font-size:12px}
+#camp p{color:#b6b1a6;margin:10px 0}
+#ember{
+  position:absolute;inset:0;display:grid;grid-template-columns:1fr auto 1fr;
+  grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;
+  gap:6px clamp(6px,1vw,18px);padding:clamp(7px,2vh,28px) 8px;
+  text-shadow:0 2px 6px #000;
+}
+#ember button{pointer-events:auto;font-size:clamp(11px,1.45vh,15px);background:#100d0cee}
+#ember #campCycle{grid-column:1/-1;grid-row:1;color:#ffda99;font-size:clamp(11px,1.6vh,17px);letter-spacing:.18em}
+#campCycle::before,#campCycle::after{content:" ── ✧ ── ";color:#ae7744}
+#ember p{grid-column:1/-1;grid-row:1;align-self:start;transform:translateY(1.95em);font-size:clamp(11px,1.45vh,16px);margin:0;color:#d9bf9d}
+#ember #campOpen{grid-column:2;grid-row:3;color:var(--flame);font-size:clamp(12px,1.85vh,18px);background:linear-gradient(100deg,#191410,#2b1d12,#191410);border-color:#b98243;box-shadow:0 0 34px #ff7b0020}
+#ember #campGo{grid-column:3;grid-row:3;justify-self:start}
+#ember #campQuit{grid-column:1;grid-row:3;justify-self:end}
+@media(max-width:660px) and (max-aspect-ratio:1/1){
+  #ember{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto auto;padding-bottom:max(3vh,env(safe-area-inset-bottom))}
+  #ember #campOpen{grid-column:1/-1;grid-row:3;font-size:14px}
+  #ember #campGo{grid-column:2;grid-row:4}
+  #ember #campQuit{grid-column:1;grid-row:4}
+  #campCycle::before,#campCycle::after{content:" ✧ "}
+}
+#constellation{position:absolute;inset:0;display:grid;grid-template: auto minmax(0,1fr) / minmax(0,1fr) clamp(315px,26vw,420px);pointer-events:auto;background:#07080c}
+#constellation header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:12px 22px;background:#0f0e0e;border-bottom:1px solid var(--line)}
+#constellation header strong{color:var(--flame);font-size:clamp(14px,1.4vw,20px)}
+#souls{margin-left:auto;color:#ffe4aa;white-space:nowrap}
+#atlas{position:relative;overflow:hidden;background:radial-gradient(ellipse at 42% 42%,#18172077,transparent 65%),radial-gradient(#36333a 0.6px,transparent 1px) 0 0/31px 31px,#07080c}
+#sky{display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none;text-anchor:middle;dominant-baseline:central}
+#sky:active{cursor:grabbing}
+#sky line{stroke:#424753;stroke-width:1.55}
+#sky .orbit{stroke:#2b2630;stroke-width:1;stroke-dasharray:3 10;fill:none}
+#sky line.route{stroke:#b7ecde;stroke-width:2.4;stroke-dasharray:5 5}
+#sky line.lit{stroke:#ffc670;stroke-width:3}
+#sky .star-core circle{stroke:#88613b;fill:#18130f}
+#sky .star-core text{fill:#ffd794;letter-spacing:1px}
+#sky .star{cursor:pointer;fill:#12131c;stroke:var(--ink);opacity:.62;stroke-width:1.5}
+#sky .star text{fill:var(--ink);stroke:none;pointer-events:none}
+#sky .star .branch{font-weight:bold;font-size:12px;paint-order:stroke;stroke:#0c0a08;stroke-width:4px}
+#sky .ready,#sky .path,#sky .chosen,#sky .match,#sky .star:hover{opacity:1;stroke-width:2.75}
+#sky .ready circle,#sky .star:hover circle{fill:#312934}
+#sky .star.lit{opacity:1;stroke:#ffd78a;stroke-width:3;fill:#543014;filter:drop-shadow(0 0 6px #ff8e2988)}
+#sky .lit text{fill:#ffedc2}
+#sky circle.halo{fill:none!important;stroke:#fffde8;stroke-width:2;stroke-dasharray:6 3}
+.map-tools{position:absolute;left:12px;top:12px;display:flex;gap:5px;max-width:calc(100% - 24px)}
+#camp .map-tools button{padding:5px;width:36px;font-size:18px}
+#camp #starSearch{width:205px;cursor:text}
+#starHint{position:absolute;bottom:12px;left:12px;padding:5px 9px;font-size:12px;color:#d7c7ae;background:#08090dee;pointer-events:none}
+#constellation aside{overflow:auto;overscroll-behavior:contain;background:linear-gradient(#191511,#0c0c10 50%);border-left:1px solid var(--line);padding:clamp(14px,1.75vw,28px);scrollbar-color:#655338 #100e0b}
+#starInfo h2{color:#fff3dd;font-weight:700;font-family:inherit;line-height:1.22;font-size:21px;margin:.65em 0;letter-spacing:0}
+#starInfo button,#campCodex{width:100%;margin-top:7px}
+#starInfo #learn:not(:disabled),#starInfo #wear:not(:disabled){background:#ffc675;color:#1b1107;border-color:#ffc675;font-weight:bold}
+#starInfo #learn:hover:not(:disabled),#starInfo #wear:hover:not(:disabled){background:#ffe5a7}
+#campGear{margin-top:20px;padding-top:10px;border-top:1px solid var(--line)}
+#campGear small{margin:12px 0 6px;color:#aea89b}
+#campGear div{display:flex;gap:5px;flex-wrap:wrap}
+#campGear button,#campGear span{display:inline-grid;place-items:center;position:relative;padding:0;width:44px;height:44px;font-size:19px}
+#campGear span{border:1px dashed #433a30;color:#655b50}
+#campGear sub{position:absolute;bottom:0;right:2px;font:11px monospace;color:#ffd595}
+#training:not(:empty){margin-top:14px}
+#training+p{font-size:12px;margin:18px 0}
+@media(max-width:740px){
+  #camp{font-size:12px}
+  #constellation{grid-template:auto minmax(0,1fr) minmax(0,40dvh)/100%}
+  #constellation header{padding:6px;gap:5px}
+  #constellation header strong{display:none}
+  #souls{margin:0 auto 0 4px}
+  #starHint{font-size:10px;bottom:3px}
+  #constellation aside{border-top:1px solid var(--line)}
+  #starInfo h2{margin:5px 0;font-size:17px}
+  #camp .map-tools button{min-width:28px}
+}
+@media(max-height:550px){
+  #ember{padding:4px;gap:4px}
+  #ember button,#ember #campOpen{font-size:11px;padding:4px 6px}
+  #ember p{display:none}
+  #constellation header{padding:4px 8px}
+}
