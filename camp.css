@@ -1,4 +1,20 @@
 #hud #rankNotice{position:absolute;top:66%;left:50%;transform:translateX(-50%);white-space:nowrap;font:bold clamp(11px,1vw,15px) var(--terminal);color:#ffd593;text-shadow:1px 1px 2px #000,-1px -1px 2px #000;pointer-events:none}
+#battleSkills:not([hidden]){
+  display:flex;align-items:center;gap:.8em;width:100%;min-height:26px;
+  pointer-events:auto;cursor:pointer;background:#101014;border:1px solid #494349;
+  padding:4px 7px;font:700 .88em/1.2 var(--terminal);color:#c3bdaf;white-space:nowrap;
+}
+#battleSkills.available,#battleSkills:hover,#battleSkills:focus-visible{
+  background:#251b12;border-color:#946435;color:#ffce85;
+}
+#battleSkills b{margin-left:auto;font-size:1.08em}
+#pointTimer{color:#c0b9af;font-size:.92em}
+#pointTimer:empty{display:none}
+#camp #campMode{font-size:12px;border-left:2px solid #a4773e;padding-left:9px;margin:0 0 16px}
+@media(max-width:580px){
+  #battleSkills:not([hidden]){font-size:10px;padding:3px;gap:4px}
+  #pointTimer{display:none}
+}
 #camp, #camp * {box-sizing:border-box}
 #camp [hidden],#camp[hidden]{display:none!important}
 #camp{

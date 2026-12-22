@@ -574,10 +574,9 @@
   function applyChallengeLoadout(actor=null){
     withActor(actor,()=>{
       if(state.challenge==='inferno'){for(const id of Object.keys(state.weapons))state.weapons[id]=0;state.weapons.firetrail=1;state.cooldowns.firetrail=.1;}
-      if(state.challenge==='ascended'){const arsenal=Object.keys(state.weapons).slice(0,currentWeaponSlotLimit());for(const id of Object.keys(state.weapons))state.weapons[id]=arsenal.includes(id)?8:0;for(const evolution of evolutionUpgrades)if(arsenal.includes(evolution.weapon))state.relics[evolution.id]=1;}
+      if(state.challenge==='ascended'){const arsenal=Object.keys(state.weapons).slice(0,WEAPON_SLOT_LIMIT);for(const id of Object.keys(state.weapons))state.weapons[id]=arsenal.includes(id)?8:0;for(const evolution of evolutionUpgrades)if(arsenal.includes(evolution.weapon))state.relics[evolution.id]=1;}
     });
   }
-  function currentWeaponSlotLimit(){return state?.skills?.build.weaponCap??WEAPON_SLOT_LIMIT;}
   function currentItemSlotLimit(){return state?.skills?.build.itemCap??ITEM_SLOT_LIMIT;}
   function applyHeroLoadout(){
     const hero=HEROES[state.hero]||HEROES.vanguard;for(const id of Object.keys(state.weapons))state.weapons[id]=0;let starter=hero.starter;
@@ -849,7 +848,7 @@
   const equippedWeaponIds=()=>Object.entries(state.weapons||{}).filter(([,level])=>level>0).map(([id])=>id);
   const equippedItemIds=()=>upgrades.filter(item=>item.type!=='ОРУЖИЕ'&&upCount(item.id)>0).map(item=>item.id);
   function hasUpgradeSlot(item){
-    if(item.type==='ОРУЖИЕ')return Boolean(state.weapons[item.id])||equippedWeaponIds().length<currentWeaponSlotLimit();
+    if(item.type==='ОРУЖИЕ')return Boolean(state.weapons[item.id])||equippedWeaponIds().length<WEAPON_SLOT_LIMIT;
     if(!upgrades.includes(item)||item.type==='ЭВОЛЮЦИЯ')return true;
     return upCount(item.id)>0||equippedItemIds().length<currentItemSlotLimit();
   }
@@ -870,7 +869,7 @@
 
   // Apply the permanent part of the build once, when leaving the fire.
   // Keep the live stats object, run counters, cooldowns and totem difficulty.
-  function equipConstellation(){
+  function equipConstellation(inBattle=false){
     const sk=state.skills,b=sk.build,s=state.stats,relics=state.relics;
     const base=defaultStats(state.hero,state.hardcore),fraction=s.hp/s.maxHp;
     const oldShield=s.shieldMax;
@@ -912,10 +911,10 @@
     if(!s.pocketForge)s.forgeWeapons=[];
     const events=state.balance?.events;
     if(events){
-      events.push({type:'camp',time:state.time,cycle:sk.cycle,earned:sk.earned,points:b.points,owned:[...b.owned],weapons:[...b.weapons],items:[...b.items],ranks:{...b.ranks}});
+      events.push({type:inBattle?'skills':'camp',time:state.time,cycle:sk.cycle,earned:inBattle?0:sk.earned,points:b.points,owned:[...b.owned],weapons:[...b.weapons],items:[...b.items],ranks:{...b.ranks}});
       for(const id of b.owned){
         if(sk.nodes.get(id).kind==='evo'&&!events.some(e=>e.evolution&&e.id===id))
-          events.push({type:'choice',time:state.time,level:s.level,kind:'camp',id,rank:1,evolution:true});
+          events.push({type:'choice',time:state.time,level:s.level,kind:inBattle?'skills':'camp',id,rank:1,evolution:true});
       }
     }
   }
@@ -939,6 +938,28 @@
     return true;
   }
   function stopWalking(){keys={};resetFloatingStick();player.moving=false;}
+  function showConstellation(resume){
+    RiftCamp.show(state,{
+      icon:CODEX_HEROES[state.hero].icon,name:HEROES[state.hero].name,
+      stop:stopWalking,go:leaveCamp,quit:returnMenu,codex:openCodex,resume,
+      chime:()=>audio.tone(620,.12,'triangle',.04)
+    });
+  }
+  function openBattleSkills(){
+    if(state.mode!=='playing'||!state.skills||isCoop()||state.needsCamp||state.restPending)return;
+    state.mode='skills';
+    $('#hud').classList.add('hidden');
+    showConstellation(resumeBattle);
+  }
+  function resumeBattle(){
+    if(state.mode!=='skills')return;
+    const changed=RiftCamp.hide(true);
+    if(changed)equipConstellation(true);
+    state.mode='playing';
+    $('#hud').classList.remove('hidden');
+    updateSlots();updateUI(true);
+  }
+  $('#battleSkills').addEventListener('click',openBattleSkills);
   function enterCamp(first=false){
     const sk=state.skills;
     if(!first)RiftCamp.award(sk,state.stats.level,state.endless,CHALLENGES[state.challenge]?.bossRush);
@@ -950,11 +971,7 @@
     if(dist2(player,camp)>16){camp.x=player.x;camp.z=player.z;}
     state.camp=camp;
     $('#hud').classList.add('hidden');
-    RiftCamp.show(state,{
-      icon:CODEX_HEROES[state.hero].icon,name:HEROES[state.hero].name,
-      stop:stopWalking,go:leaveCamp,quit:returnMenu,codex:openCodex,
-      chime:()=>audio.tone(620,.12,'triangle',.04)
-    });
+    showConstellation();
   }
   function leaveCamp(){
     if(state.mode!=='camp'||RiftCamp.editing())return;
@@ -962,6 +979,8 @@
     RiftCamp.hide(true);
     equipConstellation();
     while(sk.bank>0&&trainGear())sk.bank--;
+    const encounter=nextEncounterTime();
+    RiftCamp.beginCycle(sk,state.time,state.endless||encounter<runDuration()?encounter:Infinity);
     state.mode='playing';state.camp=null;
     state.invuln=Math.max(state.invuln,1.15);
     state.embers={x:origin.x,z:origin.z,radius:origin.radius,at:state.time,from:campView(origin)};
@@ -1012,7 +1031,7 @@
     $('#menu').classList.remove('active');
     $('#hud').classList.remove('hidden');
     $('#endScreen').classList.add('hidden');$('#pauseScreen').classList.add('hidden');$('#choiceScreen').classList.add('hidden');$('#buildInspector').classList.add('hidden');
-    state.skills=RiftCamp.create(state,upgrades,evolutionUpgrades);
+    state.skills=RiftCamp.create(state,upgrades,evolutionUpgrades,WEAPON_SLOT_LIMIT);
     enterCamp(true);
   }
   function returnMenu() {
@@ -1071,7 +1090,7 @@
   function renderRunDetails(stats){const detailStats=$('.end-detail-stats'),balanceLab=$('#balanceLab');$('#endDpsStat').classList.toggle('hidden',!TELEMETRY_ENABLED);detailStats.classList.toggle('telemetry-disabled',!TELEMETRY_ENABLED);balanceLab.classList.toggle('hidden',!TELEMETRY_ENABLED);if(TELEMETRY_ENABLED){stats.bestDps=Math.max(stats.bestDps||0,stats.dpsWindow||0);$('#endBestDps').textContent=Math.floor(stats.bestDps).toLocaleString('ru-RU');}$('#endCrits').textContent=Number(stats.criticalHits||0).toLocaleString('ru-RU');$('#endHealing').textContent=Math.floor(stats.healingDone||0).toLocaleString('ru-RU');$('#endBlocked').textContent=Math.floor(stats.damageBlocked||0).toLocaleString('ru-RU');const rows=Object.entries(stats.damageBySource||{}).filter(([,damage])=>damage>0).sort((a,b)=>b[1]-a[1]).slice(0,24),total=Math.max(1,rows.reduce((sum,[,damage])=>sum+damage,0));$('#damageBreakdown').innerHTML=rows.length?rows.map(([source,damage])=>`<div><span>${DAMAGE_SOURCE_NAMES[source]||source}</span><b>${Math.floor(damage).toLocaleString('ru-RU')}</b><i style="--share:${Math.max(.02,damage/total)}"></i><small>${Number(stats.killsBySource?.[source]||0).toLocaleString('ru-RU')} убийств</small></div>`).join(''):'<p>Урон ещё не был нанесён.</p>';renderEndlessRecords();if(TELEMETRY_ENABLED)renderBalanceLab(stats);}
   function endGame(win=false,fromNetwork=false) {
     if(state.mode==='end')return;
-    if(state.mode==='camp'){RiftCamp.hide();state.camp=null;}
+    if(state.mode==='camp'||state.mode==='skills'){RiftCamp.hide();state.camp=null;}
     resetFloatingStick();
     if(state.balance?.sampleElapsed>0){state.balance.sampleClock=0;updateBalanceTelemetry(0);}
     state.mode='end';state.runWon=win;document.body.classList.remove('target-lock-active');$('#targetLockHud').classList.add('hidden');canvas.dataset.targetMode='auto';canvas.dataset.targetNid='';$('#buildInspector').classList.add('hidden');
@@ -1110,7 +1129,7 @@
   function emptySlotHTML(kind,name){return `<div class="slot ${kind} empty"><span class="icon">·</span><span class="tip">${name}</span></div>`;}
   function updateSlots() {
     if(!state.weapons)return;
-    const weaponLimit=currentWeaponSlotLimit(),weapons=Object.entries(state.weapons).filter(([,v])=>v).slice(0,weaponLimit),items=equippedItemIds().slice(0,currentItemSlotLimit()).map(id=>[id,upCount(id)]);
+    const weaponLimit=WEAPON_SLOT_LIMIT,weapons=Object.entries(state.weapons).filter(([,v])=>v).slice(0,weaponLimit),items=equippedItemIds().slice(0,currentItemSlotLimit()).map(id=>[id,upCount(id)]);
     $('#weaponSlots').innerHTML=weapons.map(([id,v])=>{const evolution=evolutionUpgrades.find(item=>item.weapon===id&&state.relics[item.id]);return slotHTML(evolution?.icon||WEAPON_INFO[id].icon,evolution?'EVO':v,`weapon${evolution?' evolved':''}`,evolution?.name||WEAPON_INFO[id].name)}).join('')+Array.from({length:weaponLimit-weapons.length},()=>emptySlotHTML('weapon','Свободный слот оружия')).join('');
     $('#itemSlots').innerHTML=items.map(([id,v])=>{const item=relicInfo(id);return slotHTML(item.icon,v,'item',item.name)}).join('')+Array.from({length:currentItemSlotLimit()-items.length},()=>emptySlotHTML('item','Свободный слот предмета')).join('');
     $('#relicSlots').innerHTML=Object.entries(state.relics).filter(([id,v])=>{const item=relicInfo(id);return v&&item&&item.type==='РЕЛИКВИЯ БОССА'}).slice(-7).map(([id,v])=>{const item=relicInfo(id);return slotHTML(item.icon,v,'relic',item.name)}).join('');
@@ -1124,6 +1143,13 @@
   function setHudStyle(selector,property,value){const element=$(selector),next=String(value);if(element&&element.style[property]!==next)element.style[property]=next;}
   function updateUI(force=false) {
     if(!state.stats)return;const s=state.stats,slow=force||uiSlowTick<=0;
+    const skillButton=$('#battleSkills'),sk=state.skills;
+    skillButton.hidden=!sk;
+    if(sk){
+      skillButton.classList.toggle('available',sk.build.points>0);
+      setHudText('#battlePoints','✧ '+sk.build.points);
+      setHudText('#pointTimer',Number.isFinite(sk.nextPoint)?'+1 · '+formatTime(Math.max(0,Math.ceil(sk.nextPoint-state.time))):'');
+    }
     const rank=state.skills?.lastRank;
     setHudText('#rankNotice',rank&&rank.until>state.time?'↑ '+rank.name+' · '+rank.rank:'');
     setHudText('#entityName',HEROES[state.hero]?.name||'ГЕРОЙ');
@@ -1209,7 +1235,7 @@
   }
   function renderBuildInventory(actor){
     const {weaponEntries,itemEntries,specialEntries}=inspectorInventoryData(actor),allEntries=[...weaponEntries,...itemEntries,...specialEntries];inspectorInventoryEntries.clear();for(const entry of allEntries)inspectorInventoryEntries.set(entry.key,entry);
-    $('#inspectorWeaponCount').textContent=`${weaponEntries.length} / ${currentWeaponSlotLimit()}`;$('#inspectorItemCount').textContent=`${itemEntries.length} / ${currentItemSlotLimit()}`;
+    $('#inspectorWeaponCount').textContent=`${weaponEntries.length} / ${WEAPON_SLOT_LIMIT}`;$('#inspectorItemCount').textContent=`${itemEntries.length} / ${currentItemSlotLimit()}`;
     const empty=label=>`<div class="build-inventory-empty">${label}</div>`;$('#inspectorWeaponList').innerHTML=weaponEntries.length?weaponEntries.map(inspectorInventoryCard).join(''):empty('ОРУЖИЯ ПОКА НЕТ');$('#inspectorItemList').innerHTML=itemEntries.length?itemEntries.map(inspectorInventoryCard).join(''):empty('ПРЕДМЕТОВ ПОКА НЕТ');$('#inspectorSpecialList').innerHTML=specialEntries.map(inspectorInventoryCard).join('');$('#inspectorSpecialGroup').classList.toggle('hidden',!specialEntries.length);
     $$('.build-inventory-card').forEach(card=>{const select=()=>selectInspectorInventory(card.dataset.inventoryKey);card.addEventListener('mouseenter',select);card.addEventListener('focus',select);card.addEventListener('click',event=>{event.preventDefault();select();});});
     if(!inspectorInventoryEntries.has(inspectorInventorySelected))inspectorInventorySelected=(itemEntries[0]||weaponEntries[0]||specialEntries[0])?.key||'';
@@ -1403,7 +1429,7 @@
     $('#bossReality').hidden=choiceKind!=='boss';
     const boss=choiceKind==='boss',endless=choiceKind==='endless',resonance=choiceKind==='level'&&currentChoices.every(u=>u.type==='РЕЗОНАНС РАЗЛОМА');$('#choiceKicker').textContent=choiceKind==='totem'?'ПРОБУЖДЕНИЕ ТОТЕМА':endless?'БЕСКОНЕЧНЫЙ РАЗЛОМ':boss?(pendingChests>1?'ПОБЕДА  //  СУНДУКОВ '+pendingChests:'СЕРДЦЕ ПОВЕРЖЕННОГО БОССА'):resonance?'ОБЫЧНЫЕ УЛУЧШЕНИЯ ИСЧЕРПАНЫ':pendingLevels>1?`ЕЩЁ ВЫБОРОВ: ${pendingLevels}`:`УРОВЕНЬ ${state.stats.level}`;
     $('#choiceTitle').textContent=choiceKind==='totem'?'ВЫБЕРИ СВОЁ ПРОКЛЯТИЕ':endless?'ПРИМИ ФИНАЛЬНЫЙ ТОТЕМ':boss?'ВЫБЕРИ УНИКАЛЬНУЮ РЕЛИКВИЮ':resonance?'РЕЗОНАНС РАЗЛОМА':'ВЫБЕРИ УСИЛЕНИЕ';
-    $('#choiceSubtitle').textContent=isTotemChoice(choiceKind)?'Бонусы опыта от тотемов складываются. Часть сверх 20% делится пополам.':boss?'Эти реликвии невозможно получить при обычном повышении уровня.':resonance?'Каждый выбор усиливает билд, но одновременно повышает здоровье и скорость врагов.':`Оружие ${equippedWeaponIds().length}/${currentWeaponSlotLimit()} · предметы ${equippedItemIds().length}/${ITEM_SLOT_LIMIT}. Повторный выбор повышает ранг.`;
+    $('#choiceSubtitle').textContent=isTotemChoice(choiceKind)?'Бонусы опыта от тотемов складываются. Часть сверх 20% делится пополам.':boss?'Эти реликвии невозможно получить при обычном повышении уровня.':resonance?'Каждый выбор усиливает билд, но одновременно повышает здоровье и скорость врагов.':`Оружие ${equippedWeaponIds().length}/${WEAPON_SLOT_LIMIT} · предметы ${equippedItemIds().length}/${ITEM_SLOT_LIMIT}. Повторный выбор повышает ранг.`;
     renderSoloChoiceCards();updateSoloChoiceActions();$('#choiceScreen').classList.remove('hidden');audio.tone(boss?760:540,.18,'triangle',.04);
   }
   function soloChoiceAction(action){
@@ -1562,6 +1588,10 @@
   function scheduledBossTimes(){return CHALLENGES[state.challenge]?.bossRush?[180,480,780,1080,1380,1680]:state.skills?[300,900,1500,1800]:[300,900,1500];}
   // Keep the warning in game seconds even when the run timeline is accelerated.
   const guardianTimes=[600,1200];
+  function nextEncounterTime(){
+    if(state.endless)return state.endlessNextBoss;
+    return pacedDelay(Math.min(scheduledBossTimes()[state.bossIndex]??Infinity,guardianTimes[state.milestoneIndex]??Infinity));
+  }
   function approachingEncounter(){
     if(!state.reality||state.overtime)return null;
     const boss=state.endless?state.endlessNextBoss:pacedDelay(scheduledBossTimes()[state.bossIndex]??Infinity);
@@ -2395,6 +2425,10 @@
       if(state.restPending){state.restPending=false;enterCamp();return;}
     }
     state.time+=dt;
+    if(state.skills&&RiftCamp.advance(state.skills,state.time)){
+      state.balance?.events.push({type:'skill_point',time:state.time,cycle:state.skills.cycle,points:state.skills.build.points});
+      toast('<b>+1 ✧</b> · [E] Созвездие Бездны','#ffca76');
+    }
     if(state.reality){
       const omen=approachingEncounter();
       // Remember the scheduled instant independently of the HUD countdown.
@@ -2465,7 +2499,7 @@
     const showPhase=Boolean(state.reality)&&state.mode==='playing'&&sinceReveal>=0&&sinceReveal<2.75;
     const hidePhase=!showPhase;
     if(phaseNotice.hidden!==hidePhase)phaseNotice.hidden=hidePhase;
-    canvas.dataset.hero=menu?selectedHero:(state.hero||'vanguard');canvas.dataset.weaponLimit=String(menu?(selectedChallenge==='ascended'?WEAPON_SLOT_LIMIT:2):currentWeaponSlotLimit());canvas.dataset.heroUnits=String(heroUnits.length);canvas.dataset.heroActivations=String(state.stats?.heroActivations||0);canvas.dataset.mimicCopied=state.stats?.mimicCopied||'';canvas.dataset.adaptiveHealth=String(state.adaptive?.health||1);canvas.dataset.adaptiveTargetHealth=String(state.adaptive?.targetHealth||1);canvas.dataset.adaptiveDamage=String(state.adaptive?.damage||1);canvas.dataset.adaptiveSpeed=String(state.adaptive?.speed||1);canvas.dataset.expectedLevel=String(state.adaptive?.expectedLevel||1);canvas.dataset.adaptivePressure=String(state.adaptive?.pressure||0);canvas.dataset.adaptiveDominant=String(Boolean(state.adaptive?.dominant));
+    canvas.dataset.hero=menu?selectedHero:(state.hero||'vanguard');canvas.dataset.weaponLimit=String(WEAPON_SLOT_LIMIT);canvas.dataset.heroUnits=String(heroUnits.length);canvas.dataset.heroActivations=String(state.stats?.heroActivations||0);canvas.dataset.mimicCopied=state.stats?.mimicCopied||'';canvas.dataset.adaptiveHealth=String(state.adaptive?.health||1);canvas.dataset.adaptiveTargetHealth=String(state.adaptive?.targetHealth||1);canvas.dataset.adaptiveDamage=String(state.adaptive?.damage||1);canvas.dataset.adaptiveSpeed=String(state.adaptive?.speed||1);canvas.dataset.expectedLevel=String(state.adaptive?.expectedLevel||1);canvas.dataset.adaptivePressure=String(state.adaptive?.pressure||0);canvas.dataset.adaptiveDominant=String(Boolean(state.adaptive?.dominant));
     // Zoom through the lens so floor, sprites and the exit ring scale together.
     const aspect=canvas.width/canvas.height;
     const zoom=lerp(1,clamp(aspect*1.94,1,2.24),focus.weight);
@@ -2534,7 +2568,7 @@
   const codexMultiplier=value=>`×${codexNumber(value)}`;
   function codexHeroStats(item){
     const hero=HEROES[item.id],starter=hero.randomStarter?'Случайное атакующее оружие (21 вариант)':hero.starter?`${WEAPON_INFO[hero.starter]?.name||hero.starter} · уровень 1`:'Собственная автоатака · слот не занимает';
-    return [['Начальная ветка',RiftCamp.branch(item.id)],['Стартовое оружие',starter],['Здоровье',`${hero.maxHp} HP`],['Глобальный урон',codexMultiplier(hero.damage*HERO_BASE_DAMAGE_MULTIPLIER)],['Скорость движения',codexNumber(hero.speed)],['Броня',String(hero.armor)],['Шанс крита',`${Math.round(hero.crit*100)}%`],['Множитель крита','×2'],['Базовые снаряды','1'],['Базовое пробитие',String(hero.pierce)],['Темп атак',codexMultiplier(hero.fireRate||1)],['Размер атак','×1'],['Скорость снарядов',codexMultiplier(hero.projSpeed||1)],['Длительность эффектов',codexMultiplier(hero.duration||1)],['Радиус сбора','4'],['Слоты билда','2–5 оружий · 3–8 предметов']];
+    return [['Начальная ветка',RiftCamp.branch(item.id)],['Стартовое оружие',starter],['Здоровье',`${hero.maxHp} HP`],['Глобальный урон',codexMultiplier(hero.damage*HERO_BASE_DAMAGE_MULTIPLIER)],['Скорость движения',codexNumber(hero.speed)],['Броня',String(hero.armor)],['Шанс крита',`${Math.round(hero.crit*100)}%`],['Множитель крита','×2'],['Базовые снаряды','1'],['Базовое пробитие',String(hero.pierce)],['Темп атак',codexMultiplier(hero.fireRate||1)],['Размер атак','×1'],['Скорость снарядов',codexMultiplier(hero.projSpeed||1)],['Длительность эффектов',codexMultiplier(hero.duration||1)],['Радиус сбора','4'],['Слоты билда','5 оружий · 3–8 предметов']];
   }
   function codexSearchText(item,tab){
     const weapon=CODEX_WEAPONS[item.id],evolutionStats=CODEX_EVOLUTION_STATS[item.id]||[],required=tab==='evolutions'?codexRequiredItem(item):null,base=tab==='evolutions'?codexWeaponItem(item.weapon):null,impacts=CODEX_ITEM_IMPACTS[item.id]||[];
@@ -2875,7 +2909,7 @@ clear                        очистить консоль`;
   function resetDebugBuild(mode,actor){
     const old=state.stats,replacement=defaultStats(state.hero,state.hardcore),level=Math.max(1,old.level||1);replacement.level=level;replacement.xp=0;replacement.xpNeed=xpNeedForLevel(level);replacement.kills=old.kills||0;replacement.damageDone=old.damageDone||0;replacement.damageTaken=old.damageTaken||0;state.stats=replacement;state.weapons=freshWeapons();state.cooldowns=freshCooldowns();state.relics={};state.buffs=freshBuffs();pendingLevels=0;pendingChests=0;if(actor){actor.pendingTotems=0;actor.choice=null;}currentChoices=[];$('#coopChoicePanel').classList.add('hidden');$('#choiceScreen').classList.add('hidden');
     if(mode==='test'||mode==='broken'){
-      const broken=mode==='broken',weaponLevel=broken?8:3,arsenal=Object.keys(state.weapons).slice(0,currentWeaponSlotLimit());for(const id of Object.keys(state.weapons))state.weapons[id]=arsenal.includes(id)?(id==='blaster'?(broken?8:5):weaponLevel):0;
+      const broken=mode==='broken',weaponLevel=broken?8:3,arsenal=Object.keys(state.weapons).slice(0,WEAPON_SLOT_LIMIT);for(const id of Object.keys(state.weapons))state.weapons[id]=arsenal.includes(id)?(id==='blaster'?(broken?8:5):weaponLevel):0;
       const s=state.stats;s.damageMult=s.baseDamage*(broken?18:3.2);s.fireRate=broken?8:2.6;s.projectiles=broken?8:3;s.pierce=broken?14:4;s.projSize=broken?2.5:1.45;s.projSpeed=broken?2.2:1.35;s.projectileDamage=broken?2:1.25;s.duration=broken?3:1.55;s.crit=broken?1:.42;s.critMult=broken?5:2.7;s.pickup=broken?80:10;s.xpMult=broken?4:1.5;s.echo=broken?2.5:.44;s.critExplosion=broken?4:1;s.chainBonus=broken?5:1;s.bossSlayer=broken?5:1;s.burnPower=broken?6:2;s.armor=broken?90:24;s.regen=broken?12:2.4;if(!state.hardcore){s.maxHp=broken?1200:260;s.hp=s.maxHp;}state.relics=broken?{power:10,haste:10,multishot:5,echo:5,criticalMass:4}:{power:5,haste:4,multishot:2,echo:2,criticalMass:1};
     }
   }
@@ -2891,22 +2925,22 @@ clear                        очистить консоль`;
       else if(command==='level'||command==='lvl'){const target=Math.floor(clamp(number(1,NaN),1,999));if(!Number.isFinite(target))throw Error('Пример: level 30');const gained=Math.max(0,target-s.level);s.level=target;s.xp=0;s.xpNeed=xpNeedForLevel(s.level);if(tokens[2]?.toLowerCase()==='choices'&&gained){pendingLevels+=gained;if(state.mode==='playing'){if(isCoopHost())requestChoice('level');else openChoice('level');}}text=`Уровень ${actor.name}: ${target}${tokens[2]==='choices'?` · выборов ${gained}`:''}`;}
       else if(command==='xp'){const amount=number(1,NaN);if(!Number.isFinite(amount)||amount<=0)throw Error('Пример: xp 1000');gainXP(amount);text=`Выдано опыта: ${amount}`;}
       else if(command==='gear'){const mode=(tokens[1]||'test').toLowerCase();if(!['test','broken','reset'].includes(mode))throw Error('Допустимо: gear test, gear broken, gear reset');resetDebugBuild(mode,actor);text=mode==='reset'?'Билд сброшен':mode==='broken'?'Выдан максимально сломанный билд':'Выдан тестовый билд';}
-      else if(command==='weapon'){const id=(tokens[1]||'').toLowerCase(),level=Math.floor(clamp(number(2,1),0,99)),limit=currentWeaponSlotLimit();if(id==='all'){const arsenal=Object.keys(state.weapons).slice(0,limit);for(const key of Object.keys(state.weapons))state.weapons[key]=level>0&&arsenal.includes(key)?level:0;text=`Заполнены ${limit} слотов оружия: уровень ${level}`;}else{if(!(id in state.weapons))throw Error(`Неизвестное оружие. Доступно: ${Object.keys(state.weapons).join(', ')}`);if(level>0&&!state.weapons[id]&&equippedWeaponIds().length>=limit)throw Error(`Все ${limit} слотов оружия заняты`);state.weapons[id]=level;text=`${id}: уровень ${level}`;}}
+      else if(command==='weapon'){const id=(tokens[1]||'').toLowerCase(),level=Math.floor(clamp(number(2,1),0,99)),limit=WEAPON_SLOT_LIMIT;if(id==='all'){const arsenal=Object.keys(state.weapons).slice(0,limit);for(const key of Object.keys(state.weapons))state.weapons[key]=level>0&&arsenal.includes(key)?level:0;text=`Заполнены ${limit} слотов оружия: уровень ${level}`;}else{if(!(id in state.weapons))throw Error(`Неизвестное оружие. Доступно: ${Object.keys(state.weapons).join(', ')}`);if(level>0&&!state.weapons[id]&&equippedWeaponIds().length>=limit)throw Error(`Все ${limit} слотов оружия заняты`);state.weapons[id]=level;text=`${id}: уровень ${level}`;}}
       else if(command==='hero'){const id=(tokens[1]||'').toLowerCase();if(!HEROES[id])throw Error(`Доступно: ${Object.keys(HEROES).join(', ')}`);if(state.heroCursedApplied){state.difficulty.health/=1.18;state.difficulty.damage/=1.1;state.heroCursedApplied=false;}state.hero=id;actor.hero=id;state.stats=defaultStats(id,state.hardcore);state.weapons=freshWeapons();state.cooldowns=freshCooldowns();state.relics={};state.buffs=freshBuffs();heroUnits=heroUnits.filter(unit=>unit.owner!==activeActorId);pendingLevels=0;pendingChests=0;currentChoices=[];applyHeroLoadout();
         if(state.skills){
           const {cycle}=state.skills;
           state.skills=null;
           applyChallengeLoadout();
-          state.skills=RiftCamp.create(state,upgrades,evolutionUpgrades);
+          state.skills=RiftCamp.create(state,upgrades,evolutionUpgrades,WEAPON_SLOT_LIMIT);
           state.skills.cycle=cycle;
           if(state.mode==='camp')enterCamp(true);
           else equipConstellation();
         }
         text=`Герой переключён: ${HEROES[id].name} · старт ${equippedWeaponIds().map(weapon=>WEAPON_INFO[weapon].name).join(', ')||'собственная атака'}`;}
       else if(command==='herocheck'){const before=s.heroActivations||0;if(state.hero==='engineer'||state.hero==='chronomancer'){s.heroClock=0;updateHeroMechanics(0);}else if(state.hero==='necromancer'){s.kills=34;const target=spawnEnemy('grunt',false,false);placeEnemy(target,player.x+3,player.z);target.hp=1;target.maxHp=1;damageEnemy(target,2,'normal',false,true);}else if(state.hero==='voidwalker'){const target=spawnEnemy('grunt',false,false),hp=target.hp;placeEnemy(target,player.x+3,player.z);zones.push({owner:activeActorId,weapon:'gravity',evolved:hasEvolution('gravity'),x:target.x,z:target.z,radius:4,life:2,max:2,color:COLORS.violet,kind:'gravity',tick:0});updateZones(0);if(target.hp<hp)s.heroActivations=(s.heroActivations||0)+1;}else if(state.hero==='mimic'){const target=spawnEnemy('warden',false,false);target.elite=true;placeEnemy(target,player.x+7,player.z);s.mimicSpecialClock=0;updateHeroMechanics(0);}else{s.heroActivations=(s.heroActivations||0)+1;}const activated=(s.heroActivations||0)>before;if(!activated)throw Error(`Пассив ${HEROES[state.hero].name} не сработал`);text=`${HEROES[state.hero].name} · способность OK · активаций ${s.heroActivations}`;}
-      else if(command==='item'){const id=tokens[1],count=Math.floor(clamp(number(2,1),1,99)),upgrade=upgrades.find(item=>item.id===id);if(!upgrade)throw Error('Неизвестный id. Введите items');if(!hasUpgradeSlot(upgrade))throw Error(upgrade.type==='ОРУЖИЕ'?`Все ${currentWeaponSlotLimit()} слотов оружия заняты`:`Все ${ITEM_SLOT_LIMIT} слотов предметов заняты`);let granted=0;for(let i=0;i<count;i++){const level=upgrade.level?upgrade.level():upCount(upgrade.id);if(level>=(upgrade.max||99)||upgrade.when&&!upgrade.when())break;upgrade.apply();state.relics[upgrade.id]=(state.relics[upgrade.id]||0)+1;granted++;}text=`${upgrade.name}: выдано рангов ${granted}`;}
+      else if(command==='item'){const id=tokens[1],count=Math.floor(clamp(number(2,1),1,99)),upgrade=upgrades.find(item=>item.id===id);if(!upgrade)throw Error('Неизвестный id. Введите items');if(!hasUpgradeSlot(upgrade))throw Error(upgrade.type==='ОРУЖИЕ'?`Все ${WEAPON_SLOT_LIMIT} слотов оружия заняты`:`Все ${ITEM_SLOT_LIMIT} слотов предметов заняты`);let granted=0;for(let i=0;i<count;i++){const level=upgrade.level?upgrade.level():upCount(upgrade.id);if(level>=(upgrade.max||99)||upgrade.when&&!upgrade.when())break;upgrade.apply();state.relics[upgrade.id]=(state.relics[upgrade.id]||0)+1;granted++;}text=`${upgrade.name}: выдано рангов ${granted}`;}
       else if(command==='unlock'){const id=tokens[1]||'',upgrade=upgrades.find(item=>item.id===id&&ITEM_UNLOCK_RULES[item.id]);if(!upgrade)throw Error(`Предмет с условием не найден. Доступно: ${Object.keys(ITEM_UNLOCK_RULES).join(', ')}`);const available=itemUnlockedForBuild(upgrade);text=`${upgrade.name}: ${available?'ДОСТУПЕН':'ЗАБЛОКИРОВАН'} · требуется ${itemUnlockRequirementText(upgrade)}`;}
-      else if(command==='evolve'){const id=(tokens[1]||'').toLowerCase(),requested=id==='all'?evolutionUpgrades:evolutionUpgrades.filter(item=>item.weapon===id);if(!requested.length)throw Error('Пример: evolve firetrail или evolve all');const targets=requested.filter(evolution=>state.weapons[evolution.weapon]>0||(equippedWeaponIds().length<currentWeaponSlotLimit()&&id!=='all'));for(const evolution of targets){state.weapons[evolution.weapon]=Math.max(8,state.weapons[evolution.weapon]||0);const requirement=upgrades.find(item=>item.id===evolution.requires);if(!upCount(evolution.requires)&&requirement){if(!hasUpgradeSlot(requirement))throw Error(`Для ${evolution.name} нужен предмет ${requirement.name}, но все слоты заняты`);requirement.apply();state.relics[requirement.id]=1;}state.relics[evolution.id]=1;}text=id==='all'?`Эволюционировано оружий: ${targets.length}`:`Эволюционировано: ${targets[0]?.name||'нет свободного слота'}`;}
+      else if(command==='evolve'){const id=(tokens[1]||'').toLowerCase(),requested=id==='all'?evolutionUpgrades:evolutionUpgrades.filter(item=>item.weapon===id);if(!requested.length)throw Error('Пример: evolve firetrail или evolve all');const targets=requested.filter(evolution=>state.weapons[evolution.weapon]>0||(equippedWeaponIds().length<WEAPON_SLOT_LIMIT&&id!=='all'));for(const evolution of targets){state.weapons[evolution.weapon]=Math.max(8,state.weapons[evolution.weapon]||0);const requirement=upgrades.find(item=>item.id===evolution.requires);if(!upCount(evolution.requires)&&requirement){if(!hasUpgradeSlot(requirement))throw Error(`Для ${evolution.name} нужен предмет ${requirement.name}, но все слоты заняты`);requirement.apply();state.relics[requirement.id]=1;}state.relics[evolution.id]=1;}text=id==='all'?`Эволюционировано оружий: ${targets.length}`:`Эволюционировано: ${targets[0]?.name||'нет свободного слота'}`;}
       else if(command==='bossrelic'){const id=tokens[1]||'',targets=id==='all'?bossRelics:bossRelics.filter(item=>item.id===id);if(!targets.length)throw Error(`Доступно: ${bossRelics.map(item=>item.id).join(', ')}`);let granted=0;for(const relic of targets){if(upCount(relic.id)>=1||relic.when&&!relic.when())continue;relic.apply();state.relics[relic.id]=1;granted++;}text=id==='all'?`Выданы уникальные реликвии: ${granted}`:granted?`Выдано: ${targets[0].name}`:`${targets[0].name} уже получена`;}
       else if(command==='choice'){const kind=(tokens[1]||'level').toLowerCase();if(!['level','boss','totem','endless'].includes(kind))throw Error('Допустимо: choice level, choice boss, choice totem, choice endless');if(kind==='level')pendingLevels++;if(kind==='boss')pendingChests++;if(isCoopHost())requestChoice(kind);else openChoice(kind);text=`Открыт выбор: ${kind}`;}
       else if(command==='endless'){if(!state.endless){state.time=Math.max(runDuration(),state.time);enterEndless();}text='Бесконечный Разлом активирован';}
@@ -2938,7 +2972,11 @@ clear                        очистить консоль`;
     if(e.code==='Backquote'){e.preventDefault();toggleDevConsole();return;}
     if(!devConsole.classList.contains('hidden')){if(e.code==='Escape'){e.preventDefault();toggleDevConsole(false);}return;}
     if(!codexModal.classList.contains('hidden')){codexKeys(e);return;}
+    if(state.mode==='skills'){RiftCamp.key(e);return;}
     if(state.mode==='camp'&&(RiftCamp.key(e)||(e.repeat&&!keys[e.code])))return;
+    if(e.code==='KeyE'&&state.mode==='playing'&&state.skills&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+      e.preventDefault();if(!e.repeat)openBattleSkills();return;
+    }
     if(!customModal.classList.contains('hidden')){if(e.code==='Escape')closeCustomDifficulty();return;}
     if(!coopModal.classList.contains('hidden')){if(e.code==='Escape')closeCoopModal();return;}
     if(e.code==='Escape'&&state.mode==='menu'&&menuPage!=='home'){e.preventDefault();menuBack();return;}

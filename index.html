@@ -7,7 +7,7 @@
   <title>RIFTBONK // ASCII ABYSS</title>
   <link rel="stylesheet" href="styles.css?v=55">
   <link rel="stylesheet" href="abyss.css?v=6">
-  <link rel="stylesheet" href="camp.css?v=2">
+  <link rel="stylesheet" href="camp.css?v=3">
 </head>
 <body class="rtx-mode">
   <canvas id="game" aria-label="Игровая арена"></canvas>
@@ -35,7 +35,7 @@
           </div>
           <div class="menu-home-stats">
             <span id="bestTime">Рекорд: 00:00</span>
-            <span>2–5 оружий · 3–8 предметов</span>
+            <span>5 оружий · 3–8 предметов</span>
             <span>Автоатака · 30 минут хаоса</span>
           </div>
         </div>
@@ -275,6 +275,9 @@
         <div class="bar-label"><span>XP</span><b id="xpText">0 / 8</b></div>
         <div class="bar-track"><div id="xpBar" class="bar-fill xp"></div></div>
       </div>
+      <button id="battleSkills" type="button" hidden aria-keyshortcuts="E" title="Открыть древо навыков и приостановить бой">
+        <span>[E] Древо</span><b id="battlePoints"></b><small id="pointTimer"></small>
+      </button>
     </div>
 
     <div class="left-hud">
@@ -515,6 +518,7 @@
         <output id="starHint"></output>
       </div>
       <aside>
+        <p id="campMode"></p>
         <div id="starInfo"></div>
         <div id="campGear"></div>
         <small id="training"></small>
@@ -527,7 +531,7 @@
   <script src="realities.js?v=7"></script>
   <script src="scenery.js?v=6"></script>
   <script src="abyss.js?v=12"></script>
-  <script src="camp.js?v=1"></script>
-  <script src="game.js?v=125"></script>
+  <script src="camp.js?v=2"></script>
+  <script src="game.js?v=126"></script>
 </body>
 </html>

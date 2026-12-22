@@ -1,4 +1,4 @@
-// The graph belongs to a run. Edits at the fire are staged until departure.
+// The graph belongs to a run. Combat purchases commit on resume, camp edits on departure.
 const RiftCamp=(()=>{
   const branches=[
     ['berserker','Кровь','#f27770','saw katana resonance','pierce crit bloodContract blood lifesteal desperation execute','Кровавый пир','+0,1% вампиризма и +12% базового урона',{lifesteal:.001,power:.12}],
@@ -20,13 +20,13 @@ const RiftCamp=(()=>{
     ['Точность','+1% к шансу крита',{crit:.01},'✦'],
     ['Притяжение','+6% к радиусу сбора',{pickup:.06},'∴']
   ];
-  function create(run,upgrades,evolutions){
+  function create(run,upgrades,evolutions,weaponCap){
     const nodes=new Map(),edges=[],links=new Map(),defs=new Map(upgrades.map(u=>[u.id,u]));
     const connect=(a,b)=>{
       links.get(a).push(b);links.get(b).push(a);edges.push([a,b]);
     };
     const start=branches.findIndex(b=>b[0]===run.hero),home='hub'+start;
-    const bridges=[],flanks=[],starts=[];
+    const bridges=[],flanks=[],starts=[],exits=[];
     branches.forEach(([hero,title,color,arms,items,key,desc,effect],i)=>{
       const base=i*Math.PI/4-Math.PI/2,hub='hub'+i;
       let serial=0;
@@ -71,29 +71,44 @@ const RiftCamp=(()=>{
       });
       const tips=[-1,1].map(side=>passive(736,side*.105,[outer[1+side],outer[1]]));
       add('key'+i,815,0,'key',4,key,'✵',{desc,effect},tips);
-      const weaponSlot=[0,3,5].includes(i);
-      add('slot'+i,572,.341,'slot',weaponSlot?4:3,weaponSlot?'Слот оружия':'Слот предмета',
-        weaponSlot?'⚔+':'◇+',{weaponSlot,desc:weaponSlot?'Ещё одно оружие в бою. Предел 5.':'Ещё один предмет в бою. Предел 8.'},[middle[3]]);
       flanks.push(passive(572,-.341,[middle[0]]));
       connect(flanks[i],outer[0]);
+      exits.push([0,3,5].includes(i)
+        ? passive(572,.341,[middle[3]],true)
+        : add('slot'+i,572,.341,'slot',3,'Слот предмета','◇+',
+          {desc:'Ещё один предмет в бою. Предел 8.'},[middle[3]]));
     });
     for(let i=0;i<8;i++){
       const other=(i+1)%8;
       connect(bridges[i],'hub'+other);
-      connect('slot'+i,flanks[other]);
+      connect(exits[i],flanks[other]);
     }
     const weapons=Object.keys(run.weapons).filter(id=>run.weapons[id]);
     const initial=[home,...weapons,...evolutions.filter(e=>run.relics[e.id]).map(e=>e.id)];
     const build={owned:initial,ranks:Object.fromEntries(weapons.map(id=>[id,run.weapons[id]])),
-      weapons,items:[],points:5,weaponCap:Math.max(2,weapons.length),itemCap:3};
+      weapons,items:[],points:5,itemCap:3};
     if(weapons.includes(branches[start][3].split(' ')[0]))build.owned.push(starts[start]);
-    return {nodes,edges,links,home,build,cycle:1,earned:5,bank:0,turn:0,spentLives:0,lastLevel:1};
+    return {nodes,edges,links,home,build,weaponCap,cycle:1,earned:5,bank:0,turn:0,spentLives:0,lastLevel:1};
+  }
+  // Pay part of the next rest's guaranteed award during play. A final fight
+  // with no further rest has no points to advance.
+  function beginCycle(sk,start,encounter){
+    sk.paid=0;
+    sk.interval=(encounter-start)/5;
+    sk.nextPoint=sk.interval>0?start+sk.interval:Infinity;
+  }
+  function advance(sk,time){
+    if(!(time>=sk.nextPoint))return false;
+    sk.build.points++;
+    sk.paid++;
+    sk.nextPoint=sk.paid<4?sk.nextPoint+sk.interval:Infinity;
+    return true;
   }
   function award(sk,level,endless,bossRush){
     const index=sk.cycle++;
     const base=endless?6:bossRush?5:Math.min(13,3+2*index);
     const target=bossRush?8:Math.min(18,9+index*2);
-    sk.earned=base+Math.min(2,Math.floor(2*(level-sk.lastLevel)/target));
+    sk.earned=base+Math.min(2,Math.floor(2*(level-sk.lastLevel)/target))-(sk.paid||0);
     sk.lastLevel=level;
     sk.build.points+=sk.earned;
   }
@@ -116,7 +131,6 @@ const RiftCamp=(()=>{
   function forbid(n){
     if(n.kind==='weapon'&&run.challenge==='inferno'&&n.id!=='firetrail')return 'Только Огненный след';
     if(run.hardcore&&['vitality','glassReactor'].includes(n.id))return 'Недоступно в хардкоре';
-    if(n.kind==='slot'&&n.weaponSlot&&b.weaponCap>=5)return 'Все слоты открыты';
     if(n.kind==='evo'){
       if((b.ranks[n.u.weapon]||0)<8)return 'Нужен 8-й ранг оружия';
       if(!owned(n.u.requires))return 'Сначала изучи предмет';
@@ -175,12 +189,14 @@ const RiftCamp=(()=>{
     }
     sky.innerHTML=html;
     const known=owned(selected),rank=b.ranks[selected],weapon=n.kind==='weapon',pool=weapon?b.weapons:b.items;
-    const active=pool.includes(selected),full=pool.length>=(weapon?b.weaponCap:b.itemCap);
+    const active=pool.includes(selected),full=pool.length>=(weapon?sk.weaponCap:b.itemCap);
     let action='';
     if(!known){
       const reason=forbid(n)||(!ready(selected)?'Сначала изучи соседний узел':b.points<n.cost?'Мало очков':'');
       action=`<button id="learn" ${reason?'disabled':''}>${reason||'Изучить'} · ${n.cost} ✧</button>`;
       if(route.length>2)action+=`<button data-jump="${route[1]}">К началу пути · всего ${cost} ✧</button>`;
+    }else if(rank&&hooks.resume){
+      action='<p>'+(active?'Экипировано':'В запасе')+' · смена снаряжения у костра</p>';
     }else if(rank){
       action=`<button id="wear" ${active&&weapon&&!canFight(pool.filter(id=>id!==selected))?'disabled':''}>${active?'Снять':full?'Выбери замену ↓':'Экипировать'}</button>`;
       if(!active&&full)action+=pool.map(id=>`<button ${weapon&&!canFight(pool.map(old=>old===id?selected:old))?'disabled':''} data-replace="${id}">Вместо ${esc(node(id).name)}</button>`).join('');
@@ -190,7 +206,7 @@ const RiftCamp=(()=>{
     $('#starInfo').innerHTML=`<small style="color:${n.color}">${n.title} / ${kinds[n.kind]} ${known?' · ✓':''}</small>
       <h2>${esc(n.icon)} ${esc(n.name)} ${rank?rank+'/'+n.u.max:''}</h2><p>${esc(n.desc||n.u.desc())}</p>${evolution}${action}`;
     if(n.id==='gravity'&&run.hero!=='voidwalker')$('#starInfo').insertAdjacentHTML('beforeend','<p>Колодец стягивает врагов. Для урона оставь ещё одно оружие.</p>');
-    $('#campGear').innerHTML=[['Оружие',b.weapons,b.weaponCap],['Предметы',b.items,b.itemCap]].map(([label,list,cap])=>
+    $('#campGear').innerHTML=[['Оружие',b.weapons,sk.weaponCap],['Предметы',b.items,b.itemCap]].map(([label,list,cap])=>
       `<small>${label} ${list.length}/${cap}</small><div>${list.map(id=>`<button title="${esc(node(id).name)}" data-jump="${id}">${esc(node(id).icon)}<sub>${b.ranks[id]}</sub></button>`).join('')}${'<span>+</span>'.repeat(cap-list.length)}</div>`).join('')+
       `<small>В запасе</small><div>${Object.keys(b.ranks).filter(id=>!b.weapons.includes(id)&&!b.items.includes(id)).map(id=>`<button title="${esc(node(id).name)}" data-jump="${id}">${esc(node(id).icon)}<sub>${b.ranks[id]}</sub></button>`).join('')||'—'}</div>`;
     $('#training').textContent=sk.bank?'При выходе от костра экипировка получит до '+sk.bank+' накопленных повышений.':'';
@@ -206,20 +222,21 @@ const RiftCamp=(()=>{
     panel.querySelector('aside').scrollTop=0;
   }
   panel.addEventListener('click',event=>{
+    if(panel.hidden)return;
     const button=event.target.closest('button');
     if(!button||button.disabled)return;
     const {jump,replace}=button.dataset;
     if(jump)return select(jump,true);
-    const n=node(selected),list=n.kind==='weapon'?b.weapons:b.items,cap=n.kind==='weapon'?b.weaponCap:b.itemCap;
+    const n=node(selected),list=n.kind==='weapon'?b.weapons:b.items,cap=n.kind==='weapon'?sk.weaponCap:b.itemCap;
     if(button.id==='campUndo'&&history.length){b=history.pop();draw();return;}
     if(button.id==='learn'&&!owned(selected)&&ready(selected)&&!forbid(n)&&b.points>=n.cost){
       history.push(clone(b));b.points-=n.cost;b.owned.push(selected);
-      if(n.kind==='slot')b[n.weaponSlot?'weaponCap':'itemCap']++;
+      if(n.kind==='slot')b.itemCap++;
       if(['weapon','item'].includes(n.kind)){
         b.ranks[selected]=1;
         if(list.length<cap)list.push(selected);
       }
-    }else if((replace||button.id==='wear')&&b.ranks[selected]){
+    }else if(!hooks.resume&&(replace||button.id==='wear')&&b.ranks[selected]){
       const index=list.indexOf(selected);
       if(index<0&&!replace&&list.length>=cap)return;
       history.push(clone(b));
@@ -271,6 +288,7 @@ const RiftCamp=(()=>{
   };
   $('#starNext').onclick=()=>{if(results.length)select(results[(results.indexOf(selected)+1)%results.length],true);};
   function toggle(){
+    if(hooks.resume&&!panel.hidden){hooks.resume();return;}
     hooks.stop();
     panel.hidden=!panel.hidden;
     $('#ember').hidden=!panel.hidden;
@@ -300,16 +318,20 @@ const RiftCamp=(()=>{
   }
   function show(state,callbacks){
     run=state;sk=state.skills;b=clone(sk.build);hooks=callbacks;
-    history=[];results=[];selected=sk.home;view=null;search.value='';
+    history=[];results=[];selected=sk.cursor||sk.home;view=sk.viewport||null;search.value='';
     $('#campQuit').textContent='В меню';
-    $('#camp').hidden=false;panel.hidden=false;toggle();
+    $('#campClose').textContent=hooks.resume?'В бой [Esc]':'К огню [Esc]';
+    $('#campMode').textContent=hooks.resume?'Пауза · При возврате в бой покупки вступят в силу. Новые вещи займут свободные слоты.':'Снаряжение можно менять до выхода из круга света.';
+    $('#camp').hidden=false;panel.hidden=!!hooks.resume;toggle();
   }
   function hide(commit=false){
-    if(commit)sk.build=b;
+    const changed=commit&&history.length>0;
+    if(commit){sk.build=b;sk.viewport=view;sk.cursor=selected;}
     $('#camp').hidden=panel.hidden=true;
     sky.replaceChildren();pointer=null;run=sk=hooks=b=history=null;
+    return changed;
   }
-  return {create,award,bonuses,show,hide,key,editing:()=>!panel.hidden,
+  return {create,beginCycle,advance,award,bonuses,show,hide,key,editing:()=>!panel.hidden,
     branch:hero=>branches.find(b=>b[0]===hero)?.[1]};
 
 })();
