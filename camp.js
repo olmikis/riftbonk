@@ -92,7 +92,17 @@ const RiftCamp=(()=>{
     const build={owned:initial,ranks:Object.fromEntries(weapons.map(id=>[id,run.weapons[id]])),
       weapons,items:[],points:5};
     if(weapons.includes(branches[start][3].split(' ')[0]))build.owned.push(starts[start]);
-    return {nodes,edges,links,home,build,weaponCap,itemCap,cycle:1,earned:5,gearXp:{},spentLives:0,lastLevel:1};
+    const evolutionNodes=[...nodes.values()].filter(n=>n.kind==='evo');
+    return {nodes,edges,links,home,build,weaponCap,itemCap,evolutionNodes,cycle:1,earned:5,gearXp:{},spentLives:0,lastLevel:1};
+  }
+  function evolutionBlock(n,build){
+    if((build.ranks[n.u.weapon]||0)<8)return 'Нужен 8-й ранг оружия';
+    if(!build.owned.includes(n.u.requires))return 'Сначала изучи предмет';
+    return '';
+  }
+  function availableEvolutions(sk,build=sk.build){
+    return sk.evolutionNodes.filter(n=>build.points>=n.cost&&!build.owned.includes(n.id)
+      &&build.owned.includes(n.u.weapon)&&!evolutionBlock(n,build));
   }
   // Only live gear earns XP. The editor stages equipment changes without
   // copying, spending or resetting the progress of items in the pack.
@@ -150,10 +160,7 @@ const RiftCamp=(()=>{
   function forbid(n){
     if(n.kind==='weapon'&&run.challenge==='inferno'&&n.id!=='firetrail')return 'Только Огненный след';
     if(run.hardcore&&['vitality','glassReactor'].includes(n.id))return 'Недоступно в хардкоре';
-    if(n.kind==='evo'){
-      if((b.ranks[n.u.weapon]||0)<8)return 'Нужен 8-й ранг оружия';
-      if(!owned(n.u.requires))return 'Сначала изучи предмет';
-    }
+    if(n.kind==='evo')return evolutionBlock(n,b);
     return '';
   }
   // Weighted route to the closest learned node, excluding inaccessible shortcuts.
@@ -204,6 +211,11 @@ const RiftCamp=(()=>{
   }
   function draw(){
     const n=node(selected),{route,cost}=path(selected);
+    const available=availableEvolutions(sk,b);
+    $('#campEvolutions').innerHTML=available.length?
+      '<small>✦ Можно эволюционировать</small>'+available.map(e=>
+        `<button data-jump="${e.id}">${esc(node(e.u.weapon).name)} → ${esc(e.name)} · ${e.cost} ✧</button>`
+      ).join(''):'';
     let html=[115,184,353,511,685,815,855].map(r=>`<circle class="orbit" r="${r}"/>`).join('');
     for(const [a,d] of sk.edges){
       const p=node(a),q=node(d),lit=owned(a)&&owned(d);
@@ -340,7 +352,12 @@ const RiftCamp=(()=>{
     if(!panel.hidden){
       if(!view)focus(selected);else position();
       draw();$('#campClose').focus({preventScroll:true});
-    }else document.activeElement.blur();
+      if(hooks.jump)panel.querySelector('aside').scrollTop=0;
+    }else{
+      const count=availableEvolutions(sk,b).length;
+      $('#campOpen').textContent=count?`[ E ] Эволюции · ${count}`:'[ E ] Созвездие Бездны';
+      document.activeElement.blur();
+    }
   }
   $('#campOpen').onclick=$('#campClose').onclick=toggle;
   $('#campCodex').onclick=()=>hooks.codex(({item:'items',weapon:'weapons',evo:'evolutions'})[node(selected).kind]||'heroes',node(selected).u?selected:run.hero);
@@ -362,7 +379,7 @@ const RiftCamp=(()=>{
   }
   function show(state,callbacks){
     run=state;sk=state.skills;b=clone(sk.build);hooks=callbacks;
-    history=[];results=[];selected=sk.cursor||sk.home;view=sk.viewport||null;search.value='';
+    history=[];results=[];selected=hooks.jump||sk.cursor||sk.home;view=hooks.jump?null:sk.viewport||null;search.value='';
     $('#campQuit').textContent='В меню';
     $('#campClose').textContent=hooks.resume?'В бой [Esc]':'К огню [Esc]';
     $('#campMode').textContent=hooks.resume?'Пауза · При возврате в бой покупки вступят в силу. Новые вещи займут свободные слоты.':'Снаряжение можно менять до выхода из круга света.';
@@ -375,7 +392,7 @@ const RiftCamp=(()=>{
     sky.replaceChildren();pointer=null;run=sk=hooks=b=history=null;
     return changed;
   }
-  return {create,rankCost,progress,progressHTML,beginCycle,advance,award,bonuses,show,hide,key,editing:()=>!panel.hidden,
+  return {create,rankCost,progress,progressHTML,availableEvolutions,beginCycle,advance,award,bonuses,show,hide,key,editing:()=>!panel.hidden,
     branch:hero=>branches.find(b=>b[0]===hero)?.[1]};
 
 })();

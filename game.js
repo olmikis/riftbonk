@@ -953,18 +953,18 @@
     updateSlots();
   }
   function stopWalking(){keys={};resetFloatingStick();player.moving=false;}
-  function showConstellation(resume){
+  function showConstellation(resume,jump){
     RiftCamp.show(state,{
       icon:CODEX_HEROES[state.hero].icon,name:HEROES[state.hero].name,
-      stop:stopWalking,go:leaveCamp,quit:returnMenu,codex:openCodex,resume,
+      stop:stopWalking,go:leaveCamp,quit:returnMenu,codex:openCodex,resume,jump,
       chime:()=>audio.tone(620,.12,'triangle',.04)
     });
   }
-  function openBattleSkills(){
+  function openBattleSkills(jump){
     if(state.mode!=='playing'||!state.skills||isCoop()||state.needsCamp||state.restPending)return;
     state.mode='skills';
     $('#hud').classList.add('hidden');
-    showConstellation(resumeBattle);
+    showConstellation(resumeBattle,jump);
   }
   function resumeBattle(){
     if(state.mode!=='skills')return;
@@ -974,7 +974,11 @@
     $('#hud').classList.remove('hidden');
     updateSlots();updateUI(true);
   }
-  $('#battleSkills').addEventListener('click',openBattleSkills);
+  $('#battleSkills').addEventListener('click',()=>openBattleSkills());
+  $('#weaponSlots').addEventListener('click',event=>{
+    const id=event.target.closest('[data-evolution]')?.dataset.evolution;
+    if(id)openBattleSkills(id);
+  });
   function enterCamp(first=false){
     const sk=state.skills;
     if(!first)RiftCamp.award(sk,state.stats.level,state.endless,CHALLENGES[state.challenge]?.bossRush);
@@ -1220,9 +1224,28 @@
     else if(state.mode==='paused'){state.mode='playing';$('#pauseScreen').classList.add('hidden');audio.init();}
   }
   function loadBest(){const rush=selectedRunPace==='rush',key=rush?'riftBestRush':'riftBest';$('#bestTime').textContent=`Рекорд${rush?' 10 мин':''}: ${formatTime(Number(localStorage.getItem(key)||0))}`;}
-  function slotHTML(icon,lvl,kind,name='',id=''){
+  function slotHTML(icon,lvl,kind,name='',id='',available=null){
     const meter=state.skills?.build.ranks[id]?`<i class="gear-track" data-gear-xp="${id}"></i>`:'';
-    return `<div class="slot ${kind}"><span class="icon">${icon}</span><span class="lvl">${lvl}</span>${meter}${name?`<span class="tip">${name} · ур. ${lvl}</span>`:''}</div>`;
+    const contents=`<span class="icon">${icon}</span><span class="lvl">${lvl}</span>${meter}`;
+    if(available){
+      const label=`${name} → ${available.name} · ${available.cost} ✧`;
+      return `<button type="button" class="slot weapon evo-ready" data-evolution="${available.id}" aria-label="Открыть эволюцию ${label}" title="${label}">${contents}</button>`;
+    }
+    return `<div class="slot ${kind}">${contents}${name?`<span class="tip">${name} · ур. ${lvl}</span>`:''}</div>`;
+  }
+  function evolutionAlerts(){
+    const sk=state.skills;
+    if(!sk)return [];
+    const available=RiftCamp.availableEvolutions(sk);
+    if(state.mode==='playing'&&!state.needsCamp&&!state.restPending){
+      const fresh=available.filter(n=>!sk.announcedEvolutions?.has(n.id));
+      sk.announcedEvolutions=new Set(available.map(n=>n.id));
+      if(fresh.length){
+        const lines=fresh.map(n=>`${WEAPON_INFO[n.u.weapon].name} → ${n.name} · ${n.cost} ✧`);
+        toast(`<b>✦ ЭВОЛЮЦИЯ ДОСТУПНА</b><br>${lines.join('<br>')}<br>[E] Открыть древо`,'#ffd479');
+      }
+    }
+    return available;
   }
   function updateWeaponXp(){
     if(!state.skills)return;
@@ -1235,7 +1258,12 @@
   function updateSlots() {
     if(!state.weapons)return;
     const weaponLimit=WEAPON_SLOT_LIMIT,weapons=Object.entries(state.weapons).filter(([,v])=>v).slice(0,weaponLimit),items=equippedItemIds().slice(0,ITEM_SLOT_LIMIT).map(id=>[id,upCount(id)]);
-    $('#weaponSlots').innerHTML=weapons.map(([id,v])=>{const evolution=evolutionUpgrades.find(item=>item.weapon===id&&state.relics[item.id]);return slotHTML(evolution?.icon||WEAPON_INFO[id].icon,evolution?'EVO':v,`weapon${evolution?' evolved':''}`,evolution?.name||WEAPON_INFO[id].name,id)}).join('')+Array.from({length:weaponLimit-weapons.length},()=>emptySlotHTML('weapon','Свободный слот оружия')).join('');
+    const available=evolutionAlerts();
+    $('#weaponSlots').innerHTML=weapons.map(([id,v])=>{
+      const evolution=evolutionUpgrades.find(item=>item.weapon===id&&state.relics[item.id]);
+      return slotHTML(evolution?.icon||WEAPON_INFO[id].icon,evolution?'EVO':v,`weapon${evolution?' evolved':''}`,
+        evolution?.name||WEAPON_INFO[id].name,id,!evolution&&available.find(n=>n.u.weapon===id));
+    }).join('')+Array.from({length:weaponLimit-weapons.length},()=>emptySlotHTML('weapon','Свободный слот оружия')).join('');
     updateWeaponXp();
     $('#itemSlots').innerHTML=items.map(([id,v])=>{const item=relicInfo(id);return slotHTML(item.icon,v,'item',item.name)}).join('')+Array.from({length:ITEM_SLOT_LIMIT-items.length},()=>emptySlotHTML('item','Свободный слот предмета')).join('');
     $('#relicSlots').innerHTML=Object.entries(state.relics).filter(([id,v])=>{const item=relicInfo(id);return v&&item&&item.type==='РЕЛИКВИЯ БОССА'}).slice(-7).map(([id,v])=>{const item=relicInfo(id);return slotHTML(item.icon,v,'relic',item.name)}).join('');
@@ -1286,7 +1314,7 @@
     updateWeaponXp();
     const threatName=threatLabel(state.threatTier),paceLabel=state.runPace==='rush'?'⚡ 10 МИН · ':'';setHudText('#threat',state.endless?`${paceLabel}∞ РАЗЛОМ · ${threatName}`:state.hardcore?`${paceLabel}☠ ХАРДКОР · ${threatName}`:state.custom?`${paceLabel}⚙ КАСТОМ · ${threatName}`:`${paceLabel}УГРОЗА ${threatName}`);
     setHudText('#damageStat',`×${(s.damageMult+s.bloodBonus+(s.levelPowerBonus||0)).toFixed(2)}`);setHudText('#rateStat',`${s.fireRate.toFixed(1)}×`);setHudText('#killStat',s.kills.toLocaleString('ru-RU'));
-    const d=state.difficulty,tier=state.threatTier,late=post15Scales(),growth=enemyGrowth(runTime(),tier),adaptive=state.adaptive||{health:1,damage:1,speed:1,expectedLevel:1},enemyHealth=growth.health*d.health*late.health*(adaptive.health||1),enemyDamage=growth.damage*d.damage*late.damage*(adaptive.damage||1),enemySpeed=growth.speed*d.speed*late.speed*(adaptive.speed||1),spawnRate=state.overtime?0:growth.spawn*d.spawn*late.spawn;
+    const d=state.difficulty,tier=state.threatTier,late=post15Scales(),growth=enemyGrowth(runTime(),tier),adaptive=state.adaptive||{health:1,damage:1,speed:1,expectedLevel:1},enemyHealth=growth.health*d.health*late.health*(adaptive.health||1),enemyDamage=growth.damage*d.damage*late.damage*(adaptive.damage||1),enemySpeed=growth.speed*d.speed*late.speed*(adaptive.speed||1),spawnRate=regularSpawnRate(growth,late);
     setHudText('#threatBadge',threatName);setHudText('#totemCount',Object.values(state.totems).reduce((a,v)=>a+v,0));setHudText('#spawnDifficulty',`${spawnRate.toFixed(1)}/с`);setHudText('#healthDifficulty',`×${enemyHealth.toFixed(2)}`);setHudText('#damageDifficulty',`×${enemyDamage.toFixed(2)}`);setHudText('#speedDifficulty',`×${enemySpeed.toFixed(2)}`);setHudText('#bossDifficulty',`×${d.bosses}`);
     const adaptiveHealth=Math.round(((adaptive.health||1)-1)*100);
     const adaptiveDamage=Math.round(((adaptive.damage||1)-1)*100);
@@ -1678,7 +1706,9 @@
     spawn:[2,4,7,10,13,16,18],
     level:[1,17,34,52,68,81,92],
     boss:[1000,7500,26000,70000,155000,325000,470000],
-    campBoss:[1000,4900,21000,55000,127000,265000,375000]
+    campBoss:[1000,4900,21000,55000,127000,265000,375000],
+    // Five-minute marks on the standard timeline, shared with accelerated runs.
+    bossHealthBonus:[.10,.10,.10,.25,.25,.10,.10]
   };
   function curveValue(values,t){
     const step=clamp(t/300,0,6),index=Math.min(5,Math.floor(step));
@@ -1703,6 +1733,11 @@
   function encounterBusy(){
     return state.skills&&(state.needsCamp||enemies.some(e=>!e.dead&&(e.boss||e.miniboss)));
   }
+  function regularSpawnRate(growth,late){
+    if(state.overtime||state.finale?.arena)return 0;
+    const rate=Math.max(.1,growth.spawn*state.difficulty.spawn*late.spawn);
+    return encounterBusy()?rate*.25:rate;
+  }
   function scheduledBossTimes(){return CHALLENGES[state.challenge]?.bossRush?[180,480,780,1080,1380,1680]:[300,900,1500];}
   // Keep the warning in game seconds even when the run timeline is accelerated.
   const guardianTimes=[600,1200];
@@ -1726,13 +1761,12 @@
   }
   function bossHealthBudget(){
     const t=runTimelineTime(),d=state.difficulty,age=Math.max(0,t-1800),challenge=CHALLENGES[state.challenge];
-    // The first evolution is earned only after the first kill. Later, the
-    // slot costs delay the third and fourth weapons compared to random rolls.
+    const bonus=state.skills?curveValue(WAVE_CURVE.bossHealthBonus,t):0;
     const curve=state.skills&&state.challenge!=='ascended'?WAVE_CURVE.campBoss:WAVE_CURVE.boss;
     const base=curveValue(curve,t)*(1+age/480)**1.4;
     const late=clamp((t-600)/1200,0,1);
     return (1000+(base-1000)*(d.scaling??1))*d.health*(d.bossHealth??1)
-      *(1+late*((d.rift??1)-1)*.18)*(state.runPace==='rush' ? .62 : 1)*(challenge?.bossScale??1);
+      *(1+late*((d.rift??1)-1)*.18)*(state.runPace==='rush' ? .62 : 1)*(challenge?.bossScale??1)*(1+bonus);
   }
   function bossActionTempo(time=runTime()){return 1+clamp((runTimelineTime(time)-300)/1200,0,1)*.28;}
   function expectedPlayerLevel(time=runTime()){
@@ -2575,9 +2609,9 @@
       e.bossDashWindup=e.bossDashTime=e.bossWaveWindup=0;
     }
     enemySpatialDirty=true;
-    if(state.overtime)return;
+    const rate=regularSpawnRate(enemyGrowth(),lateScale);
+    if(!rate)return;
     state.spawnClock-=dt;
-    const rate=Math.max(.1,enemyGrowth().spawn*state.difficulty.spawn*lateScale.spawn);
     const cap=Math.min(900,Math.floor(520*state.difficulty.spawn));
     const timeline=runTimelineTime();
     if(state.spawnClock<=0){
@@ -2698,6 +2732,7 @@
     if(state.skills&&RiftCamp.advance(state.skills,runTime())){
       state.balance?.events.push({type:'skill_point',time:state.time,cycle:state.skills.cycle,points:state.skills.build.points});
       toast('<b>+1 ✧</b> · [E] Созвездие Бездны','#ffca76');
+      updateSlots();
     }
     if(state.reality){
       const omen=approachingEncounter();
