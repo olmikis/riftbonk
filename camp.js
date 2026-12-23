@@ -20,7 +20,7 @@ const RiftCamp=(()=>{
     ['Точность','+1% к шансу крита',{crit:.01},'✦'],
     ['Притяжение','+6% к радиусу сбора',{pickup:.06},'∴']
   ];
-  function create(run,upgrades,evolutions,weaponCap){
+  function create(run,upgrades,evolutions,weaponCap,itemCap){
     const nodes=new Map(),edges=[],links=new Map(),defs=new Map(upgrades.map(u=>[u.id,u]));
     const connect=(a,b)=>{
       links.get(a).push(b);links.get(b).push(a);edges.push([a,b]);
@@ -73,22 +73,41 @@ const RiftCamp=(()=>{
       add('key'+i,815,0,'key',4,key,'✵',{desc,effect},tips);
       flanks.push(passive(572,-.341,[middle[0]]));
       connect(flanks[i],outer[0]);
-      exits.push([0,3,5].includes(i)
-        ? passive(572,.341,[middle[3]],true)
-        : add('slot'+i,572,.341,'slot',3,'Слот предмета','◇+',
-          {desc:'Ещё один предмет в бою. Предел 8.'},[middle[3]]));
+      exits.push(passive(572,.341,[middle[3]],true));
     });
     for(let i=0;i<8;i++){
       const other=(i+1)%8;
       connect(bridges[i],'hub'+other);
       connect(exits[i],flanks[other]);
+      // Each diameter is independent. The hero at the intersection isn't a node.
+      if(i<4){
+        const a='hub'+i,d='hub'+(i+4);
+        connect(a,d);
+        nodes.get(a).opposite=d;
+        nodes.get(d).opposite=a;
+      }
     }
     const weapons=Object.keys(run.weapons).filter(id=>run.weapons[id]);
     const initial=[home,...weapons,...evolutions.filter(e=>run.relics[e.id]).map(e=>e.id)];
     const build={owned:initial,ranks:Object.fromEntries(weapons.map(id=>[id,run.weapons[id]])),
-      weapons,items:[],points:5,itemCap:3};
+      weapons,items:[],points:5};
     if(weapons.includes(branches[start][3].split(' ')[0]))build.owned.push(starts[start]);
-    return {nodes,edges,links,home,build,weaponCap,cycle:1,earned:5,bank:0,turn:0,spentLives:0,lastLevel:1};
+    return {nodes,edges,links,home,build,weaponCap,itemCap,cycle:1,earned:5,gearXp:{},spentLives:0,lastLevel:1};
+  }
+  // Only live gear earns XP. The editor stages equipment changes without
+  // copying, spending or resetting the progress of items in the pack.
+  function rankCost(rank){
+    return 100+50*(rank-1);
+  }
+  function progress(sk,id,rank=sk.build.ranks[id]){
+    const max=sk.nodes.get(id).u.max;
+    if(rank>=max)return {percent:100,label:'Максимальный ранг'};
+    const xp=sk.gearXp[id]||0,need=rankCost(rank);
+    return {percent:100*xp/need,label:Math.floor(xp)+' / '+need+' XP'};
+  }
+  function progressHTML(sk,id,rank){
+    const {percent,label}=progress(sk,id,rank);
+    return `<div class="gear-progress"><b>${label}</b><i class="gear-track" style="--xp:${percent}%"></i></div>`;
   }
   // Pay part of the next rest's guaranteed award during play. A final fight
   // with no further rest has no points to advance.
@@ -122,7 +141,7 @@ const RiftCamp=(()=>{
   }
 
   const $=s=>document.querySelector(s),sky=$('#sky'),panel=$('#constellation'),search=$('#starSearch');
-  const kinds={passive:'Пассивный',hub:'Исток',evo:'Эволюция',slot:'Ячейка',key:'Дар',item:'Предмет',weapon:'Оружие'};
+  const kinds={passive:'Пассивный',hub:'Исток',evo:'Эволюция',key:'Дар',item:'Предмет',weapon:'Оружие'};
   const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const clone=b=>({...b,owned:[...b.owned],weapons:[...b.weapons],items:[...b.items],ranks:{...b.ranks}});
   let run,sk,b,selected,hooks,history,view,results=[],pointer=null;
@@ -169,27 +188,43 @@ const RiftCamp=(()=>{
     view.zoom=Math.min(3,Math.max(.14,z*scale));
     view.x+=x*(1/z-1/view.zoom);view.y+=y*(1/z-1/view.zoom);position();
   }
+  function gearButton(id){
+    const {percent,label}=progress(sk,id,b.ranks[id]);
+    return `<button title="${esc(node(id).name)} · ${label}" data-jump="${id}">${esc(node(id).icon)}<sub>${b.ranks[id]}</sub><i class="gear-track" style="--xp:${percent}%"></i></button>`;
+  }
+  let previewId=null;
+  function highlight(route){
+    for(const el of sky.querySelectorAll('.route,.path'))el.classList.remove('route','path');
+    route.forEach((id,i)=>{
+      sky.querySelector(`[data-star="${id}"]`).classList.add('path');
+      if(!i)return;
+      const prev=route[i-1];
+      sky.querySelector(`[data-edge="${prev} ${id}"],[data-edge="${id} ${prev}"]`).classList.add('route');
+    });
+  }
   function draw(){
     const n=node(selected),{route,cost}=path(selected);
     let html=[115,184,353,511,685,815,855].map(r=>`<circle class="orbit" r="${r}"/>`).join('');
     for(const [a,d] of sk.edges){
-      const p=node(a),q=node(d),lit=owned(a)&&owned(d),marked=route.includes(a)&&route.includes(d);
-      html+=`<line class="${lit?'lit':marked?'route':''}" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`;
+      const p=node(a),q=node(d),lit=owned(a)&&owned(d);
+      html+=`<line data-edge="${a} ${d}" class="${p.opposite===d?'diameter ':''}${lit?'lit':''}" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`;
     }
     html+=`<g class="star-core"><circle r="91"/><circle r="82"/><text y="-15" font-size="54">${hooks.icon}</text><text y="25">${hooks.name}</text><text y="48" font-size="12">ЦИКЛ ${sk.cycle}</text></g>`;
     for(const p of sk.nodes.values()){
-      const id=p.id,r=({hub:24,key:29,slot:23,evo:21,weapon:24,item:20})[p.kind]||(p.cost===1?13:17);
-      const cls=[owned(id)?'lit':ready(id)&&!forbid(p)?'ready':'',route.includes(id)?'path':'',id===selected?'chosen':'',results.includes(id)?'match':''].join(' ');
+      const id=p.id,r=({hub:24,key:29,evo:21,weapon:24,item:20})[p.kind]||(p.cost===1?13:17);
+      const cls=[owned(id)?'lit':ready(id)&&!forbid(p)?'ready':'',id===selected?'chosen':'',results.includes(id)?'match':''].join(' ');
       html+=`<g transform="translate(${p.x},${p.y})" data-star="${id}" class="star ${cls}" style="--ink:${p.color}">
         <title>${esc(p.name)} · ${owned(id)?'изучено':p.cost+' очк.'}</title>
-        ${['slot','evo','key'].includes(p.kind)?`<rect x="${-r*.9}" y="${-r*.9}" width="${r*1.8}" height="${r*1.8}" transform="rotate(45)"/>`:''}
+        ${['evo','key'].includes(p.kind)?`<rect x="${-r*.9}" y="${-r*.9}" width="${r*1.8}" height="${r*1.8}" transform="rotate(45)"/>`:''}
         <circle r="${r}"/><text font-size="${p.icon.length>1?r*.79:r*1.15}">${esc(p.icon)}</text>
         ${id===selected||results.includes(id)?`<circle class="halo" r="${r+8}"/>`:''}
         ${p.kind==='hub'?`<text class="branch" y="${p.y<0?35:-35}">${p.name.toUpperCase()}</text>`:''}</g>`;
     }
     sky.innerHTML=html;
+    previewId=null;
+    highlight(route);
     const known=owned(selected),rank=b.ranks[selected],weapon=n.kind==='weapon',pool=weapon?b.weapons:b.items;
-    const active=pool.includes(selected),full=pool.length>=(weapon?sk.weaponCap:b.itemCap);
+    const active=pool.includes(selected),full=pool.length>=(weapon?sk.weaponCap:sk.itemCap);
     let action='';
     if(!known){
       const reason=forbid(n)||(!ready(selected)?'Сначала изучи соседний узел':b.points<n.cost?'Мало очков':'');
@@ -201,15 +236,16 @@ const RiftCamp=(()=>{
       action=`<button id="wear" ${active&&weapon&&!canFight(pool.filter(id=>id!==selected))?'disabled':''}>${active?'Снять':full?'Выбери замену ↓':'Экипировать'}</button>`;
       if(!active&&full)action+=pool.map(id=>`<button ${weapon&&!canFight(pool.map(old=>old===id?selected:old))?'disabled':''} data-replace="${id}">Вместо ${esc(node(id).name)}</button>`).join('');
     }
+    if(n.opposite&&known)action+=`<button data-jump="${n.opposite}">Через центр ↔ ${node(n.opposite).name} · ${owned(n.opposite)?'✓':'1 ✧'}</button>`;
     const nextEvolution=weapon&&[...sk.nodes.values()].find(p=>p.u?.weapon===selected);
     const evolution=n.kind==='evo'?`<div class="requires">${[n.u.weapon,n.u.requires].map(id=>`<button data-jump="${id}">${id===n.u.weapon?(b.ranks[id]||0)+'/8':owned(id)?'✓':'○'} ${esc(node(id).name)}</button>`).join('')}</div>`:nextEvolution?`<button data-jump="${nextEvolution.id}">✧ ${esc(nextEvolution.name)} ↗</button>`:'';
     $('#starInfo').innerHTML=`<small style="color:${n.color}">${n.title} / ${kinds[n.kind]} ${known?' · ✓':''}</small>
-      <h2>${esc(n.icon)} ${esc(n.name)} ${rank?rank+'/'+n.u.max:''}</h2><p>${esc(n.desc||n.u.desc())}</p>${evolution}${action}`;
+      <h2>${esc(n.icon)} ${esc(n.name)} ${rank?rank+'/'+n.u.max:''}</h2>
+      ${rank?progressHTML(sk,selected,rank):''}<p>${esc(n.desc||n.u.desc())}</p>${evolution}${action}`;
     if(n.id==='gravity'&&run.hero!=='voidwalker')$('#starInfo').insertAdjacentHTML('beforeend','<p>Колодец стягивает врагов. Для урона оставь ещё одно оружие.</p>');
-    $('#campGear').innerHTML=[['Оружие',b.weapons,sk.weaponCap],['Предметы',b.items,b.itemCap]].map(([label,list,cap])=>
-      `<small>${label} ${list.length}/${cap}</small><div>${list.map(id=>`<button title="${esc(node(id).name)}" data-jump="${id}">${esc(node(id).icon)}<sub>${b.ranks[id]}</sub></button>`).join('')}${'<span>+</span>'.repeat(cap-list.length)}</div>`).join('')+
-      `<small>В запасе</small><div>${Object.keys(b.ranks).filter(id=>!b.weapons.includes(id)&&!b.items.includes(id)).map(id=>`<button title="${esc(node(id).name)}" data-jump="${id}">${esc(node(id).icon)}<sub>${b.ranks[id]}</sub></button>`).join('')||'—'}</div>`;
-    $('#training').textContent=sk.bank?'При выходе от костра экипировка получит до '+sk.bank+' накопленных повышений.':'';
+    $('#campGear').innerHTML=[['Оружие',b.weapons,sk.weaponCap],['Предметы',b.items,sk.itemCap]].map(([label,list,cap])=>
+      `<small>${label} ${list.length}/${cap}</small><div>${list.map(gearButton).join('')}${'<span>+</span>'.repeat(cap-list.length)}</div>`).join('')+
+      `<small>В запасе</small><div>${Object.keys(b.ranks).filter(id=>!b.weapons.includes(id)&&!b.items.includes(id)).map(gearButton).join('')||'—'}</div>`;
     $('#souls').textContent=`${b.points} ✧ очк.`;
     $('#campUndo').disabled=!history.length;
     hint();
@@ -227,11 +263,10 @@ const RiftCamp=(()=>{
     if(!button||button.disabled)return;
     const {jump,replace}=button.dataset;
     if(jump)return select(jump,true);
-    const n=node(selected),list=n.kind==='weapon'?b.weapons:b.items,cap=n.kind==='weapon'?sk.weaponCap:b.itemCap;
+    const n=node(selected),list=n.kind==='weapon'?b.weapons:b.items,cap=n.kind==='weapon'?sk.weaponCap:sk.itemCap;
     if(button.id==='campUndo'&&history.length){b=history.pop();draw();return;}
     if(button.id==='learn'&&!owned(selected)&&ready(selected)&&!forbid(n)&&b.points>=n.cost){
       history.push(clone(b));b.points-=n.cost;b.owned.push(selected);
-      if(n.kind==='slot')b.itemCap++;
       if(['weapon','item'].includes(n.kind)){
         b.ranks[selected]=1;
         if(list.length<cap)list.push(selected);
@@ -252,17 +287,26 @@ const RiftCamp=(()=>{
     pointer={id:e.pointerId,x:e.clientX,y:e.clientY,star:e.target.closest('[data-star]')?.dataset.star};
     sky.setPointerCapture(e.pointerId);
   });
+  function preview(id){
+    if(id===previewId||!sk)return;
+    previewId=id;
+    const {route,cost}=path(id||selected);
+    highlight(route);
+    if(!id)return hint();
+    const status=owned(id)?'изучено':forbid(node(id))||(!route.length?'Нет пути':`весь путь · ${cost} ✧`);
+    $('#starHint').textContent=`${node(id).name} · ${status}`;
+  }
+  sky.addEventListener('pointerleave',()=>preview(null));
   sky.addEventListener('pointermove',e=>{
     if(!pointer){
-      const id=e.target.closest('[data-star]')?.dataset.star;
-      if(id)$('#starHint').textContent=`${node(id).name} · ${owned(id)?'изучено':node(id).cost+' ✧'}`;
-      else hint();
+      preview(e.target.closest('[data-star]')?.dataset.star||null);
       return;
     }
     if(pointer.id!==e.pointerId)return;
     const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
     if(pointer.star&&Math.hypot(dx,dy)<5)return;
     pointer.star=null;pointer.x=e.clientX;pointer.y=e.clientY;
+    preview(null);
     view.x-=dx/view.zoom;view.y-=dy/view.zoom;position();
   });
   sky.onpointerup=e=>{
@@ -331,7 +375,7 @@ const RiftCamp=(()=>{
     sky.replaceChildren();pointer=null;run=sk=hooks=b=history=null;
     return changed;
   }
-  return {create,beginCycle,advance,award,bonuses,show,hide,key,editing:()=>!panel.hidden,
+  return {create,rankCost,progress,progressHTML,beginCycle,advance,award,bonuses,show,hide,key,editing:()=>!panel.hidden,
     branch:hero=>branches.find(b=>b[0]===hero)?.[1]};
 
 })();

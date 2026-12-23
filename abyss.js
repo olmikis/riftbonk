@@ -159,6 +159,37 @@ function createAbyssRenderer(canvas) {
     return bitmap(480,360,c=>{
       const ink=c.createPattern(scarlet,'repeat');
       c.translate(240,174);
+      if(kind==='devourer'){
+        // A broken halo, six script-covered wings and an empty crown.
+        const bone=c.createPattern(weave,'repeat'),ash='#100912',fire='#ffbe77';
+        c.strokeStyle=fire;c.lineWidth=2;
+        for(const radius of [108,118]){
+          c.beginPath();c.arc(0,-12,radius,.16,TAU-.16);c.stroke();
+        }
+        for(const side of [-1,1]){
+          c.save();c.scale(side,1);
+          for(let j=0;j<3;j++){
+            c.save();c.rotate((j-1)*.49+phase*.045);
+            shape(c,'M16 20 Q105 -99 224 -66 L183 -40 207 -43 119 23 156 15 68 66Z',ash,'#c64443',3);
+            shape(c,'M37 18 Q106 -72 202 -62 L91 2 131 -9 63 47Z',ink);
+            shape(c,'M68 4 L157 -43 88 -17Z',bone);
+            c.restore();
+          }
+          shape(c,'M6 38 Q58 86 82 164 L42 120 46 171 0 116Z',ink,red,2);
+          shape(c,'M18 -60 Q89 -52 127 -145 Q124 -44 47 0Z',ash,fire,3);
+          shape(c,'M25 -55 L92 -88 58 -41Z',bone);
+          c.restore();
+        }
+        shape(c,'M-63 -66 L-77 -144 -31 -101 0 -169 31 -101 77 -144 63 -66 0 -38Z',ink,fire,4);
+        shape(c,'M0 -84 L74 -28 43 58 0 126 -43 58 -74 -28Z',ash,fire,3);
+        shape(c,'M0 -65 L59 -23 0 94 -59 -23Z',bone);
+        shape(c,'M-78 -17 Q0 -88 78 -17 Q0 63 -78 -17Z','#0a0308',red,6);
+        shape(c,'M-55 -17 Q0 -53 55 -17 Q0 26 -55 -17Z',fire);
+        shape(c,'M0 -44 Q-22 -15 0 14 Q22 -15 0 -44Z',ash);
+        c.textAlign='center';c.font='bold 22px monospace';c.fillStyle=fire;
+        c.fillText('†',0,62);
+        return;
+      }
       const long=kind==='worm', spiky=kind==='breaker', crown=kind==='swarmking';
       for(const side of [-1,1]){
         c.save(); c.scale(side,1);
@@ -240,10 +271,10 @@ function createAbyssRenderer(canvas) {
     if(!fx.hits||impacts.length>=180||time<(e.fxReady||0))return;
     e.fxReady=time+.065;
     impacts.push({time,x:e.x,z:e.z,y:(e.y||0)+e.size*.85,angle,crit,seed:e.nid,
-      frost:family==='frost'||family==='chrononeedles',duration:crit?.29:.17});
+      katana:family==='katana',frost:family==='frost'||family==='chrononeedles',duration:crit?.29:.17});
   }
-  function death(time,x,y,z,size,id,angle,crit,boss){
-    const event={time,x,y,z,size,seed:id,angle,crit,boss,dead:true,duration:boss?1.05:.44};
+  function death(time,x,y,z,size,id,angle,crit,boss,source){
+    const event={time,x,y,z,size,seed:id,angle,crit,boss,katana:source==='katana',dead:true,duration:boss?1.05:.44};
     if(boss){
       glitchUntil=time+.36;splitUntil=time+.18;
       if(bossPulses.length>=6)bossPulses.shift();
@@ -258,7 +289,7 @@ function createAbyssRenderer(canvas) {
       if(!onScreen(p,160))continue;
       const scale=p.s*Math.min(3,e.size||1),spread=1-(1-u)**3;
       const count=e.boss?40:e.dead?10:e.crit?7:4;
-      const flash=e.crit?gold:e.frost?blue:white;
+      const flash=e.crit?(e.katana?'#ff3656':gold):e.frost?blue:white;
       if(e.boss){
         ctx.globalAlpha=(1-u)*.84;
         ring(p,scale*(.8+3*spread),white,3,14);
@@ -267,6 +298,11 @@ function createAbyssRenderer(canvas) {
       if(fx.hits&&u<.44){
         ctx.globalAlpha=clamp(1-u/.44);
         const length=scale*(e.crit?1.12:.53)*(.6+spread);
+        if(e.katana&&e.crit&&!quiet.matches){
+          const d=length*1.35;
+          line({x:p.x-d,y:p.y+d*.55},{x:p.x+d,y:p.y-d*.55},'#be082b',6);
+          line({x:p.x-d,y:p.y+d*.55},{x:p.x+d,y:p.y-d*.55},white,1.3);
+        }
         line({x:p.x-length,y:p.y},{x:p.x+length,y:p.y},flash,e.crit?3:1.6);
         line({x:p.x,y:p.y-length*.7},{x:p.x,y:p.y+length*.7},flash,1.5);
       }
@@ -294,8 +330,8 @@ function createAbyssRenderer(canvas) {
   // At the default 75 seconds stains hold for 30 seconds before fading.
   const stains=new Array(4096);
   let head=0,count=0;
-  function stain(time,x,y,z,size,id,angle=0,crit=false,boss=false) {
-    death(time,x,y,z,size,id,angle,crit,boss);
+  function stain(time,x,y,z,size,id,angle=0,crit=false,boss=false,source) {
+    death(time,x,y,z,size,id,angle,crit,boss,source);
     if(!fx.blood)return;
     const amplitude=Math.max(.7,Math.min(3,size))*(crit?1.17:1);
     stains[head]={time,x,y,z,size:amplitude,art:splashes[id&15],angle,id};
@@ -425,6 +461,13 @@ function createAbyssRenderer(canvas) {
       stamp(bossArt(e.bossKind||'breaker',t),p.x,p.y-size*.33+bob,size,size*.75);
       if(e.hit>0&&fx.hits)ctx.filter='none';
       if(e.bossPhaseInvuln>0)ring(p,size*.48,white,2,3);
+    }else if(e.playerShadow){
+      ctx.save();
+      ctx.filter='sepia(1) hue-rotate(230deg) saturate(5)';
+      stamp(cloak[Math.floor(t*8)%4],p.x,p.y-r,3.35*r,2.28*r);
+      ctx.restore();
+      text('⟨ ТЕНЬ ⟩',p.x,p.y-2.6*r,12,violet);
+      ring(p,r,'#c987ff',2,5);
     }else{
       const step=Math.sin(t*10+e.nid)>0?5:-5;
       const size=Math.max(15,r*1.94);
@@ -623,7 +666,7 @@ function createAbyssRenderer(canvas) {
   }
   // Friendly fields are drawn in a flattened local plane. Keep red for enemy telegraphs.
   function zone(z,alpha,rich){
-    if(z.delay>0)return;
+    if(z.delay>0||z.strikeAt)return;
     const p=project(z.x,.05,z.z);
     if(!p||!(z.radius>0))return;
     const k=z.kind||'', f=clamp(z.life/z.max),u=1-f,r=p.s*z.radius;
@@ -631,7 +674,7 @@ function createAbyssRenderer(canvas) {
     if(k.startsWith('enemy')){
       ring(p,r,red,2.5,8,'rgba(255,24,24,.13)');
       ring(p,r*u,red,1);
-      if(k!=='enemyBlast')text('!',p.x,p.y,18,red);
+      if(k!=='enemyBlast')text(z.fracture?'裂':'!',p.x,p.y,18,z.fracture?gold:red);
       return;
     }
     const kind=k==='pulse'&&z.weapon?z.weapon:k;
@@ -777,16 +820,42 @@ function createAbyssRenderer(canvas) {
         break;
       }
       case 'katana': {
-        const angle=z.halfArc||.9;
-        ctx.rotate(z.dir||0);ctx.globalAlpha*=Math.sqrt(f);
-        const lead=angle*(2*clamp(u*3)-1);
-        arc(r*.98,-angle,lead,white,2+f*4);
-        arc(r*.91,-angle,lead,evo?violet:blue,2);
-        if(evo){
-          arc(r*.76,-lead,angle,violet,3);
-          segment(r*.46,-r*.62,r*.92,r*.29,white,2);
+        const angle=z.halfArc||.9,ringCut=z.step===2,ghost=Boolean(z.spectral);
+        const sweep=quiet.matches?1:1-(1-clamp(u*2.7))**3;
+        const lead=ringCut?angle:angle*(2*sweep-1),edge=ghost?violet:'#ff3656';
+        const d=r*(ringCut&&evo ? .42+.56*sweep : .98)*(ghost ? .89 : 1);
+        ctx.rotate(z.dir||0);
+        if((z.step===1)!==ghost)ctx.scale(1,-1);
+        if(z.step===1)ctx.transform(1,-.16,0,1,0,0);
+        ctx.globalAlpha*=Math.sqrt(f)*(ghost ? .78 : 1);
+        if(z.copy){
+          ctx.globalAlpha*=.5;
+          arc(d*.8,-angle,lead,edge,2);
+          break;
         }
-        if(u<.36)segment(0,0,r*Math.cos(lead),r*Math.sin(lead),white,2);
+        // Dark seam, crimson wake and a narrow, bright cutting edge.
+        if(evo)arc(d,-angle,lead,violet,3+9*f);
+        arc(d,-angle,lead,evo?'#190817':'#710b24',2+6*f);
+        arc(d*.96,-angle,lead,edge,1+3*f);
+        arc(d,-angle,lead,white,1+1.5*f);
+        if(!ringCut&&sweep<1){
+          const x=Math.cos(lead),y=Math.sin(lead);
+          segment(x*d*.15,y*d*.15,x*d,y*d,edge,4);
+          segment(x*d*.22,y*d*.22,x*d,y*d,white,1.5);
+        }
+        const n=ringCut?(rich?22:12):(rich?10:5);
+        for(let i=0;i<n;i++){
+          const a=-angle+2*angle*(i+.5)/n;
+          if(a>lead)break;
+          const x=Math.cos(a),y=Math.sin(a);
+          if(ringCut&&evo){
+            segment(d*(x*.74-y*.14),d*(y*.74+x*.14),x*d*1.04,y*d*1.04,edge,2);
+            segment(d*(x*.86-y*.07),d*(y*.86+x*.07),x*d,y*d,white,1);
+          }
+          if(!rich&&ghost)continue;
+          const trail=d*(.87-.2*u-.13*noise(i+seed));
+          text((ghost?'╲裂╱刃':'╱刃╲裂')[i%4],x*trail,y*trail,10+5*f,edge);
+        }
         break;
       }
       case 'flamethrower': {
@@ -1145,19 +1214,121 @@ function createAbyssRenderer(canvas) {
     ctx.restore();
   }
 
-  function draw({vp,focus,frame,menu,reality,omen,camp,embers,ambientTime,actors,obstacles,landscape,seconds,attackAlpha,target,consumables,colors}){
-    m=vp;w=canvas.width;h=canvas.height;t=seconds;
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    const load=frame.enemies.length+frame.projectiles.length+frame.beams.length;
-    const ritual=reality.ritual;
-    if(!menu&&!omen&&ritual){
-      const age=t-ritual.at;
-      const duration=ritual.guardian?3.2:blastDuration-blastLead;
-      if(age>=0&&age<duration)omen={left:-age,guardian:ritual.guardian,strength:1-ease(age/(ritual.guardian?2.5:.34))};
+  function eclipse(f,focus){
+    const u=ease((15-f.left)/10),p=project(focus.x,0,focus.z);
+    if(!p||!u)return;
+    ctx.save();
+    const radius=Math.min(w,h)*(.83-.67*u);
+    const shadow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius);
+    shadow.addColorStop(0,'#11050c44');shadow.addColorStop(1,'#030108');
+    ctx.globalAlpha=u;ctx.fillStyle=shadow;ctx.fillRect(0,0,w,h);
+    summoningSeal(p,radius*.92,u*.62,'#fe8764',quiet.matches?0:t*.18,'†');
+    if(!quiet.matches)for(let i=0;i<96;i++){
+      const a=i*2.4+t*.13,v=(noise(i+9)+t*.27)%1,d=(1-v)*Math.max(w,h)*.68;
+      ctx.globalAlpha=u*Math.sin(v*Math.PI);
+      text('†:╳◇'[i%4],p.x+Math.cos(a)*d,p.y+Math.sin(a)*d*.76,11+v*6,i%5?red:gold);
     }
+    ctx.restore();
+  }
+  function lastCircle(f){
+    const R=f.radius,clock=quiet.matches?0:t,finalDark=f.stage===3;
+    const ink=['#b65343','#e18059','#a879e0','#8c4537'][f.stage];
+    ctx.save();
+    ctx.fillStyle='#030207';ctx.fillRect(0,0,w,h);
+    const point=(a,d,y=0)=>project(Math.cos(a)*d,y,Math.sin(a)*d);
+    const rimAt=(d,n=96)=>Array.from({length:n},(_,i)=>point(i*TAU/n,d));
+    for(let i=0;i<96;i++){
+      const v=(noise(i+132)+clock*.026)%1;
+      ctx.globalAlpha=.6*Math.sin(v*Math.PI);
+      text(i%6?'·':'†',noise(i*11)*w,(1-v)*h,10+noise(i)*8,ink);
+    }
+    ctx.globalAlpha=1;
+    polygon(rimAt(R),'#100b12',ink);
+    for(const d of [4,8,12,16,R-.34])polygon(rimAt(d),null,'#472331');
+    for(let i=0;i<48;i++){
+      const a=i*TAU/48;
+      line(point(a,i%2?12:4),point(a,R-.5),'#331827',1);
+      const p=point(a,16.9);
+      if(p)text('†╪∴◇╳╫'[i%6],p.x,p.y,p.s*.81,i%4?ink:'#ffbf83');
+      if(i%4===0){
+        const base=point(a,R+.3),tip=point(a,R+.3,2.4);
+        line(base,tip,ink,2);
+        if(tip)text('♢',tip.x,tip.y,tip.s*1.35,gold);
+      }
+    }
+    const center=project(0,0,0);
+    if(center)summoningSeal(center,center.s*8,.37,ink,0,'✥');
+    if(f.stage>0){
+      const growth=ease((t-f.changedAt)/1.2);
+      for(let i=0;i<12;i++){
+        let last=center;
+        for(let j=1;j<=10;j++){
+          const a=i*TAU/12+(noise(i*90+j)-.5)*.24;
+          const p=point(a,j*1.8*(f.stage===1?growth:1));
+          line(last,p,'#040208',6);line(last,p,ink,1);
+          last=p;
+        }
+      }
+    }
+    if(finalDark&&center){
+      const d=center.s*7;
+      const shade=ctx.createRadialGradient(center.x,center.y,0,center.x,center.y,d);
+      shade.addColorStop(0,'#ff912a55');shade.addColorStop(.55,'#17091055');shade.addColorStop(1,'#020106ed');
+      ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+      for(let i=0;i<9;i++){
+        const v=(noise(i)+clock*.9)%1;
+        text(i%2?'^':'▲',center.x+Math.sin(i*7+clock*3)*center.s*.48*(1-v),center.y-v*center.s*2,
+          center.s*(.99-.55*v),i%3?ember:gold);
+      }
+      polygon(rimAt(R),null,'#c06446');
+    }
+    ctx.restore();
+  }
+  function devourerArrival(f){
+    const age=f.born===undefined?-f.left:t-f.born;
+    if(age>1.55)return;
+    const p=project(0,0,f.spawnZ);
+    if(!p)return;
+    const opening=ease((age+5)/1.4),release=ease(age/1.35),size=p.s*f.size*3.1;
+    ctx.save();
+    if(age<0){
+      ctx.globalAlpha=1-opening;ctx.fillStyle='#020107';ctx.fillRect(0,0,w,h);
+    }
+    summoningSeal(p,p.s*(6+opening*2),opening*(1-release),'#ff7651',quiet.matches?0:age*.67,'◉');
+    if(!quiet.matches){
+      for(let i=0;i<72;i++){
+        const angle=i*2.4+age*.12,life=(noise(i)+opening+age*.32+2)%1;
+        const d=p.s*(age<0?10*(1-life):2+release*15);
+        ctx.globalAlpha=opening*(1-release)*(.36+.6*life);
+        text('╳+|∴'[i%4],p.x+d*Math.cos(angle),p.y+d*.76*Math.sin(angle)-life*p.s*2,12,i%3?gold:red);
+      }
+      if(age>=0){
+        ctx.globalAlpha=1-release;
+        ring(p,release*p.s*21,'#ffd7af',4);
+        ring(p,release*p.s*17,red,2,9);
+      }
+    }
+    if(age<0){
+      const rise=ease((age+3.4)/3.3);
+      const height=size*.75;
+      ctx.save();
+      ctx.beginPath();ctx.rect(0,0,w,p.y+size*.05);ctx.clip();
+      ctx.globalAlpha=rise;
+      stamp(bossArt('devourer',quiet.matches?0:t),p.x,p.y-size*.33+(quiet.matches?0:(1-rise)*height),size,height);
+      ctx.restore();
+      const glow=opening*ease(-age/.45);
+      ctx.globalAlpha=glow;
+      const font=Math.min(w/17,h*.045);
+      ctx.fillStyle='#07030be6';ctx.fillRect(0,h*.73,w,font*2.7);
+      text('†   П О С Л Е Д Н И Й   К Р У Г   †',w*.5,h*.73+font*.56,font*.38,gold);
+      text(f.name,w*.5,h*.73+font*1.67,font,white);
+    }
+    ctx.restore();
+  }
+  function drawLandscape(reality,focus,omen,landscape,load,menu,frame,attackAlpha,obstacles){
     terrain.setOmen(omen?.strength||0);
     const worldAt=floor(reality,focus,w,h,t,landscape,load);
-    if(menu){menuScene();post();return;}
+    if(menu)return;
     terrain.reflections(landscape,reality.current,frame.projectiles,t,attackAlpha);
     const blocks=[];
     for(const b of obstacles){
@@ -1188,6 +1359,25 @@ function createAbyssRenderer(canvas) {
     terrain.atmosphere(reality.current,focus,w,h,reality.drift??t,load);
     encounterArt(omen,reality,focus);
     worldAt.effects?.(blocks);
+  }
+  function draw({vp,focus,frame,menu,reality,omen,finale,camp,embers,ambientTime,actors,obstacles,landscape,seconds,attackAlpha,target,consumables,colors}){
+    m=vp;w=canvas.width;h=canvas.height;t=seconds;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    const load=frame.enemies.length+frame.projectiles.length+frame.beams.length;
+    const ritual=reality.ritual;
+    if(!menu&&!omen&&ritual){
+      const age=t-ritual.at;
+      const duration=ritual.guardian?3.2:blastDuration-blastLead;
+      if(age>=0&&age<duration)omen={left:-age,guardian:ritual.guardian,strength:1-ease(age/(ritual.guardian?2.5:.34))};
+    }
+    if(finale?.arena){
+      lastCircle(finale);
+      scorchedFloor();stainsLayer();
+    }else{
+      drawLandscape(reality,focus,omen,landscape,load,menu,frame,attackAlpha,obstacles);
+      if(menu){menuScene();post();return;}
+      if(finale)eclipse(finale,focus);
+    }
     for(const gem of frame.gems){
       const p=project(gem.x,.38+Math.sin(t*6+gem.x)*.12,gem.z);
       if(!p)continue;
@@ -1244,6 +1434,7 @@ function createAbyssRenderer(canvas) {
       if(!camp||actor.entity.z>=camp.z)hero(actor,attackAlpha,!!camp,camp?ambientTime:t);
     }
     shots(frame.enemyProjectiles,true,1,false);
+    if(finale?.arena)devourerArrival(finale);
     post();
   }
   function rest(){splitUntil=glitchUntil=0;impacts.length=bossPulses.length=0;}

@@ -135,10 +135,10 @@
     nextReality();
   }
   const bloodEvents = [];
-  function leaveBlood(enemy,angle,crit) {
+  function leaveBlood(enemy,angle,crit,source) {
     const y = 0;
     const mark = [enemy.x, y, enemy.z, enemy.size, enemy.nid, angle, crit, Boolean(enemy.boss||enemy.miniboss)];
-    abyss.stain(state.time, ...mark);
+    abyss.stain(state.time, ...mark, source);
     if(isCoopHost() && bloodEvents.length < 128) bloodEvents.push(mark);
   }
 
@@ -210,7 +210,7 @@
     nanoswarm:{summary:'Выпускает рой автономных жуков, которые находят цели и делают несколько атак до исчезновения.',stats:[['Урон укуса','9 + 1,8 × L'],['Жуки','3 + ⌊(L − 1) / 2⌋'],['Атак у жука','3 + ⌊L / 4⌋'],['Жизнь жука','4,20 сек'],['Перезарядка','(2,25 − 0,07 × L) / темп сек']],impacts:['Урон героя','Темп атак','Калибр','Призывы']},
     mirrordisc:{summary:'Диск ранит врагов рядом с героем и отражает часть вражеских снарядов.',stats:[['Урон касания','16 + 5 × L'],['Интервал по цели','0,38 сек'],['Отражённые снаряды','1 + бонус снарядов'],['Урон отражения','Урон врага + 12 + 3 × L'],['Пробитие отражения','2 + ⌊L / 3⌋'],['Интервал отражения','max(0,30; 1,25 − 0,10 × L) сек']],impacts:['Урон героя','Снаряды','Калибр','Защита от снарядов','Отражение']},
     resonance:{summary:'Каждый следующий импульс усиливается. Получение урона сбрасывает половину накопленного резонанса.',stats:[['Базовый урон','17 + 5 × (L − 1)'],['Бонус за заряд','+15%'],['Максимум зарядов','10'],['Радиус','4,40 + 0,32 × L'],['Перезарядка','(1,50 − 0,04 × L) / темп сек']],impacts:['Урон героя','Темп атак','Размер атак','Серия без получения урона','Стабилизатор Разлома']},
-    katana:{summary:'Дуговой удар поражает всех врагов перед героем.',stats:[['Урон','36 + 10 × (L − 1)'],['Дальность','4,40 + 0,35 × L'],['Полуугол дуги','0,72 + 0,025 × L рад'],['Перезарядка','(1,55 − 0,065 × L) / темп сек'],['Преграды','Не проходит сквозь препятствия']],impacts:['Урон героя','Темп атак','Размер атак','Урон по площади','Направление взгляда']},
+    katana:{summary:'Танец клинка. Два встречных взмаха и круговое рассечение. Катана выбирает самую плотную группу или захваченную цель в пределах удара. Пока врагов рядом нет, комбо сохраняется.',stats:[['Урон','42 + 12 × (L − 1)'],['Дальность','5,5 + 0,35 × (L − 1)'],['Угол взмаха','130° + 3° × (L − 1)'],['Каждый третий удар','360° · урон ×1,5'],['Перезарядка','(1,1 − 0,05 × (L − 1)) / темп сек'],['Преграды','Не проходит сквозь препятствия']],impacts:['Урон героя','Темп атак','Размер атак','Урон по площади','Критический удар','Эхо атак']},
     flamethrower:{summary:'Непрерывная струя поражает сектор перед героем и поджигает врагов.',stats:[['Урон струи','4 + 1,15 × (L − 1)'],['Интервал струи','(0,15 − 0,005 × L) / темп сек'],['Дальность','5,80 + 0,32 × L'],['Полуугол конуса','0,30 + 0,018 × L рад'],['Горение','3 + 0,85 × (L − 1) каждые 0,36 сек'],['Длительность горения','1,25 + 0,07 × L сек'],['Белый фосфор','+20% струе и горению за ранг'],['Преграды','Пламя не проходит сквозь препятствия']],impacts:['Урон героя','Темп атак','Размер атак','Огненный урон','Белый фосфор','Направление взгляда']}
   };
   const DAMAGE_SOURCE_NAMES={blaster:'Осколочный залп',aura:'Нулевая аура',orbit:'Орбитальные клинки',lightning:'Цепь молний',storm:'Вечная гроза',meteor:'Метеоритный дождь',saw:'Пила разрыва',frost:'Крио-импульс',drone:'Дроны-охотники',gravity:'Гравитационный колодец',voidPressure:'Давление пустоты',firetrail:'Огненный след',flamethrower:'Огнемёт',flamethrowerBurn:'Огнемёт · горение',riftlance:'Копьё Разлома',riftScar:'Прокол Реальности',boomerang:'Призрачный бумеранг',prism:'Кристальный призматор',mines:'Минный фабрикатор',mineLink:'Нулевая территория',mortar:'Ионный миномёт',chrononeedles:'Хроно-иглы',seismic:'Сейсмическое ядро',nanoswarm:'Нанорой',mirrorDisc:'Зеркальный диск',reflected:'Отражённый снаряд',resonance:'Резонансный колокол',katana:'Катана',engineerTurret:'Турели Инженера',necrominion:'Мертвецы Некроманта',pyroblast:'Взрыв Пироманта',guardianNova:'Волна Стража',mimic:'Эхо Мимика',mimicSpecial:'Украденная атака',discharge:'Разрядный конденсатор',shardburst:'Осколочный накопитель',unstableDuplicate:'Нестабильный дубликатор',corpseFire:'Пепел к пеплу',killnova:'Реактор бойни',critburst:'Критическая масса',thorns:'Ответный BONK',normal:'Прочий урон'};
@@ -229,7 +229,7 @@
     inferno:{name:'ОГНЕННЫЙ ОБЕТ',desc:'Только Огненный след · здоровье врагов ×0,72',health:.72,bossScale:.45},
     elite:{name:'ЭЛИТНЫЙ НАТИСК',desc:'Все враги элитные · поток ×0,65 · опыт ×1,5',spawn:.65,reward:1.5},
     ascended:{name:'ВОЗНЕСЁННЫЙ АРСЕНАЛ',desc:'Пять эволюций сразу · здоровье врагов ×5',health:5,damage:1.35,spawn:1.25,reward:1.2},
-    bossrush:{name:'ПАРАД ТИТАНОВ',desc:'Шесть боссов за забег · больше босс-реликвий',bossRush:true,bossScale:.78,reward:1.2}
+    bossrush:{name:'ПАРАД ТИТАНОВ',desc:'Шесть боссов и Пожиратель · больше босс-реликвий',bossRush:true,bossScale:.78,reward:1.2}
   };
 
   // Keep the existing ASCII+ identifier in exported runs and session data.
@@ -299,21 +299,15 @@
   const runPaceInfo=()=>RUN_PACES[state.runPace]||RUN_PACES.standard;
   const runDuration=()=>Number(state.runDuration)||runPaceInfo().duration;
   const runTimelineScale=()=>Number(state.timelineScale)||runPaceInfo().timelineScale;
-  const runTimelineTime=(time=state.time||0)=>state.endless
+  // Simulation time keeps advancing during encounters. Only the run schedule stops.
+  const runTime=()=>state.runClock??state.time??0;
+  const runTimelineTime=(time=runTime())=>state.endless
     ? (time-Math.max(0,(state.endlessStartedAt||0)-runDuration()))*runTimelineScale()
     : Math.min(1800,time*runTimelineScale());
   const pacedDelay=seconds=>seconds/runTimelineScale();
   canvas.dataset.cameraMode='overhead';
 
-  const audio = {
-    ctx:null,
-    init(){ if(!this.ctx) this.ctx=new (window.AudioContext||window.webkitAudioContext)(); if(this.ctx.state==='suspended')this.ctx.resume(); },
-    tone(freq=300,dur=.05,type='sine',vol=.025){
-      if(!this.ctx)return;const t=this.ctx.currentTime,o=this.ctx.createOscillator(),g=this.ctx.createGain();
-      o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(40,freq*.72),t+dur);
-      g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(this.ctx.destination);o.start(t);o.stop(t+dur);
-    }
-  };
+  const audio=createRiftAudio();
 
   function defaultStats(heroId=selectedHero,hardcoreMode=selectedDifficulty==='hardcore') {
     const h=HEROES[heroId]||HEROES.vanguard,hardcore=hardcoreMode,maxHp=hardcore?1:h.maxHp,baseDamage=h.damage*HERO_BASE_DAMAGE_MULTIPLIER;
@@ -391,6 +385,7 @@
     const leftGate=mazeGate('v',chunkX-1,chunkZ),topGate=mazeGate('h',chunkX,chunkZ-1);for(let z=0;z<MAZE_CELLS;z++)if(z!==leftGate)make(originX,originZ+(z+.5)*MAZE_CELL_SIZE,MAZE_WALL_HALF,wallLength);for(let x=0;x<MAZE_CELLS;x++)if(x!==topGate)make(originX+(x+.5)*MAZE_CELL_SIZE,originZ,wallLength,MAZE_WALL_HALF);
   }
   function ensureMapObstacles(x,z,force=false){
+    if(state.finale?.arena)return;
     if(state.map!=='normal'&&state.map!=='maze')return;
     if(state.map==='normal'&&state.coop)return;
     if(state.map==='maze'){const centerX=Math.floor((x+MAZE_CHUNK_SIZE/2)/MAZE_CHUNK_SIZE),centerZ=Math.floor((z+MAZE_CHUNK_SIZE/2)/MAZE_CHUNK_SIZE);if(!force&&centerX===obstacleGenerationX&&centerZ===obstacleGenerationZ)return;for(let gx=centerX-2;gx<=centerX+2;gx++)for(let gz=centerZ-2;gz<=centerZ+2;gz++)generateMazeChunk(gx,gz);obstacleGenerationX=centerX;obstacleGenerationZ=centerZ;canvas.dataset.obstacles=String(obstacles.length);return;}const centerX=Math.floor(x/OBSTACLE_CELL_SIZE),centerZ=Math.floor(z/OBSTACLE_CELL_SIZE);if(!force&&Math.abs(centerX-obstacleGenerationX)<4&&Math.abs(centerZ-obstacleGenerationZ)<4)return;
@@ -398,7 +393,7 @@
     for(let gx=centerX-11;gx<=centerX+11;gx++)for(let gz=centerZ-11;gz<=centerZ+11;gz++)generateObstacleCell(gx,gz);obstacleGenerationX=centerX;obstacleGenerationZ=centerZ;canvas.dataset.obstacles=String(obstacles.length);
   }
   function generateMapObstacles(){
-    landscape=state.map==='normal'?RiftLandscape.plan(seedHash(state.seedCode+':landscape')):null;
+    landscape=!state.finale?.arena&&state.map==='normal'?RiftLandscape.plan(seedHash(state.seedCode+':landscape')):null;
     obstacles=[];obstacleGrid=new Map();generatedObstacleCells=new Set();obstacleGenerationX=Infinity;obstacleGenerationZ=Infinity;mazeFlowField=new Map();mazeFlowKey='';canvas.dataset.mazePathCells='0';if(state.map!=='normal'&&state.map!=='maze'){canvas.dataset.map=state.map||'normal';canvas.dataset.obstacles='0';canvas.dataset.obstacleSignature='';return;}
     ensureMapObstacles(0,0,true);canvas.dataset.map=state.map;canvas.dataset.obstacleSignature=obstacles.slice(0,12).map(obstacle=>`${obstacle.x.toFixed(2)},${obstacle.z.toFixed(2)},${obstacle.hx.toFixed(2)},${obstacle.hz.toFixed(2)}`).join('|');
   }
@@ -487,6 +482,7 @@
   }
   function lineBlockedByObstacle(x1,z1,x2,z2,padding=0){return obstacleSegmentHitT(x1,z1,x2,z2,padding)<=1;}
   function pursuitVector(e,target,radius,distance){
+    if(state.finale?.arena)return null;
     if(state.map==='maze')return mazePursuitVector(e,target,radius);
     const waypoint=landscape?.riverWaypoint(e,target,radius);
     if(!waypoint)return sceneryPursuitVector(e,target,radius,distance);
@@ -497,6 +493,10 @@
   }
   function obstacleRayDistance(x,z,dx,dz,distance,padding=0){const t=obstacleSegmentHitT(x,z,x+dx*distance,z+dz*distance,padding);return Number.isFinite(t)?Math.max(0,distance*t):distance;}
   function moveWithObstacles(entity,dx,dz,radius=.5){
+    if(state.finale?.arena){
+      entity.x+=dx;entity.z+=dz;
+      return confineToArena(entity,radius);
+    }
     let clear=true;
     const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.32)),stepX=dx/steps,stepZ=dz/steps;
     for(let step=0;step<steps;step++){
@@ -508,6 +508,7 @@
     return clear;
   }
   function resolveObstacleOverlaps(entity,radius=.5){
+    if(state.finale?.arena){confineToArena(entity,radius);return;}
     if(landscape?.waterBlocked(entity.x,entity.z,radius))
       entity.x=landscape.dryBank(entity.x,entity.z,radius);
     if(!obstacles.length)return entity;
@@ -577,7 +578,7 @@
       if(state.challenge==='ascended'){const arsenal=Object.keys(state.weapons).slice(0,WEAPON_SLOT_LIMIT);for(const id of Object.keys(state.weapons))state.weapons[id]=arsenal.includes(id)?8:0;for(const evolution of evolutionUpgrades)if(arsenal.includes(evolution.weapon))state.relics[evolution.id]=1;}
     });
   }
-  function currentItemSlotLimit(){return state?.skills?.build.itemCap??ITEM_SLOT_LIMIT;}
+
   function applyHeroLoadout(){
     const hero=HEROES[state.hero]||HEROES.vanguard;for(const id of Object.keys(state.weapons))state.weapons[id]=0;let starter=hero.starter;
     if(hero.randomStarter){const pool=Object.keys(state.weapons).filter(id=>id!=='gravity');starter=pool[Math.floor(gameRandom()*pool.length)];state.stats.forge.holds=0;}
@@ -619,7 +620,7 @@
     {id:'nanoswarm',name:'Нанорой',icon:'⁙',type:'ОРУЖИЕ',rarity:'epic',max:8,when:()=>state.stats.level>=8,level:()=>state.weapons.nanoswarm,desc:()=>state.weapons.nanoswarm?'Добавляет жуков, атаки каждого жука и урон.':'Выпускает автономных жуков, предпочитающих опасные специальные цели.',apply:()=>state.weapons.nanoswarm++},
     {id:'mirrordisc',name:'Зеркальный диск',icon:'◐',type:'ОРУЖИЕ',rarity:'epic',max:8,when:()=>state.stats.level>=7,level:()=>state.weapons.mirrordisc,desc:()=>state.weapons.mirrordisc?'Усиливает контактный урон и ускоряет отражение.':'Ранит ближайших врагов и отражает часть вражеских снарядов.',apply:()=>state.weapons.mirrordisc++},
     {id:'resonance',name:'Резонансный колокол',icon:'♢',type:'ОРУЖИЕ',rarity:'rare',max:8,when:()=>state.stats.level>=5,level:()=>state.weapons.resonance,desc:()=>state.weapons.resonance?'Импульс становится шире и сильнее; серия растёт до десяти зарядов.':'Каждый импульс усиливает следующий, а получение урона сбрасывает половину зарядов.',apply:()=>state.weapons.resonance++},
-    {id:'katana',name:'Катана',icon:'刃',type:'ОРУЖИЕ',rarity:'epic',max:8,when:()=>state.stats.level>=6,level:()=>state.weapons.katana,desc:()=>state.weapons.katana?'Увеличивает урон, ширину, дальность и темп удара.':'Рассекает дугой всех врагов перед героем.',apply:()=>state.weapons.katana++},
+    {id:'katana',name:'Катана',icon:'刃',type:'ОРУЖИЕ',rarity:'epic',max:8,when:()=>state.stats.level>=6,level:()=>state.weapons.katana,desc:()=> 'Танец клинка. Два взмаха по группе врагов или выбранной цели. Третий удар рассекает всех вокруг с уроном ×1,5.',apply:()=>state.weapons.katana++},
     {id:'flamethrower',name:'Огнемёт',icon:'♨',type:'ОРУЖИЕ',rarity:'epic',max:8,when:()=>state.stats.level>=5,level:()=>state.weapons.flamethrower,desc:()=>state.weapons.flamethrower?'Струя становится длиннее, шире, сильнее и оставляет более опасное горение.':'Непрерывно поливает огнём сектор по направлению взгляда и поджигает врагов.',apply:()=>state.weapons.flamethrower++},
     {id:'power',name:'Неприличная сила',icon:'⚔',type:'ХАРАКТЕРИСТИКА',rarity:'common',max:10,desc:()=>'+20% базового урона героя за ранг. Бонус складывается аддитивно.',apply:()=>state.stats.damageMult+=state.stats.baseDamage*.20},
     {id:'haste',name:'Перегрузка',icon:'»',type:'ХАРАКТЕРИСТИКА',rarity:'common',max:10,desc:()=>'+10% базового темпа автоматических атак. Ранги складываются.',apply:()=>state.stats.fireRate*=(1+(upCount("haste")+1)*.10)/(1+upCount("haste")*.10)},
@@ -709,7 +710,7 @@
     {id:'evoNanoswarm',weapon:'nanoswarm',requires:'cleanupProtocol',name:'СЕРЫЙ МОР',icon:'⁙∞',type:'ЭВОЛЮЦИЯ',rarity:'evolved',max:1,desc:()=> 'Убивший цель нанорой может создать нового жука; численность имеет безопасный предел.'},
     {id:'evoMirrorDisc',weapon:'mirrordisc',requires:'emergencyTeleport',name:'АБСОЛЮТНОЕ ЗЕРКАЛО',icon:'◐Ψ',type:'ЭВОЛЮЦИЯ',rarity:'evolved',max:1,desc:()=> 'Каждый отражённый снаряд разделяется на три дружественных.'},
     {id:'evoResonance',weapon:'resonance',requires:'bloodContract',name:'ПОСЛЕДНИЙ ЗВОН',icon:'♢X',type:'ЭВОЛЮЦИЯ',rarity:'evolved',max:1,desc:()=> 'Десятый импульс создаёт дополнительную огромную ударную волну.'},
-    {id:'evoKatana',weapon:'katana',requires:'crit',name:'МУРАМАСА РАЗЛОМА',icon:'刃✦',type:'ЭВОЛЮЦИЯ',rarity:'evolved',max:1,desc:()=> 'Катана создаёт двойной спектральный разрез, увеличивая урон, дальность и ширину взмаха.'},
+    {id:'evoKatana',weapon:'katana',requires:'crit',name:'МУРАМАСА РАЗЛОМА',icon:'刃✦',type:'ЭВОЛЮЦИЯ',rarity:'evolved',max:1,desc:()=> 'Через 0,15 с призрачный клинок повторяет каждый взмах на том же месте с 60% урона. Третий удар оставляет кольцо разрезов.'},
     {id:'evoFlamethrower',weapon:'flamethrower',requires:'burnPower',name:'ГЕЕННА',icon:'♨△',type:'ЭВОЛЮЦИЯ',rarity:'evolved',max:1,desc:()=> 'Огнемёт выпускает расширенную бело-золотую струю: прямой урон, дальность, ширина и горение значительно усиливаются.'}
   ].map(evolution=>({...evolution,when:()=>state.weapons[evolution.weapon]>=8&&upCount(evolution.requires)>0&&!upCount(evolution.id),apply:()=>{}}));
 
@@ -753,7 +754,7 @@
     evoNanoswarm:['35% шанс создать жука после убийства','Безопасный предел роя: 20 жуков'],
     evoMirrorDisc:['Каждое отражение делится на 3','Урон отражения ×1,25','Перезарядка отражения ×0,65'],
     evoResonance:['Срабатывает на 10-м импульсе','Дополнительный радиус ×1,50','Дополнительный урон ×3,20','После срабатывания заряды сбрасываются'],
-    evoKatana:['Двойной спектральный разрез','Урон ×1,80','Дальность ×1,18','Ширина дуги ×1,25'],
+    evoKatana:['Повтор через 0,15 с · 60% урона взмаха','Дальность ×1,18','Ширина дуги ×1,25','Каждый третий удар · двойное кольцо 360°'],
     evoFlamethrower:['Прямой урон ×1,35','Дальность ×1,18','Ширина струи ×1,20','Урон горения ×1,60','Бело-золотое пламя']
   };
   const CODEX_ITEM_IMPACTS = {
@@ -790,7 +791,7 @@
     {id:'hordeTotem',name:'Тотем легиона',icon:'☷',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+18% врагов и +5% их здоровья.',xpPoints:5,apply:()=>applyDifficulty({spawn:1.18,health:1.05})},
     {id:'ironTotem',name:'Тотем исполинов',icon:'♥',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+18% здоровья врагов.',xpPoints:13,apply:()=>applyDifficulty({health:1.18})},
     {id:'wrathTotem',name:'Тотем ярости',icon:'⚔',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+15% урона и +4% скорости врагов.',xpPoints:10,apply:()=>applyDifficulty({damage:1.15,speed:1.04})},
-    {id:'twinTotem',name:'Тотем двойной бездны',icon:'♛♛',type:'ТОТЕМ БОССОВ',rarity:'cursed',max:3,desc:()=>'+1 копия каждого будущего босса. За копию +25% опыта за бой и +25 п. п. к шансу второго сундука.',xpPoints:9,apply:()=>{state.difficulty.bosses++}},
+    {id:'twinTotem',name:'Тотем двойной бездны',icon:'♛♛',type:'ТОТЕМ БОССОВ',rarity:'cursed',max:3,desc:()=>'+1 копия будущих боссов и стражей, кроме Пожирателя. За копию +25% опыта за бой и +25 п. п. к шансу второго сундука.',xpPoints:9,apply:()=>{state.difficulty.bosses++}},
     {id:'stormTotem',name:'Тотем красной бури',icon:'✹',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+10% врагов, +12% здоровья и +10% урона.',xpPoints:14,apply:()=>applyDifficulty({spawn:1.10,health:1.12,damage:1.10})},
     {id:'hasteTotem',name:'Тотем охоты',icon:'➟',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+9% скорости и +8% количества врагов.',xpPoints:9,apply:()=>applyDifficulty({speed:1.09,spawn:1.08})}
   ];
@@ -850,7 +851,7 @@
   function hasUpgradeSlot(item){
     if(item.type==='ОРУЖИЕ')return Boolean(state.weapons[item.id])||equippedWeaponIds().length<WEAPON_SLOT_LIMIT;
     if(!upgrades.includes(item)||item.type==='ЭВОЛЮЦИЯ')return true;
-    return upCount(item.id)>0||equippedItemIds().length<currentItemSlotLimit();
+    return upCount(item.id)>0||equippedItemIds().length<ITEM_SLOT_LIMIT;
   }
   const choicePool=kind=>kind==='totem'?totemUpgrades:kind==='endless'?endlessTotems:kind==='boss'||kind==='chest'?bossRelics:upgrades;
   const findChoiceItem=(id,kind)=>(kind==='level'?[...upgrades,...evolutionUpgrades,...riftResonanceUpgrades]:choicePool(kind)).find(item=>item.id===id);
@@ -875,6 +876,7 @@
     const oldShield=s.shieldMax;
     if(state.hero==='guardian')base.shieldMax=2;
     for(const id of Object.keys(state.weapons))state.weapons[id]=b.weapons.includes(id)?b.ranks[id]:0;
+    if(!state.weapons.katana)player.katanaStep=0;
     for(const u of upgrades)delete relics[u.id];
     for(const e of evolutionUpgrades){
       if(state.weapons[e.weapon]&&b.owned.includes(e.id))relics[e.id]=1;
@@ -919,23 +921,36 @@
     }
   }
 
-  function trainGear(){
-    const sk=state.skills,b=sk.build;
-    const available=ids=>ids.filter(id=>b.ranks[id]<sk.nodes.get(id).u.max);
-    const arms=available(b.weapons),items=available(b.items);
-    if(!arms.length&&!items.length)return false;
-    // Alternate categories, advancing the least trained gear first.
-    const pool=arms.length&&(!items.length||sk.turn%2===0)?arms:items;
-    const id=pool.reduce((a,d)=>b.ranks[a]<=b.ranks[d]?a:d);
-    const u=sk.nodes.get(id).u;
-    sk.turn++;
-    u.apply();
-    b.ranks[id]++;
-    if(sk.nodes.get(id).kind==='item')state.relics[id]=b.ranks[id];
-    sk.lastRank={name:u.name,rank:b.ranks[id],until:state.time+2.2};
-    state.balance?.events.push({type:'choice',kind:'auto',time:state.time,level:state.stats.level,id,rank:b.ranks[id]});
+  function grantGearXp(sk,xp){
+    if(xp<=0)return;
+    const b=sk.build;
+    for(const list of [b.weapons,b.items]){
+      for(const id of list){
+        const {u,kind}=sk.nodes.get(id);
+        if(b.ranks[id]>=u.max)continue;
+        let remaining=(sk.gearXp[id]||0)+xp;
+        while(b.ranks[id]<u.max){
+          const cost=RiftCamp.rankCost(b.ranks[id]);
+          if(remaining+1e-8<cost)break;
+          remaining=Math.max(0,remaining-cost);
+          // Item formulas read the old rank from relics before incrementing it.
+          u.apply();
+          const rank=++b.ranks[id];
+          if(kind==='item')state.relics[id]=rank;
+          (sk.rankChanges??=new Set()).add(id);
+          state.balance?.events.push({type:'choice',kind:'auto',time:state.time,level:state.stats.level,id,rank});
+        }
+        sk.gearXp[id]=b.ranks[id]<u.max?remaining:0;
+      }
+    }
+  }
+  function showGearRanks(sk){
+    if(!sk.rankChanges?.size)return;
+    const ids=[...sk.rankChanges];
+    sk.rankChanges.clear();
+    const labels=ids.slice(0,2).map(id=>sk.nodes.get(id).u.name+' · '+sk.build.ranks[id]);
+    sk.lastRank={text:labels.join('  /  ')+(ids.length>2?'  +'+(ids.length-2):''),until:state.time+2.2};
     updateSlots();
-    return true;
   }
   function stopWalking(){keys={};resetFloatingStick();player.moving=false;}
   function showConstellation(resume){
@@ -978,9 +993,8 @@
     const origin=state.camp,sk=state.skills;
     RiftCamp.hide(true);
     equipConstellation();
-    while(sk.bank>0&&trainGear())sk.bank--;
     const encounter=nextEncounterTime();
-    RiftCamp.beginCycle(sk,state.time,state.endless||encounter<runDuration()?encounter:Infinity);
+    RiftCamp.beginCycle(sk,runTime(),state.endless||encounter<runDuration()?encounter:Infinity);
     state.mode='playing';state.camp=null;
     state.invuln=Math.max(state.invuln,1.15);
     state.embers={x:origin.x,z:origin.z,radius:origin.radius,at:state.time,from:campView(origin)};
@@ -1008,6 +1022,10 @@
   function finishEncounter(){
     state.needsCamp=false;
     state.campAsh=enemies.filter(e=>!e.dead&&dist2(e,player)<18**2).slice(0,120).map(e=>[e.x,e.z]);
+    clearBattlefield();
+    state.restPending=state.endless||runTime()<runDuration()||state.bossIndex<scheduledBossTimes().length||state.milestoneIndex<guardianTimes.length;
+  }
+  function clearBattlefield(){
     const xp=gems.reduce((sum,g)=>sum+g.value,0);
     if(xp)gainXP(xp);
     enemies=[];activeStandards=[];projectiles=[];enemyProjectiles=[];gems=[];particles=[];
@@ -1015,11 +1033,70 @@
     state.hordeRemaining=state.hordeDuration=state.hordeSpawnBudget=state.hordeSpawnRate=0;
     state.spawnClock=0;shake=0;clearCombatTexts();clearLocalTarget(false);
     state.reality.arrivals=[];state.reality.ritual=null;
-    state.restPending=state.endless||state.time<runDuration()||state.bossIndex<scheduledBossTimes().length||state.milestoneIndex<guardianTimes.length;
     stopWalking();
   }
 
+  const FINAL_NAME='ПОЖИРАТЕЛЬ РЕАЛЬНОСТЕЙ';
+  const finalPhases=['Наследие Бездны','Раскол мира','Тень героя','Последний огонь'];
+  function confineToArena(entity,radius){
+    const distance=Math.hypot(entity.x,entity.z),limit=state.finale.radius-radius;
+    if(distance<=limit)return true;
+    entity.x*=limit/distance;entity.z*=limit/distance;
+    return false;
+  }
+  function enterFinalArena(f){
+    f.arena=true;f.returnX=player.x;f.returnZ=player.z;
+    clearBattlefield();
+    worldTotems=[];state.embers=null;state.campAsh=null;
+    generateMapObstacles();
+    abyss.reset();
+    Object.assign(player,{x:0,z:8,dir:-Math.PI/2,moveDir:-Math.PI/2,stationaryTime:0});
+    $('#arenaZoneName').textContent='Последний круг';
+    $('#arenaSymbol').textContent='◉';
+    $('#arenaIndex').textContent='ФИНАЛ';
+    $('#arenaZoneTrail').textContent='◇ ── ◆ ── ◇';
+    $('#bossReality').textContent='> ПОСЛЕДНИЙ КРУГ';
+    $('#pauseReality').textContent='◉  Последний круг / '+state.seedCode;
+    $('#runRoute').textContent=state.reality.trail.map(entry=>entry.name).concat('Последний круг').join('  ›  ');
+    document.body.style.setProperty('--signal','#ff8568');
+    audio.tone(55,1.8,'sawtooth',.07,'warning');
+  }
+  function spawnDevourer(f){
+    const boss=configureBoss(spawnEnemy('titan',true),'breaker');
+    const encounter={id:(state.encounterIndex||0)+1,total:1,remaining:1};
+    state.encounterIndex=encounter.id;
+    Object.assign(boss,{bossKind:'devourer',bossName:FINAL_NAME,stage:0,encounter,
+      x:0,z:f.spawnZ,bossSpecialClock:4,bossDashClock:9,bossAttack:6,
+      bossPhaseInvuln:.8,bossHealthMultiplier:1,hp:boss.bossBudget,maxHp:boss.bossBudget});
+    f.born=state.time;
+    state.overtime=true;
+    state.balance?.events.push({type:'boss_spawn',encounter:encounter.id,time:state.time,nid:boss.nid,
+      kind:boss.bossKind,name:FINAL_NAME,copy:1,maxHp:Math.round(boss.maxHp),budget:Math.round(boss.bossBudget),healthMultiplier:1});
+    burst(0,f.spawnZ,COLORS.amber,42,2);
+    shake=reducedMotion.matches?0:1.55;
+    audio.tone(48,1.25,'sawtooth',.085,'warning');
+    updateUI(true);
+  }
+  function updateFinale(){
+    if(state.endless||state.overtime)return false;
+    const left=runDuration()-runTime();
+    if(left>15||state.bossIndex<scheduledBossTimes().length||state.milestoneIndex<guardianTimes.length||encounterBusy())return false;
+    if(!state.finale){
+      state.finale={radius:18,spawnZ:-4,stage:0,arena:false,name:FINAL_NAME,size:ENEMY_TYPES.titan.size*2.45};
+      state.reality.ritual=null;
+      audio.tone(84,1.7,'triangle',.09,'warning');
+    }
+    const f=state.finale;
+    f.left=left;
+    if(left>5)return false;
+    if(!f.arena)enterFinalArena(f);
+    if(left>0){updateUI(false);return true;}
+    spawnDevourer(f);
+    return false;
+  }
+
   function startGame() {
+    audio.reset();
     RiftCamp.hide();
     if(!HEROES[selectedHero])selectedHero="vanguard";
     if(isCoop())closeCoop();
@@ -1031,10 +1108,12 @@
     $('#menu').classList.remove('active');
     $('#hud').classList.remove('hidden');
     $('#endScreen').classList.add('hidden');$('#pauseScreen').classList.add('hidden');$('#choiceScreen').classList.add('hidden');$('#buildInspector').classList.add('hidden');
-    state.skills=RiftCamp.create(state,upgrades,evolutionUpgrades,WEAPON_SLOT_LIMIT);
+    state.runClock=0;
+    state.skills=RiftCamp.create(state,upgrades,evolutionUpgrades,WEAPON_SLOT_LIMIT,ITEM_SLOT_LIMIT);
     enterCamp(true);
   }
   function returnMenu() {
+    audio.reset();
     RiftCamp.hide();
     if(isCoop())closeCoop();
     resetFloatingStick();
@@ -1047,7 +1126,7 @@
     showMenuPage('home','back');loadBest();
   }
   function readEndlessRecords(){try{const value=JSON.parse(localStorage.getItem('riftEndlessRecords')||'[]');return Array.isArray(value)?value:[];}catch(_error){return[];}}
-  function saveEndlessRecord(stats){if(!state.endless||state.endlessRecorded)return;state.endlessRecorded=true;const records=readEndlessRecords();records.push({time:Math.floor(state.time-(state.endlessStartedAt||runDuration())+runDuration()),kills:stats.kills||0,level:stats.level||1,hero:state.hero||selectedHero,runPace:state.runPace||'standard',challenge:state.challenge||'classic',seedCode:state.seedCode||'',date:new Date().toISOString().slice(0,10)});records.sort((a,b)=>b.time-a.time||b.kills-a.kills);try{localStorage.setItem('riftEndlessRecords',JSON.stringify(records.slice(0,10)));}catch(_error){}}
+  function saveEndlessRecord(stats){if(!state.endless||state.endlessRecorded)return;state.endlessRecorded=true;const records=readEndlessRecords();records.push({time:Math.floor(runTime()-(state.endlessStartedAt||runDuration())+runDuration()),kills:stats.kills||0,level:stats.level||1,hero:state.hero||selectedHero,runPace:state.runPace||'standard',challenge:state.challenge||'classic',seedCode:state.seedCode||'',date:new Date().toISOString().slice(0,10)});records.sort((a,b)=>b.time-a.time||b.kills-a.kills);try{localStorage.setItem('riftEndlessRecords',JSON.stringify(records.slice(0,10)));}catch(_error){}}
   function renderEndlessRecords(){const records=readEndlessRecords().slice(0,5);$('#endlessRecords').innerHTML=records.length?records.map((record,index)=>`<div><b>${index+1}</b><span>${formatTime(record.time)}</span><small>${record.runPace==='rush'?'УСКОРЕННЫЙ · ':''}${String(record.hero||'hero').toUpperCase()} · ${record.seedCode?`SEED ${record.seedCode} · `:''}ур. ${record.level} · ${Number(record.kills||0).toLocaleString('ru-RU')} убийств</small></div>`).join(''):`<p>Переживи ${Math.round(runDuration()/60)} минут и войди в Бесконечный Разлом.</p>`;}
   function average(values){const clean=values.filter(Number.isFinite);return clean.length?clean.reduce((sum,value)=>sum+value,0)/clean.length:0;}
   function balanceReportData(stats=state.stats){
@@ -1098,26 +1177,42 @@
     if(coopNet.mode==='host'&&!fromNetwork){const packet={type:'game-over',win,time:state.time,runPace:state.runPace,runDuration:runDuration(),timelineScale:runTimelineScale(),xpPace:state.xpPace};sendCoop(packet);setTimeout(()=>sendCoop(packet),180);setTimeout(()=>sendCoop(packet),650);}
     const displayActor=coopActors.find(actor=>actor.local)||coopActors[0],displayStats=displayActor?.stats||state.stats,displayWeapons=displayActor?.weapons||state.weapons,displayRelics=displayActor?.relics||state.relics;
     if(state.endless)saveEndlessRecord(displayStats);
-    const bestKey=state.runPace==='rush'?'riftBestRush':'riftBest',best=Math.max(Number(localStorage.getItem(bestKey)||0),state.time);localStorage.setItem(bestKey,best);
+    const bestKey=state.runPace==='rush'?'riftBestRush':'riftBest',best=Math.max(Number(localStorage.getItem(bestKey)||0),runTime());localStorage.setItem(bestKey,best);
     $('#endKicker').textContent=state.endless?'БЕСКОНЕЧНЫЙ РАЗЛОМ':win?`${Math.round(runDuration()/60)} МИНУТ ВЫЖИВАНИЯ`:'ЗАБЕГ ОКОНЧЕН';
     $('#endTitle').textContent=state.endless?(win?'РАЗЛОМ ПОДЧИНИЛСЯ':'БЕСКОНЕЧНОСТЬ ОКАЗАЛАСЬ СИЛЬНЕЕ'):win?'ТЫ СЛОМАЛ БЕЗДНУ':'БЕЗДНА ПОГЛОТИЛА ТЕБЯ';
-    const resultText=state.endless?`Ты продержался в Разломе ещё ${formatTime(Math.max(0,state.time-(state.endlessStartedAt||runDuration())))}.`:win?'Баланс уничтожен. Теперь можно войти туда, где баланса не существует.':'Но следующий билд будет ещё безумнее.';$('#endSubtitle').textContent=`${resultText} ${state.challengeName||''} · SEED ${state.seedCode||'—'}`;
-    $('#endTime').textContent=formatTime(state.time);$('#endKills').textContent=displayStats.kills.toLocaleString('ru-RU');
+    const resultText=state.endless?`Ты продержался в Разломе ещё ${formatTime(Math.max(0,runTime()-(state.endlessStartedAt||runDuration())))}.`:win?'Баланс уничтожен. Теперь можно войти туда, где баланса не существует.':'Но следующий билд будет ещё безумнее.';$('#endSubtitle').textContent=`${resultText} ${state.challengeName||''} · SEED ${state.seedCode||'—'}`;
+    $('#endTime').textContent=formatTime(runTime());$('#endKills').textContent=displayStats.kills.toLocaleString('ru-RU');
     $('#endLevel').textContent=displayStats.level;$('#endDamage').textContent=Math.floor(displayStats.damageDone).toLocaleString('ru-RU');
     renderRunDetails(displayStats);$('#buildSummary').innerHTML=Object.entries(displayWeapons).filter(([,v])=>v).map(([id,v])=>{const evolution=evolutionUpgrades.find(item=>item.weapon===id&&displayRelics[item.id]);return slotHTML(evolution?.icon||WEAPON_INFO[id].icon,evolution?'EVO':v,`weapon${evolution?' evolved':''}`)}).join('')+
       Object.entries(displayRelics).filter(([,v])=>v).slice(-10).map(([id,v])=>slotHTML(relicInfo(id)?.icon||'◆',v,'relic')).join('');
-    const canContinue=win&&!state.endless&&state.time>=runDuration();$('#continueEndlessBtn').classList.toggle('hidden',!canContinue);$('#continueEndlessBtn').disabled=coopNet.mode==='guest';$('#continueEndlessBtn').textContent=coopNet.mode==='guest'?'ХОСТ РЕШАЕТ, ПРОДОЛЖАТЬ ЛИ':'ВОЙТИ В БЕСКОНЕЧНЫЙ РАЗЛОМ';
+    const canContinue=win&&!state.endless&&runTime()>=runDuration();$('#continueEndlessBtn').classList.toggle('hidden',!canContinue);$('#continueEndlessBtn').disabled=coopNet.mode==='guest';$('#continueEndlessBtn').textContent=coopNet.mode==='guest'?'ХОСТ РЕШАЕТ, ПРОДОЛЖАТЬ ЛИ':'ВОЙТИ В БЕСКОНЕЧНЫЙ РАЗЛОМ';
     $('#endScreen').classList.remove('hidden');audio.tone(win?660:90,.7,win?'square':'sawtooth',.055);
   }
   function enterEndless(fromNetwork=false){
-    if(state.endless)return;state.endless=true;state.overtime=false;state.spawnClock=0;state.endlessStartedAt=state.time;state.nextHorde=state.time+pacedDelay(105);state.endlessNextBoss=state.time+pacedDelay(45);state.endlessNextTotem=state.time+pacedDelay(2);state.runWon=false;state.mode=coopNet.mode==='guest'?'remote':'playing';$('#endScreen').classList.add('hidden');$('#continueEndlessBtn').classList.add('hidden');
+    if(state.finale){
+      const {returnX,returnZ,arena}=state.finale;
+      state.finale=null;
+      if(arena){
+        if(state.mode!=='end')clearBattlefield();
+        const world=state.reality.current;
+        document.body.style.setProperty('--signal',world.accent);
+        $('#arenaZoneName').textContent=world.name;
+        $('#arenaSymbol').textContent=world.sigil;
+        $('#pauseReality').textContent=world.sigil+'  '+world.name+' / '+state.seedCode;
+        generateMapObstacles();
+        ensureMapObstacles(returnX,returnZ,true);
+        placeOnOpenFloor(player,returnX,returnZ,.52);
+        abyss.reset();
+      }
+    }
+    if(state.endless)return;state.endless=true;state.overtime=false;state.spawnClock=0;state.endlessStartedAt=runTime();state.nextHorde=runTime()+pacedDelay(105);state.endlessNextBoss=runTime()+pacedDelay(45);state.endlessNextTotem=runTime()+pacedDelay(2);state.runWon=false;state.mode=coopNet.mode==='guest'?'remote':'playing';$('#endScreen').classList.add('hidden');$('#continueEndlessBtn').classList.add('hidden');
     if(coopNet.mode!=='guest'){if(coopNet.mode==='host'&&!fromNetwork){sendCoop({type:'event',event:'continue-endless',time:state.time});sendRunState();sendSnapshot(true);}}
     if(state.skills){enterCamp();return;}
     toast('<b>БЕСКОНЕЧНЫЙ РАЗЛОМ</b> · угроза ускоряется без ограничений','#63ffb0');audio.tone(52,.9,'sawtooth',.075);updateUI(true);
   }
   function updateEndless(){
-    if(!state.endless)return;if(state.time>=state.endlessNextBoss&&!encounterBusy()){spawnBoss();state.endlessNextBoss+=pacedDelay(180);}
-    if(state.time>=state.endlessNextTotem){if(isCoopHost()){for(const actor of liveActors()){actor.pendingEndless=(actor.pendingEndless||0)+1;if(!actor.choice)withActor(actor,()=>openCompactChoice('endless'));}}else if(!isCoop()&&state.mode==='playing')openChoice('endless');state.endlessNextTotem+=pacedDelay(240);}
+    if(!state.endless)return;if(runTime()>=state.endlessNextBoss&&!encounterBusy()){spawnBoss();state.endlessNextBoss+=pacedDelay(180);}
+    if(runTime()>=state.endlessNextTotem){if(isCoopHost()){for(const actor of liveActors()){actor.pendingEndless=(actor.pendingEndless||0)+1;if(!actor.choice)withActor(actor,()=>openCompactChoice('endless'));}}else if(!isCoop()&&state.mode==='playing')openChoice('endless');state.endlessNextTotem+=pacedDelay(240);}
   }
   function pauseToggle() {
     if(isCoop()){toast('<b>КООПЕРАТИВ</b> · общая пауза отключена, забег продолжается','#38f3ff');return;}
@@ -1125,13 +1220,24 @@
     else if(state.mode==='paused'){state.mode='playing';$('#pauseScreen').classList.add('hidden');audio.init();}
   }
   function loadBest(){const rush=selectedRunPace==='rush',key=rush?'riftBestRush':'riftBest';$('#bestTime').textContent=`Рекорд${rush?' 10 мин':''}: ${formatTime(Number(localStorage.getItem(key)||0))}`;}
-  function slotHTML(icon,lvl,kind,name=''){return `<div class="slot ${kind}"><span class="icon">${icon}</span><span class="lvl">${lvl}</span>${name?`<span class="tip">${name} · ур. ${lvl}</span>`:''}</div>`;}
+  function slotHTML(icon,lvl,kind,name='',id=''){
+    const meter=state.skills?.build.ranks[id]?`<i class="gear-track" data-gear-xp="${id}"></i>`:'';
+    return `<div class="slot ${kind}"><span class="icon">${icon}</span><span class="lvl">${lvl}</span>${meter}${name?`<span class="tip">${name} · ур. ${lvl}</span>`:''}</div>`;
+  }
+  function updateWeaponXp(){
+    if(!state.skills)return;
+    for(const meter of $$('#weaponSlots [data-gear-xp]')){
+      const {percent}=RiftCamp.progress(state.skills,meter.dataset.gearXp);
+      meter.style.setProperty('--xp',percent+'%');
+    }
+  }
   function emptySlotHTML(kind,name){return `<div class="slot ${kind} empty"><span class="icon">·</span><span class="tip">${name}</span></div>`;}
   function updateSlots() {
     if(!state.weapons)return;
-    const weaponLimit=WEAPON_SLOT_LIMIT,weapons=Object.entries(state.weapons).filter(([,v])=>v).slice(0,weaponLimit),items=equippedItemIds().slice(0,currentItemSlotLimit()).map(id=>[id,upCount(id)]);
-    $('#weaponSlots').innerHTML=weapons.map(([id,v])=>{const evolution=evolutionUpgrades.find(item=>item.weapon===id&&state.relics[item.id]);return slotHTML(evolution?.icon||WEAPON_INFO[id].icon,evolution?'EVO':v,`weapon${evolution?' evolved':''}`,evolution?.name||WEAPON_INFO[id].name)}).join('')+Array.from({length:weaponLimit-weapons.length},()=>emptySlotHTML('weapon','Свободный слот оружия')).join('');
-    $('#itemSlots').innerHTML=items.map(([id,v])=>{const item=relicInfo(id);return slotHTML(item.icon,v,'item',item.name)}).join('')+Array.from({length:currentItemSlotLimit()-items.length},()=>emptySlotHTML('item','Свободный слот предмета')).join('');
+    const weaponLimit=WEAPON_SLOT_LIMIT,weapons=Object.entries(state.weapons).filter(([,v])=>v).slice(0,weaponLimit),items=equippedItemIds().slice(0,ITEM_SLOT_LIMIT).map(id=>[id,upCount(id)]);
+    $('#weaponSlots').innerHTML=weapons.map(([id,v])=>{const evolution=evolutionUpgrades.find(item=>item.weapon===id&&state.relics[item.id]);return slotHTML(evolution?.icon||WEAPON_INFO[id].icon,evolution?'EVO':v,`weapon${evolution?' evolved':''}`,evolution?.name||WEAPON_INFO[id].name,id)}).join('')+Array.from({length:weaponLimit-weapons.length},()=>emptySlotHTML('weapon','Свободный слот оружия')).join('');
+    updateWeaponXp();
+    $('#itemSlots').innerHTML=items.map(([id,v])=>{const item=relicInfo(id);return slotHTML(item.icon,v,'item',item.name)}).join('')+Array.from({length:ITEM_SLOT_LIMIT-items.length},()=>emptySlotHTML('item','Свободный слот предмета')).join('');
     $('#relicSlots').innerHTML=Object.entries(state.relics).filter(([id,v])=>{const item=relicInfo(id);return v&&item&&item.type==='РЕЛИКВИЯ БОССА'}).slice(-7).map(([id,v])=>{const item=relicInfo(id);return slotHTML(item.icon,v,'relic',item.name)}).join('');
     const activeTotems=Object.entries(state.totems).filter(([,v])=>v);
     $('#totemSlots').innerHTML=activeTotems.slice(-8).map(([id,v])=>{const t=[...totemUpgrades,...endlessTotems].find(x=>x.id===id);return t?`<span class="totem-pip" title="${t.name} ×${v}">${t.icon}</span>`:''}).join('');
@@ -1148,28 +1254,39 @@
     if(sk){
       skillButton.classList.toggle('available',sk.build.points>0);
       setHudText('#battlePoints','✧ '+sk.build.points);
-      setHudText('#pointTimer',Number.isFinite(sk.nextPoint)?'+1 · '+formatTime(Math.max(0,Math.ceil(sk.nextPoint-state.time))):'');
+      setHudText('#pointTimer',Number.isFinite(sk.nextPoint)?'+1 · '+formatTime(Math.max(0,Math.ceil(sk.nextPoint-runTime()))):'');
     }
     const rank=state.skills?.lastRank;
-    setHudText('#rankNotice',rank&&rank.until>state.time?'↑ '+rank.name+' · '+rank.rank:'');
+    setHudText('#rankNotice',rank&&rank.until>state.time?'↑ '+rank.text:'');
     setHudText('#entityName',HEROES[state.hero]?.name||'ГЕРОЙ');
     setHudText('#shieldText',s.shieldMax?'[ '+s.shield+'/'+s.shieldMax+' ]':'');
     $('#hud').classList.toggle('hp-critical',s.hp/s.maxHp<=.25);
     setHudText('#hpText',`${Math.ceil(s.hp)} / ${Math.ceil(s.maxHp)}`);setHudStyle('#hpBar','width',`${clamp(s.hp/s.maxHp*100,0,100)}%`);
-    setHudText('#levelText',`LV ${s.level}`);setHudText('#xpText',`${Math.floor(s.xp)} / ${s.xpNeed}`);setHudStyle('#xpBar','width',`${clamp(s.xp/s.xpNeed*100,0,100)}%`);setHudText('#timer',state.overtime?'+'+formatTime(state.time-runDuration()):formatTime(state.time));
-    setHudText('#hordeTimer',state.overtime?'—':state.hordeRemaining>0?(state.hordeDuration>0?`ВХОД · ${Math.max(1,Math.ceil(state.hordeDuration))}с`:'ВХОДИТ'):formatTime(Math.max(0,state.nextHorde-state.time)));
+    setHudText('#levelText',`LV ${s.level}`);setHudText('#xpText',`${Math.floor(s.xp)} / ${s.xpNeed}`);setHudStyle('#xpBar','width',`${clamp(s.xp/s.xpNeed*100,0,100)}%`);setHudText('#timer',formatTime(runTime()));
+    setHudText('#hordeTimer',state.overtime||state.finale?.arena?'—':state.hordeRemaining>0?(state.hordeDuration>0?`ВХОД · ${Math.max(1,Math.ceil(state.hordeDuration))}с`:'ВХОДИТ'):formatTime(Math.max(0,state.nextHorde-runTime())));
     const activeBuffs=Object.entries(state.buffs).filter(([id,time])=>time>0&&CONSUMABLES[id]);
     const buffBar=$('#buffBar'),buffKey=activeBuffs.map(([id])=>id).join('|');if(buffBar.dataset.key!==buffKey){buffBar.dataset.key=buffKey;buffBar.innerHTML=activeBuffs.map(([id])=>{const c=CONSUMABLES[id];return `<div class="buff-chip" data-buff-id="${id}" style="--buff:${c.color}"><span class="buff-icon">${c.icon}</span><div><b></b><small>${c.name}</small><span class="buff-time"></span></div></div>`}).join('');}
     for(const [id,time] of activeBuffs){const chip=buffBar.querySelector(`[data-buff-id="${id}"]`),max=timedBuffDuration(CONSUMABLES[id].duration);if(chip){const label=`${time.toFixed(1)}с`,bar=`scaleX(${clamp(time/max,0,1)})`,text=chip.querySelector('b'),progress=chip.querySelector('.buff-time');if(text.textContent!==label)text.textContent=label;if(progress.style.transform!==bar)progress.style.transform=bar;}}
-    const boss=enemies.find(e=>(e.boss||e.miniboss)&&!e.dead),bossWrap=$('#bossWrap');bossWrap.classList.toggle('hidden',!boss);if(boss){const copied=boss.bossKind==='mirror'&&boss.copiedWeapon?` · ${WEAPON_INFO[boss.copiedWeapon]?.name||boss.copiedWeapon}`:'',bossName=boss.miniboss?'СТРАЖ ПОЗДНЕГО РАЗЛОМА':`${boss.bossName||BOSS_ARCHETYPES[boss.bossKind]?.name||'РАЗРЫВАТЕЛЬ БЕЗДНЫ'}${copied}`;setHudText('.boss-name',state.overtime?`ФИНАЛ · ${bossName}`:bossName);
+    const boss=enemies.find(e=>(e.boss||e.miniboss)&&!e.dead),bossWrap=$('#bossWrap');
+    bossWrap.classList.toggle('hidden',!boss);
+    bossWrap.classList.toggle('devourer',boss?.bossKind==='devourer');
+    if(boss){
       const group=boss.encounter;
-      setHudText('#encounterCount',group?`[ ${'■'.repeat(group.remaining)}${'·'.repeat(group.total-group.remaining)} ]  ЦЕЛЕЙ ${group.remaining}/${group.total}`:'');setHudStyle('#bossBar','width',`${clamp(boss.hp/boss.maxHp*100,0,100)}%`);}
+      const copied=boss.bossKind==='mirror'&&boss.copiedWeapon?` · ${WEAPON_INFO[boss.copiedWeapon]?.name||boss.copiedWeapon}`:'';
+      const name=boss.miniboss?'СТРАЖ ПОЗДНЕГО РАЗЛОМА':(boss.bossName||BOSS_ARCHETYPES[boss.bossKind]?.name||'РАЗРЫВАТЕЛЬ БЕЗДНЫ')+copied;
+      const remaining=group?`[ ${'■'.repeat(group.remaining)}${'·'.repeat(group.total-group.remaining)} ]  ЦЕЛЕЙ ${group.remaining}/${group.total}`:'';
+      setHudText('.boss-name',name);
+      setHudText('#encounterCount',boss.bossKind==='devourer'?['I','II','III','IV'][boss.stage]+' / '+finalPhases[boss.stage].toUpperCase():remaining);
+      setHudStyle('#bossBar','width',`${clamp(boss.hp/boss.maxHp*100,0,100)}%`);
+    }
+    $('#timer').classList.toggle('halted',!!boss&&!!state.skills);
     updateTargetLockHud();
     if(isCoop())updatePeerHud();
     if(!slow)return;
+    updateWeaponXp();
     const threatName=threatLabel(state.threatTier),paceLabel=state.runPace==='rush'?'⚡ 10 МИН · ':'';setHudText('#threat',state.endless?`${paceLabel}∞ РАЗЛОМ · ${threatName}`:state.hardcore?`${paceLabel}☠ ХАРДКОР · ${threatName}`:state.custom?`${paceLabel}⚙ КАСТОМ · ${threatName}`:`${paceLabel}УГРОЗА ${threatName}`);
     setHudText('#damageStat',`×${(s.damageMult+s.bloodBonus+(s.levelPowerBonus||0)).toFixed(2)}`);setHudText('#rateStat',`${s.fireRate.toFixed(1)}×`);setHudText('#killStat',s.kills.toLocaleString('ru-RU'));
-    const d=state.difficulty,tier=state.threatTier,late=post15Scales(),growth=enemyGrowth(state.time,tier),adaptive=state.adaptive||{health:1,damage:1,speed:1,expectedLevel:1},enemyHealth=growth.health*d.health*late.health*(adaptive.health||1),enemyDamage=growth.damage*d.damage*late.damage*(adaptive.damage||1),enemySpeed=growth.speed*d.speed*late.speed*(adaptive.speed||1),spawnRate=state.overtime?0:growth.spawn*d.spawn*late.spawn;
+    const d=state.difficulty,tier=state.threatTier,late=post15Scales(),growth=enemyGrowth(runTime(),tier),adaptive=state.adaptive||{health:1,damage:1,speed:1,expectedLevel:1},enemyHealth=growth.health*d.health*late.health*(adaptive.health||1),enemyDamage=growth.damage*d.damage*late.damage*(adaptive.damage||1),enemySpeed=growth.speed*d.speed*late.speed*(adaptive.speed||1),spawnRate=state.overtime?0:growth.spawn*d.spawn*late.spawn;
     setHudText('#threatBadge',threatName);setHudText('#totemCount',Object.values(state.totems).reduce((a,v)=>a+v,0));setHudText('#spawnDifficulty',`${spawnRate.toFixed(1)}/с`);setHudText('#healthDifficulty',`×${enemyHealth.toFixed(2)}`);setHudText('#damageDifficulty',`×${enemyDamage.toFixed(2)}`);setHudText('#speedDifficulty',`×${enemySpeed.toFixed(2)}`);setHudText('#bossDifficulty',`×${d.bosses}`);
     const adaptiveHealth=Math.round(((adaptive.health||1)-1)*100);
     const adaptiveDamage=Math.round(((adaptive.damage||1)-1)*100);
@@ -1210,7 +1327,8 @@
     return String(formula).replaceAll('L',String(level)).replace(/бонус снарядов/gi,String(extraProjectileCount())).replace(/бонус героя/gi,String(bonus)).replace(/темп/gi,Number(state.stats.fireRate||1).toFixed(2));
   }
   function inspectorInventoryDetailHTML(entry){
-    const rarity=rarityStyle[entry.rarity]||rarityStyle.common,item=entry.item||{},hero=(kicker,title,icon)=>`<div class="build-detail-hero"><span>${inspectorEsc(icon)}</span><div><small>${inspectorEsc(kicker)}</small><b>${inspectorEsc(title)}</b></div></div>`;
+    const progress=state.skills?.build.ranks[entry.id]?RiftCamp.progressHTML(state.skills,entry.id,entry.level):'';
+    const rarity=rarityStyle[entry.rarity]||rarityStyle.common,item=entry.item||{},hero=(kicker,title,icon)=>`<div class="build-detail-hero"><span>${inspectorEsc(icon)}</span><div><small>${inspectorEsc(kicker)}</small><b>${inspectorEsc(title)}</b></div></div>${progress}`;
     if(entry.kind==='weapon'){
       const data=CODEX_WEAPONS[entry.id]||{summary:inspectorDescription(item),stats:[],impacts:[]},stats=data.stats.map(([label,formula])=>[label,inspectorFormulaCurrent(label,formula,entry.level)]),evolutionChanges=entry.evolution?CODEX_EVOLUTION_STATS[entry.evolution.id]||[]:[],kicker=entry.evolution?`ЭВОЛЮЦИЯ · УРОВЕНЬ ОРУЖИЯ ${entry.level}`:`${rarity.label} · ОРУЖИЕ · УРОВЕНЬ ${entry.level}`;if(entry.resonanceBonus>0)stats.push(['Резонанс Разлома',`+${(entry.resonanceBonus*100).toLocaleString('ru-RU',{maximumFractionDigits:1})}% урона`]);
       return hero(kicker,entry.name,entry.icon)+`<p class="build-detail-description">${inspectorEsc(data.summary)}</p><section class="build-detail-section"><h5>ТЕКУЩИЕ ХАРАКТЕРИСТИКИ</h5>${inspectorDetailStats(stats)}</section><section class="build-detail-section"><h5>УСИЛИВАЕТСЯ ОТ</h5>${inspectorDetailTags(data.impacts||[])}</section>${evolutionChanges.length?`<section class="build-detail-section"><h5>АКТИВНАЯ ЭВОЛЮЦИЯ</h5>${inspectorDetailStats(evolutionChanges.map((value,index)=>[`Модификатор ${index+1}`,value]))}</section>`:''}<p class="build-detail-note">Формулы уже рассчитаны для текущего уровня оружия. Глобальная сила урона, крит и ситуационные множители применяются поверх этих значений.</p>`;
@@ -1224,7 +1342,7 @@
         '<p class="build-detail-description">'+inspectorEsc(item.desc())+'</p>'+
         inspectorDetailStats([['Базовый бонус опыта за ранг','+'+item.xpPoints+'%'],['Общий бонус всех тотемов','+'+codexNumber(totemBonus(state.totemPoints||0))+'%']]);
     }
-    const isBoss=entry.kind==='boss',isResonance=entry.kind==='resonance',impacts=isResonance?(item.preview||[]).map(([label])=>label):CODEX_ITEM_IMPACTS[item.id]||['Особый эффект'],note=CODEX_ITEM_NOTES[item.id],evolutions=evolutionUpgrades.filter(evolution=>evolution.requires===item.id),slot=isBoss?'Отдельный слот реликвии':isResonance?'Не занимает слот':'1 слот предмета · от 3 до 8',maxRank=isResonance?'Без предела':String(item.max||1);
+    const isBoss=entry.kind==='boss',isResonance=entry.kind==='resonance',impacts=isResonance?(item.preview||[]).map(([label])=>label):CODEX_ITEM_IMPACTS[item.id]||['Особый эффект'],note=CODEX_ITEM_NOTES[item.id],evolutions=evolutionUpgrades.filter(evolution=>evolution.requires===item.id),slot=isBoss?'Отдельный слот реликвии':isResonance?'Не занимает слот':`1 слот предмета из ${ITEM_SLOT_LIMIT}`,maxRank=isResonance?'Без предела':String(item.max||1);
     return hero(`${rarity.label} · ${item.type||'ПРЕДМЕТ'} · РАНГ ${entry.level}${isResonance?'':`/${item.max||1}`}`,item.name,entry.icon)+`<p class="build-detail-description">${inspectorEsc(inspectorDescription(item))}</p><section class="build-detail-section"><h5>ХАРАКТЕРИСТИКИ</h5>${inspectorDetailStats([['Текущий ранг',String(entry.level)],['Максимальный ранг',maxRank],['Редкость',rarity.label],['Слот',slot]])}</section><section class="build-detail-section"><h5>ВЛИЯЕТ НА</h5>${inspectorDetailTags(impacts)}</section>${note?`<p class="build-detail-note">${inspectorEsc(note)}</p>`:''}${isResonance?'<p class="build-detail-note">Каждый ранг также усиливает всех текущих и будущих врагов: +0,5% здоровья и +0,1% скорости.</p>':''}${evolutions.length?`<p class="build-detail-note">Компонент эволюции: ${inspectorEsc(evolutions.map(evolution=>evolution.name).join(', '))}.</p>`:''}`;
   }
   function selectInspectorInventory(key){
@@ -1235,7 +1353,7 @@
   }
   function renderBuildInventory(actor){
     const {weaponEntries,itemEntries,specialEntries}=inspectorInventoryData(actor),allEntries=[...weaponEntries,...itemEntries,...specialEntries];inspectorInventoryEntries.clear();for(const entry of allEntries)inspectorInventoryEntries.set(entry.key,entry);
-    $('#inspectorWeaponCount').textContent=`${weaponEntries.length} / ${WEAPON_SLOT_LIMIT}`;$('#inspectorItemCount').textContent=`${itemEntries.length} / ${currentItemSlotLimit()}`;
+    $('#inspectorWeaponCount').textContent=`${weaponEntries.length} / ${WEAPON_SLOT_LIMIT}`;$('#inspectorItemCount').textContent=`${itemEntries.length} / ${ITEM_SLOT_LIMIT}`;
     const empty=label=>`<div class="build-inventory-empty">${label}</div>`;$('#inspectorWeaponList').innerHTML=weaponEntries.length?weaponEntries.map(inspectorInventoryCard).join(''):empty('ОРУЖИЯ ПОКА НЕТ');$('#inspectorItemList').innerHTML=itemEntries.length?itemEntries.map(inspectorInventoryCard).join(''):empty('ПРЕДМЕТОВ ПОКА НЕТ');$('#inspectorSpecialList').innerHTML=specialEntries.map(inspectorInventoryCard).join('');$('#inspectorSpecialGroup').classList.toggle('hidden',!specialEntries.length);
     $$('.build-inventory-card').forEach(card=>{const select=()=>selectInspectorInventory(card.dataset.inventoryKey);card.addEventListener('mouseenter',select);card.addEventListener('focus',select);card.addEventListener('click',event=>{event.preventDefault();select();});});
     if(!inspectorInventoryEntries.has(inspectorInventorySelected))inspectorInventorySelected=(itemEntries[0]||weaponEntries[0]||specialEntries[0])?.key||'';
@@ -1552,7 +1670,7 @@
   const unpackProjectile=row=>({x:row[0],z:row[1],y:row[2],vx:row[3],vz:row[4],size:row[5],color:NET_COLORS[row[6]]||COLORS.cyan,kind:NET_PROJECTILE_KINDS[row[7]]||'',spin:row[8]||0,vy:row[9]||0,aim3d:Boolean(row[10]),weapon:NET_FX_WEAPONS[row[11]],evolved:!!row[12],returning:!!row[13],hit:new Set()});
   const packZone=zone=>[netRound(zone.x),netRound(zone.z),netRound(zone.radius),netRound(zone.life),netRound(zone.max),netColorIndex(zone.color),Math.max(0,NET_ZONE_KINDS.indexOf(zone.kind)),NET_FX_WEAPONS.indexOf(zone.weapon),zone.evolved?1:0,netRound(zone.dir),netRound(zone.width),netRound(zone.arm),netRound(zone.delay),netRound(zone.halfArc),zone.stabilized?1:0];
   const unpackZone=row=>({x:row[0],z:row[1],radius:row[2],life:row[3],max:row[4],color:NET_COLORS[row[5]]||COLORS.cyan,kind:NET_ZONE_KINDS[row[6]]||'pulse',weapon:NET_FX_WEAPONS[row[7]],evolved:!!row[8],dir:row[9],width:row[10],arm:row[11],delay:row[12],halfArc:row[13],stabilized:!!row[14]});
-  function lateGamePhase(time=state.time) { const t=runTimelineTime(time);return t>=1200?2:t>=600?1:0; }
+  function lateGamePhase(time=runTime()) { const t=runTimelineTime(time);return t>=1200?2:t>=600?1:0; }
   // Anchors are five timeline minutes apart. Rush shares the milestones, not the spawn clock.
   const WAVE_CURVE = {
     health:[1,2.25,4.4,7.5,11.5,16,21],
@@ -1566,11 +1684,11 @@
     const step=clamp(t/300,0,6),index=Math.min(5,Math.floor(step));
     return lerp(values[index],values[index+1],step-index);
   }
-  function enemyTimeSpeed(time=state.time){
+  function enemyTimeSpeed(time=runTime()){
     const t=runTimelineTime(time);
     return 1+(Math.min(t,1800)/7200+Math.max(0,t-1800)/5400)*(state.difficulty?.scaling??1);
   }
-  function enemyGrowth(time=state.time,tier=state.threatTier){
+  function enemyGrowth(time=runTime(),tier=state.threatTier){
     const t=runTimelineTime(time),power=state.difficulty?.scaling??1,age=Math.max(0,t-1800);
     const health=curveValue(WAVE_CURVE.health,t)*(1+tier*.009)*(1+age/420)**1.45;
     const damage=curveValue(WAVE_CURVE.damage,t)*(1+tier*.004)*(1+age/900);
@@ -1578,14 +1696,14 @@
     return {health:1+(health-1)*power,damage:1+(damage-1)*power,
       speed:(1+tier*.008*power)*enemyTimeSpeed(time),spawn:2+(spawn-2)*power};
   }
-  function post15Scales(time=state.time){
+  function post15Scales(time=runTime()){
     const ramp=clamp((runTimelineTime(time)-600)/1200,0,1)*(state.difficulty?.rift??1);
     return {health:1+.22*ramp,damage:1+.14*ramp,spawn:1+.12*ramp,speed:1+.08*ramp};
   }
   function encounterBusy(){
     return state.skills&&(state.needsCamp||enemies.some(e=>!e.dead&&(e.boss||e.miniboss)));
   }
-  function scheduledBossTimes(){return CHALLENGES[state.challenge]?.bossRush?[180,480,780,1080,1380,1680]:state.skills?[300,900,1500,1800]:[300,900,1500];}
+  function scheduledBossTimes(){return CHALLENGES[state.challenge]?.bossRush?[180,480,780,1080,1380,1680]:[300,900,1500];}
   // Keep the warning in game seconds even when the run timeline is accelerated.
   const guardianTimes=[600,1200];
   function nextEncounterTime(){
@@ -1593,11 +1711,11 @@
     return pacedDelay(Math.min(scheduledBossTimes()[state.bossIndex]??Infinity,guardianTimes[state.milestoneIndex]??Infinity));
   }
   function approachingEncounter(){
-    if(!state.reality||state.overtime)return null;
+    if(!state.reality||state.overtime||state.finale)return null;
     const boss=state.endless?state.endlessNextBoss:pacedDelay(scheduledBossTimes()[state.bossIndex]??Infinity);
     const guard=state.endless?Infinity:pacedDelay(guardianTimes[state.milestoneIndex]??Infinity);
-    const left=Math.min(guard,boss)-state.time;
-    if(!(left>0&&left<=16))return null;
+    const left=Math.min(guard,boss)-runTime();
+    if(!(left>0&&left<=16)||encounterBusy())return null;
     return {left,guardian:guard<boss,strength:1-left/16};
   }
   function markArrival(e){
@@ -1616,8 +1734,8 @@
     return (1000+(base-1000)*(d.scaling??1))*d.health*(d.bossHealth??1)
       *(1+late*((d.rift??1)-1)*.18)*(state.runPace==='rush' ? .62 : 1)*(challenge?.bossScale??1);
   }
-  function bossActionTempo(time=state.time){return 1+clamp((runTimelineTime(time)-300)/1200,0,1)*.28;}
-  function expectedPlayerLevel(time=state.time){
+  function bossActionTempo(time=runTime()){return 1+clamp((runTimelineTime(time)-300)/1200,0,1)*.28;}
+  function expectedPlayerLevel(time=runTime()){
     const t=runTimelineTime(time),level=curveValue(WAVE_CURVE.level,t);
     return 1+(level-1)*Math.pow(clamp(state.difficulty?.reward??1,.5,4),.20)+Math.max(0,t-1800)/120;
   }
@@ -1689,7 +1807,7 @@
   function spawnBoss(forcedKind='',healthMultiplier=1) {
     const order=state.bossOrder?.length?state.bossOrder:NET_BOSS_KINDS,kind=BOSS_ARCHETYPES[forcedKind]?forcedKind:order[state.bossOrderIndex++%order.length]||'breaker',info=BOSS_ARCHETYPES[kind],encounter=newEncounter();let first=null;
     for(let i=0;i<encounter.total;i++){const b=configureBoss(spawnEnemy(info.type,true),kind);b.encounter=encounter;markArrival(b);b.hp*=healthMultiplier;b.maxHp*=healthMultiplier;b.bossHealthMultiplier=healthMultiplier;state.balance?.events.push({type:'boss_spawn',encounter:encounter.id,time:Number(state.time.toFixed(2)),nid:b.nid,kind,name:info.name,copy:i+1,maxHp:Math.round(b.maxHp),budget:Math.round(b.bossBudget),healthMultiplier});if(!first)first=b;}
-    const count=state.difficulty.bosses;toast(`<b>${count>1?count+'× ':''}${info.name}</b> вошёл в реальность`,'#ff3f68');shake=1.2;audio.tone(kind==='worm'?52:kind==='architect'?105:70,.7,'sawtooth',.07);return first;
+    const count=state.difficulty.bosses;toast(`<b>${count>1?count+'× ':''}${info.name}</b> вошёл в реальность`,'#ff3f68');shake=1.2;audio.tone(kind==='worm'?52:kind==='architect'?105:70,.7,'sawtooth',.07,'warning');return first;
   }
   function spawnMiniBoss(stage) {
     const encounter=newEncounter(),count=encounter.total,type=stage===0?'warden':'titan';let first=null;
@@ -1699,7 +1817,7 @@
       const budget=bossHealthBudget();e.hp=budget*boost;e.maxHp=e.hp;e.damage*=1.35/(state.adaptive?.damage||1);e.speed*=1.06;e.size*=1.85;e.xp=stage===0?90:180;e.color=stage===0?[.18,.6,1,1]:[.92,.16,.68,1];e.shieldHits=stage===0?5:2;e.bossAttack=rand(6.8,4.8);e.bossDashClock=rand(12,9);e.bossDashWindup=0;e.bossDashTime=0;e.bossWaveClock=rand(15,12);e.bossWaveWindup=0;e.bossSummonMask=0;e.bossPhaseInvuln=0;e.bossBudget=budget;
       const focus=spawnFocus(),a=gameRandom()*TAU,d=rand(27,22);placeEnemy(e,focus.x+Math.cos(a)*d,focus.z+Math.sin(a)*d);markArrival(e);state.balance?.events.push({type:'miniboss_spawn',encounter:encounter.id,time:Number(state.time.toFixed(2)),nid:e.nid,stage:stage+1,copy:i+1,maxHp:Math.round(e.maxHp),budget:Math.round(budget)});if(!first)first=e;
     }
-    shake=1.35;audio.tone(stage===0?78:62,.8,'sawtooth',.075);return first;
+    shake=1.35;audio.tone(stage===0?78:62,.8,'sawtooth',.075,'warning');return first;
   }
   function fireBossVolley(boss) {
     if(boss.dead)return;const count=boss.miniboss?3:state.threatTier>=10?5:3,aim=Math.atan2(player.z-boss.z,player.x-boss.x),speed=6.5+state.threatTier*.08;
@@ -1709,22 +1827,22 @@
       const a=aim+(i-(count-1)/2)*.2;
       spawnEnemyProjectile({x:boss.x,z:boss.z,y:(Number(boss.y)||0)+1.1+boss.size*.35,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,life:5.5,damage:boss.damage*.42,bossDamage:true,size:.34,color:i===(count-1)/2?COLORS.pink:COLORS.red,spin:Math.random()*TAU});
     }
-    burst(boss.x,boss.z,COLORS.red,7,.6);audio.tone(145,.16,'sawtooth',.025);
+    burst(boss.x,boss.z,COLORS.red,7,.6);audio.tone(145,.16,'sawtooth',.025,'warning');
   }
   function fireBossRadial(boss,count=12,damage=.34) {
     if(boss.dead)return;const speed=6.2+state.threatTier*.07;
     for(let i=0;i<count;i++){const a=i/count*TAU+boss.seed;spawnEnemyProjectile({x:boss.x,z:boss.z,y:(Number(boss.y)||0)+1+boss.size*.3,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,life:5,damage:boss.damage*damage,bossDamage:true,size:.29,color:COLORS.red,spin:nativeRandom()*TAU});}
-    burst(boss.x,boss.z,COLORS.red,12,.9);audio.tone(92,.22,'sawtooth',.035);
+    burst(boss.x,boss.z,COLORS.red,12,.9);audio.tone(92,.22,'sawtooth',.035,'warning');
   }
   function spawnArchitectTraps(boss,target) {
     const count=state.threatTier>=12?5:4;
     for(let i=0;i<count;i++){const a=i/count*TAU+boss.seed,d=i===0?0:rand(4.6,2.1);zones.push({x:target.entity.x+Math.cos(a)*d,z:target.entity.z+Math.sin(a)*d,radius:1.75,life:1.05,max:1.05,color:COLORS.red,kind:'enemyTrap',damage:boss.damage*.72,source:boss.nid});}
-    toast('<b>АРХИТЕКТОР</b> · ловушки разлома','#ff3f68');audio.tone(170,.24,'square',.025);
+    toast('<b>АРХИТЕКТОР</b> · ловушки разлома','#ff3f68');audio.tone(170,.24,'square',.025,'warning');
   }
   function summonSwarmPulse(boss) {
     const count=state.threatTier>=12?12:9;
     for(let i=0;i<count;i++){const minion=spawnEnemy(i%4===0?'runner':'swarm',false,false),a=i/count*TAU+boss.seed,d=rand(5.8,3.2);placeEnemy(minion,boss.x+Math.cos(a)*d,boss.z+Math.sin(a)*d);minion.speed*=1.18;minion.damage*=1.12;}
-    burst(boss.x,boss.z,boss.color,18,1.1);audio.tone(125,.32,'sawtooth',.035);
+    burst(boss.x,boss.z,boss.color,18,1.1);audio.tone(125,.32,'sawtooth',.035,'warning');
   }
   function fireMirrorAttack(boss,target) {
     const ranked=Object.entries(target.weapons||{}).filter(([,level])=>level>0).sort((a,b)=>b[1]-a[1]),weapon=ranked[0]?.[0]||'blaster';boss.copiedWeapon=weapon;
@@ -1733,7 +1851,36 @@
     toast(`<b>ЗЕРКАЛО</b> · скопировано: ${WEAPON_INFO[weapon]?.name||weapon}`,'#b96cff');
   }
   function updateBossSpecial(boss,target,dt) {
-    if(!boss.boss||!boss.bossKind||boss.burrowWindup>0)return false;boss.bossSpecialClock=(boss.bossSpecialClock||8)-dt*bossActionTempo();if(boss.bossSpecialClock>0)return false;
+    if(boss.playerShadow){
+      boss.shadowClock-=dt;
+      if(boss.shadowClock<=0){fireMirrorAttack(boss,target);boss.shadowClock=5;}
+      return false;
+    }
+    if(!boss.boss||!boss.bossKind||boss.burrowWindup>0)return false;boss.bossSpecialClock=(boss.bossSpecialClock??8)-dt*bossActionTempo();if(boss.bossSpecialClock>0)return false;
+    if(boss.bossKind==='devourer'){
+      if(boss.bossDashTime>0||boss.bossWaveWindup>0||boss.bossDashWindup>0){boss.bossSpecialClock=.4;return false;}
+      const turn=boss.castIndex||0;
+      boss.castIndex=turn+1;
+      if(!boss.stage){
+        if(turn%2)fireBossRadial(boss,14,.34);
+        else spawnArchitectTraps(boss,target);
+      }else if(boss.stage===2)fireBossRadial(boss,12,.32);
+      else{
+        // The fracture crosses the player's current position. Its direction is fixed at cast time.
+        const a=Math.atan2(target.entity.z-boss.z,target.entity.x-boss.x);
+        const axes=boss.stage===3?[a,a+Math.PI/2]:[a];
+        for(const axis of axes)for(let i=-6;i<=6;i++){
+          if(!i&&axis!==a)continue;
+          const x=target.entity.x+Math.cos(axis)*i*2.7,z=target.entity.z+Math.sin(axis)*i*2.7;
+          if(Math.hypot(x,z)>state.finale.radius)continue;
+          zones.push({x,z,radius:1.55,life:1.35,max:1.35,kind:'enemyTrap',source:boss.nid,
+            damage:boss.damage*.55,color:COLORS.red,fracture:true});
+        }
+        audio.tone(138,.4,'sawtooth',.04,'warning');
+      }
+      boss.bossSpecialClock=boss.stage===3?5:6.5;
+      return false;
+    }
     if(boss.bossKind==='worm'){
       const a=gameRandom()*TAU,d=rand(5.8,3.5);
       if(!relocate(boss,target.entity.x+Math.cos(a)*d,target.entity.z+Math.sin(a)*d,Math.max(.3,boss.size*.52))){
@@ -1761,9 +1908,34 @@
       const minion=spawnEnemy(types[i%types.length],false,false),affix=pickEliteAffix(),a=i/count*TAU+boss.seed,d=rand(7,4);
       placeEnemy(minion,boss.x+Math.cos(a)*d,boss.z+Math.sin(a)*d);minion.elite=true;minion.affix=affix.id;minion.affixName=affix.name;minion.affixColor=affix.color;minion.hp*=2.2;minion.maxHp=minion.hp;minion.damage*=1.25;minion.size*=1.12;minion.xp*=4;
     }
-    burst(boss.x,boss.z,COLORS.red,22,1.25);toast(`<b>ФАЗА БОССА ${phase}</b> · элитная свита вошла в бой`,'#ff3f68');shake=1.05;audio.tone(72,.55,'sawtooth',.055);
+    burst(boss.x,boss.z,COLORS.red,22,1.25);toast(`<b>ФАЗА БОССА ${phase}</b> · элитная свита вошла в бой`,'#ff3f68');shake=1.05;audio.tone(72,.55,'sawtooth',.055,'warning');
   }
   function triggerBossPhase(boss,phase){
+    if(boss.bossKind==='devourer'){
+      if(boss.dead||phase!==boss.stage+1||phase>3)return false;
+      const f=state.finale;
+      f.stage=boss.stage=phase;f.changedAt=state.time;
+      boss.bossPhaseInvuln=1.1;boss.bossSpecialClock=2.3;
+      boss.bossCanDash=phase===3;
+      boss.bossCanWave=phase!==2;
+      boss.bossDashTime=boss.bossDashWindup=boss.bossWaveWindup=0;
+      boss.bossDashClock=6;boss.bossWaveClock=5;boss.bossAttack=4;
+      if(phase===2){
+        const echo=spawnEnemy('phaser',false,false);
+        const a=Math.atan2(player.z,player.x);
+        placeEnemy(echo,-10*Math.cos(a),-10*Math.sin(a));
+        Object.assign(echo,{playerShadow:true,shadowClock:1.6,hp:boss.maxHp*.06,maxHp:boss.maxHp*.06,
+          size:1.12,damage:boss.damage*.7,speed:boss.speed*1.35});
+        burst(echo.x,echo.z,COLORS.violet,18,1.3);
+      }
+      if(phase===3){
+        for(const e of enemies)if(e.playerShadow&&!e.dead){e.dead=true;clearTargetLocksForEnemy(e);}
+        enemyProjectiles=[];for(const z of zones)if(z.kind?.startsWith('enemy')){z.exploded=true;z.life=0;}
+      }
+      audio.tone(90-phase*14,.9,'sawtooth',.065,'warning');
+      toast('<b>'+finalPhases[phase].toUpperCase()+'</b> · '+[0,75,50,25][phase]+'%','#ff9768');
+      return true;
+    }
     const bit=phase===1?1:2;if(boss.dead||(boss.bossSummonMask&bit))return false;boss.bossSummonMask|=bit;boss.bossPhaseInvuln=rand(1,.7);summonBossReinforcements(boss,phase);return true;
   }
   function fireBossShockwave(boss) {
@@ -1772,7 +1944,7 @@
       const dx=actor.entity.x-boss.x,dz=actor.entity.z-boss.z,d=Math.hypot(dx,dz)||1;if(d>radius)continue;
       withActor(actor,()=>hurtPlayer(boss.damage*.62,boss));moveWithObstacles(actor.entity,dx/d*3.4,dz/d*3.4,.52);
     }
-    burst(boss.x,boss.z,COLORS.red,28,1.45);shake=1.25;audio.tone(58,.42,'sawtooth',.07);
+    burst(boss.x,boss.z,COLORS.red,28,1.45);shake=1.25;audio.tone(58,.42,'sawtooth',.07,'warning');
   }
   function applyDifficulty(mults) {
     const d=state.difficulty;
@@ -1817,11 +1989,22 @@
   function healthRegen(s){return s.regen+s.maxHp*(s.regenFraction||0);}
   function healPlayer(amount){const s=state.stats,before=s.hp;s.hp=Math.min(s.maxHp,s.hp+Math.max(0,amount));if(state.rebuildingGear)return 0;const healed=Math.max(0,s.hp-before);s.healingDone=(s.healingDone||0)+healed;if(healed>.05)queueCombatText('heal',player.x,player.z,1.95,healed,activeActorId||'player',false,2);return healed;}
   function gainXP(amount) {
-    const s=state.stats;s.xp+=amount*s.xpMult;
-    while(s.xp>=s.xpNeed){s.xp-=s.xpNeed;s.level++;s.xpNeed=xpNeedForLevel(s.level);if(state.skills){
-        if(!trainGear())state.skills.bank=Math.min(5,state.skills.bank+1);
-      }else pendingLevels++;
+    const s=state.stats,sk=state.skills,previousLevel=s.level;
+    // Scale each fragment by the current level's XP requirement. A large
+    // pickup may cross several thresholds with different denominators.
+    let start=s.xp/s.xpNeed;
+    s.xp+=amount*s.xpMult;
+    while(s.xp>=s.xpNeed){
+      s.xp-=s.xpNeed;s.level++;s.xpNeed=xpNeedForLevel(s.level);
+      if(sk)grantGearXp(sk,100*(1-start));
+      else pendingLevels++;
+      start=0;
       s.forgeWeapons=[];if(s.pocketForge&&s.level%5===0){const pool=Object.keys(state.weapons).filter(id=>state.weapons[id]>0);for(let i=pool.length-1;i>0;i--){const j=Math.floor(gameRandom()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}s.forgeWeapons=pool.slice(0,Math.min(s.pocketForge,pool.length));if(s.forgeWeapons.length)toast(`<b>КАРМАННАЯ КУЗНИЦА</b> · ${s.forgeWeapons.map(id=>WEAPON_INFO[id].name).join(', ')} +1 уровень`,'#ffbd3d');}if(s.levelPower&&s.level%5===0)s.levelPowerBonus=(s.levelPowerBonus||0)+s.baseDamage*s.levelPower*.02;if(state.hero==='gambler'&&s.level%8===0&&s.gamblerMilestone<12)applyGamblerMilestone();if(s.levelHeal)healPlayer((5+s.maxHp*.05)*s.levelHeal);}
+    if(sk){
+      grantGearXp(sk,100*(s.xp/s.xpNeed-start));
+      showGearRanks(sk);
+      if(s.level>previousLevel)audio.play('level');
+    }
     if(pendingLevels>0&&state.mode==='playing'){
       if(isCoopHost())requestChoice('level');
       else if(!pendingChests)openChoice('level');
@@ -1846,11 +2029,14 @@
     if(type==='heal')healPlayer(s.maxHp*.35);
     else state.buffs[type]=Math.max(state.buffs[type]||0,timedBuffDuration(c.duration));
     if(type==='magnet')for(const g of gems){g.life=Math.max(g.life,5);}
-    toast(`<b>${c.name}</b> — ${c.desc}`,c.color);burst(player.x,player.z,type==='double'?COLORS.violet:type==='immortal'?COLORS.amber:COLORS.cyan,16,1.2);audio.tone(type==='immortal'?820:610,.2,'triangle',.045);
+    toast(`<b>${c.name}</b> — ${c.desc}`,c.color);burst(player.x,player.z,type==='double'?COLORS.violet:type==='immortal'?COLORS.amber:COLORS.cyan,16,1.2);
+    if(type==='heal')audio.play('heal');
+    else if(type==='immortal')audio.play('shield');
+    else audio.tone(610,.2,'triangle',.045);
   }
   function killProcCoefficient(source){if(source==='flamethrower')return .35;if(NON_RECURSIVE_SOURCES.has(source))return 0;if(['firetrail','storm','voidPressure','mines','mortar','seismic'].includes(source))return .35;return 1;}
   function killEnemy(e,source='unknown',angle=0,crit=false) {
-    if(e.dead)return;const wasLocked=player.lockedTargetNid===e.nid;e.dead=true;leaveBlood(e,angle,crit);clearTargetLocksForEnemy(e);const s=state.stats,procCoefficient=killProcCoefficient(source);s.kills++;s.killsBySource=s.killsBySource||{};s.killsBySource[source]=(s.killsBySource[source]||0)+1;
+    if(e.dead)return;const wasLocked=player.lockedTargetNid===e.nid;e.dead=true;leaveBlood(e,angle,crit,source);clearTargetLocksForEnemy(e);const s=state.stats,procCoefficient=killProcCoefficient(source);s.kills++;s.killsBySource=s.killsBySource||{};s.killsBySource[source]=(s.killsBySource[source]||0)+1;
     // Capture completion before kill procs can recursively kill another copy.
     const fight=e.encounter;
     const finished=(e.boss||e.miniboss)&&(!fight||--fight.remaining===0);
@@ -1901,7 +2087,11 @@
     if(!bossLike&&e.type!=='standard'&&activeStandards.some(standard=>!standard.dead&&dist2(e,standard)<8.2**2))dmg*=.72;
     if(e.affix==='armored')dmg*=.62;
     if(e.shieldHits>0&&dmg>e.maxHp*.08){e.shieldHits--;dmg=Math.min(dmg,e.maxHp*.08);burst(e.x,e.z,[.45,.72,1,1],7,.65);}if(bossLike){const softCap=e.maxHp*(e.boss?BOSS_DAMAGE_SOFT_CAP:MINIBOSS_DAMAGE_SOFT_CAP);if(dmg>softCap)dmg=softCap*(2-Math.exp(1-dmg/softCap));}
-    let phase=0;if(bossLike){const first=e.maxHp*.7,second=e.maxHp*.35;if(!(e.bossSummonMask&1)&&e.hp>first&&e.hp-dmg<=first){dmg=Math.min(dmg,e.hp-first);phase=1;}else if(e.bossSummonMask&1&&!(e.bossSummonMask&2)&&e.hp>second&&e.hp-dmg<=second){dmg=Math.min(dmg,e.hp-second);phase=2;}}
+    let phase=0;
+    if(e.bossKind==='devourer'){
+      const gate=e.maxHp*(3-e.stage)/4;
+      if(e.stage<3&&e.hp-dmg<=gate){dmg=Math.max(0,e.hp-gate);phase=e.stage+1;}
+    }else if(bossLike){const first=e.maxHp*.7,second=e.maxHp*.35;if(!(e.bossSummonMask&1)&&e.hp>first&&e.hp-dmg<=first){dmg=Math.min(dmg,e.hp-first);phase=1;}else if(e.bossSummonMask&1&&!(e.bossSummonMask&2)&&e.hp>second&&e.hp-dmg<=second){dmg=Math.min(dmg,e.hp-second);phase=2;}}
     const dealt=Math.min(dmg,Math.max(0,e.hp));e.hp-=dealt;e.hit=.09;s.damageDone+=dealt;s.damageBySource=s.damageBySource||{};s.damageBySource[source]=(s.damageBySource[source]||0)+dealt;if(TELEMETRY_ENABLED){s.overkillPrevented=(s.overkillPrevented||0)+Math.max(0,dmg-dealt);s.recentDamage=s.recentDamage||{};s.recentDamage[source]=(s.recentDamage[source]||0)+dealt;s.dpsWindow=(s.dpsWindow||0)+dealt;}if(crit)s.criticalHits=(s.criticalHits||0)+1;queueEnemyDamageText(e,dealt,crit);if(phase)triggerBossPhase(e,phase);
     if(crit&&s.critExplosion&&source!=='critburst'){
       burst(e.x,e.z,COLORS.amber,4,.7);const radius=areaRadius(2+s.critExplosion*.35),share=.07+.03*s.critExplosion;
@@ -1930,12 +2120,12 @@
   function hurtPlayer(raw,e,bossDamage=false) {
     if(state.needsCamp&&!enemies.some(e=>!e.dead&&(e.boss||e.miniboss)))return;
     if(actorById(activeActorId)?.debugGod||state.invuln>0||state.buffs.immortal>0||state.mode!=='playing')return;const s=state.stats;
-    if(s.shield>0){s.shield--;s.shieldClock=6;s.damageBlocked=(s.damageBlocked||0)+raw;queueCombatText('blocked',player.x,player.z,2.05,raw,activeActorId||'player',false,4);state.invuln=.35;toast(`<b>ЩИТ ПОГЛОТИЛ УДАР</b> · зарядов ${s.shield}/${s.shieldMax}`,'#38f3ff');burst(player.x,player.z,COLORS.cyan,8,.7);if(state.hero==='guardian'&&s.shield===0){const radius=5.2;zones.push({owner:activeActorId,x:player.x,z:player.z,radius,life:.48,max:.48,color:COLORS.cyan,kind:'pulse'});for(const enemy of enemyCandidates(player.x,player.z,radius))if(!enemy.dead&&dist2(player,enemy)<radius*radius)damageEnemy(enemy,22+s.level*.3,'guardianNova',false);toast('<b>КОНТРВОЛНА СТРАЖА</b> · щит разрушен','#38f3ff');}return;}
+    if(s.shield>0){audio.play('shield');s.shield--;s.shieldClock=6;s.damageBlocked=(s.damageBlocked||0)+raw;queueCombatText('blocked',player.x,player.z,2.05,raw,activeActorId||'player',false,4);state.invuln=.35;toast(`<b>ЩИТ ПОГЛОТИЛ УДАР</b> · зарядов ${s.shield}/${s.shieldMax}`,'#38f3ff');burst(player.x,player.z,COLORS.cyan,8,.7);if(state.hero==='guardian'&&s.shield===0){const radius=5.2;zones.push({owner:activeActorId,x:player.x,z:player.z,radius,life:.48,max:.48,color:COLORS.cyan,kind:'pulse'});for(const enemy of enemyCandidates(player.x,player.z,radius))if(!enemy.dead&&dist2(player,enemy)<radius*radius)damageEnemy(enemy,22+s.level*.3,'guardianNova',false);toast('<b>КОНТРВОЛНА СТРАЖА</b> · щит разрушен','#38f3ff');}return;}
     if(s.shieldMax)s.shieldClock=6;
     if(state.hero==='berserker')raw*=1.15;
     const mitigated=raw*100/(100+s.armor),bossHit=bossDamage||Boolean(e&&(e.boss||e.miniboss));
     const damage=!state.hardcore&&bossHit?Math.min(mitigated,s.maxHp*BOSS_SINGLE_HIT_CAP):mitigated;
-    if(actorById(activeActorId)?.local)abyss.hurt(state.time);const armorBlocked=Math.max(0,raw-damage);s.hp-=damage;s.damageTaken+=damage;s.damageBlocked=(s.damageBlocked||0)+armorBlocked;queueCombatText('incoming',player.x,player.z,2.08,damage,activeActorId||'player',false,5);if(armorBlocked>=Math.max(1,raw*.15))queueCombatText('blocked',player.x,player.z,1.72,armorBlocked,`${activeActorId||'player'}:armor`,false,3);s.resonanceStacks=Math.floor((s.resonanceStacks||0)/2);state.invuln=.45;shake=Math.min(1.1,shake+.5);$('#damageFlash').style.opacity='.75';setTimeout(()=>$('#damageFlash').style.opacity='0',80);audio.tone(115,.09,'sawtooth',.045);
+    if(actorById(activeActorId)?.local)abyss.hurt(state.time);const armorBlocked=Math.max(0,raw-damage);s.hp-=damage;s.damageTaken+=damage;s.damageBlocked=(s.damageBlocked||0)+armorBlocked;queueCombatText('incoming',player.x,player.z,2.08,damage,activeActorId||'player',false,5);if(armorBlocked>=Math.max(1,raw*.15))queueCombatText('blocked',player.x,player.z,1.72,armorBlocked,`${activeActorId||'player'}:armor`,false,3);s.resonanceStacks=Math.floor((s.resonanceStacks||0)/2);state.invuln=.45;shake=Math.min(1.1,shake+.5);$('#damageFlash').style.opacity='.75';setTimeout(()=>$('#damageFlash').style.opacity='0',80);audio.play('hit');
     if(s.emergencyTeleport&&s.hp>0&&s.hp<=s.maxHp*.2&&s.teleportCooldown<=0){const away=e?Math.atan2(player.z-e.z,player.x-e.x):gameRandom()*TAU,distance=5.5+s.emergencyTeleport*.7;burst(player.x,player.z,COLORS.violet,10,.8);relocate(player,player.x+Math.cos(away)*distance,player.z+Math.sin(away)*distance,.52,true);s.teleportCooldown=Math.max(25,45-(s.emergencyTeleport-1)*5);state.invuln=Math.max(state.invuln,.8);burst(player.x,player.z,COLORS.cyan,10,.8);toast('<b>АВАРИЙНЫЙ ТЕЛЕПОРТ</b> · критическая угроза','#38f3ff');}
     if(s.thorns&&e&&s.hp>0)damageEnemy(e,s.thorns*(30+s.level*2+s.maxHp*.1),'thorns',false);
     if(s.hp<=0&&s.revives>0){s.revives--;if(state.skills){
@@ -1948,7 +2138,7 @@
     return enemyCandidates(x,z,range).filter(e=>!e.dead&&!exclude.includes(e)&&((e.x-x)**2+(e.z-z)**2)<range*range&&!lineBlockedByObstacle(x,z,e.x,e.z,.08)).sort((a,b)=>((a.x-x)**2+(a.z-z)**2)-((b.x-x)**2+(b.z-z)**2)).slice(0,count);
   }
   function localCombatActor(){return coopActors.find(actor=>actor.local)||coopActors[0]||null}
-  function enemyDisplayName(enemy){if(!enemy)return'ПРОТИВНИК';if(enemy.boss)return enemy.bossName||BOSS_ARCHETYPES[enemy.bossKind]?.name||'БОСС РАЗЛОМА';if(enemy.miniboss)return'СТРАЖ ПОЗДНЕГО РАЗЛОМА';const base=ENEMY_NAMES[enemy.type]||String(enemy.type||'ПРОТИВНИК').toUpperCase();return enemy.elite&&enemy.affixName?`${enemy.affixName} · ${base}`:base}
+  function enemyDisplayName(enemy){if(!enemy)return'ПРОТИВНИК';if(enemy.playerShadow)return'ТЕНЬ ГЕРОЯ';if(enemy.boss)return enemy.bossName||BOSS_ARCHETYPES[enemy.bossKind]?.name||'БОСС РАЗЛОМА';if(enemy.miniboss)return'СТРАЖ ПОЗДНЕГО РАЗЛОМА';const base=ENEMY_NAMES[enemy.type]||String(enemy.type||'ПРОТИВНИК').toUpperCase();return enemy.elite&&enemy.affixName?`${enemy.affixName} · ${base}`:base}
   function lockedEnemyForActor(actor=actorById(activeActorId),origin=player,range=Infinity){
     const entity=actor?.entity||player,nid=Math.max(0,Math.floor(Number(entity?.lockedTargetNid)||0));if(!nid)return null;const target=enemies.find(enemy=>enemy.nid===nid&&!enemy.dead);if(!target){entity.lockedTargetNid=0;return null}return dist2(target,origin)<range*range?target:null;
   }
@@ -2012,7 +2202,7 @@
       const spread=(i-(total-1)/2)*.105+(copy?rand(.045,-.045):0),a=base+spread,speed=(15+level*.7)*state.stats.projSpeed;
       spawnPlayerProjectile({owner:activeActorId,weapon:'blaster',x:player.x,z:player.z,y:1.05,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,vy:0,life:2.2,damage:(15+level*4)*(evolved?1.45:1),pierce:state.stats.pierce+Math.floor(level/3)+(evolved?3:0),size:projectileSize((.24+level*.015)*(evolved?1.4:1)),color:evolved?COLORS.green:copy?COLORS.violet:COLORS.cyan});
     }
-    burst(player.x,player.z,COLORS.cyan,2,.35);audio.tone(390+level*22,.035,'square',.012);
+    burst(player.x,player.z,COLORS.cyan,2,.35);audio.tone(390+level*22,.035,'square',.012,'combat');
   }
   function fireAura() {
     const l=weaponLevel('aura');if(!l)return;const evolved=hasEvolution('aura'),radius=areaRadius((3.1+l*.48)*(evolved?1.45:1)),copies=1+echoCopies(),damage=(16+l*6)*(evolved?1.45:1);
@@ -2021,10 +2211,11 @@
       for(const e of enemyCandidates(player.x,player.z,fieldRadius))if(!e.dead&&dist2(player,e)<fieldRadius*fieldRadius){initialHits.push(e.nid);damageEnemy(e,damage,'aura');}
       spawnStabilizedField({x:player.x,z:player.z,radius:fieldRadius,baseLife:.7,damage,source:'aura',color,initialHits});
     }
-    audio.tone(180+l*15,.13,'sine',.018);
+    audio.tone(180+l*15,.13,'sine',.018,'combat');
   }
   function fireLightning() {
     const l=weaponLevel('lightning');if(!l)return;const evolved=hasEvolution('lightning'),copies=1+echoCopies(),startCount=1+extraProjectileCount();
+    const beamCount=beams.length;
     for(let copy=0;copy<copies;copy++){
       const starts=aimedEnemies(player.x,player.z,22,startCount);for(let startIndex=0;startIndex<starts.length;startIndex++){
         let current=starts[startIndex],from={x:player.x,z:player.z};const hit=[],damageScale=startIndex===0?1:.55;
@@ -2032,7 +2223,7 @@
         if(evolved&&startIndex===0&&hit.length){const anchor=hit[Math.floor(hit.length/2)],duration=zoneDuration(4);zones.push({owner:activeActorId,weapon:'lightning',evolved,x:anchor.x,z:anchor.z,radius:areaRadius(2.5),life:duration,max:duration,color:COLORS.cyan,kind:'storm',damage:8+l*2.5,tick:0});}
       }
     }
-    audio.tone(760,.07,'sawtooth',.025);
+    if(beams.length>beamCount)audio.play('lightning');
   }
   function fireMeteor() {
     const l=weaponLevel('meteor');if(!l)return;const evolved=hasEvolution('meteor'),locked=actorHasTargetLock(),baseCount=Math.min(1+Math.floor(l/3)+(evolved?1:0),5),extra=extraProjectileCount(),targets=aimedEnemies(player.x,player.z,28,baseCount+extra),copies=1+echoCopies();
@@ -2044,7 +2235,7 @@
     for(let copy=0;copy<copies;copy++)for(let i=0;i<count;i++){const a=base+(i-(count-1)/2)*.2+(copy?rand(.08,-.08):0),speed=(9+l*.35)*state.stats.projSpeed;
       spawnPlayerProjectile({owner:activeActorId,weapon:'saw',x:player.x,z:player.z,y:.8,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,life:(2.8+l*.12)*state.stats.duration*(evolved?1.35:1),damage:(26+l*8)*(evolved?1.45:1),pierce:7+l*2+state.stats.pierce+(evolved?24:0),size:projectileSize((.52+l*.045)*(evolved?1.35:1)),color:copy?COLORS.violet:COLORS.green,kind:'saw',spin:0});
     }
-    audio.tone(245,.12,'sawtooth',.018);
+    audio.tone(245,.12,'sawtooth',.018,'combat');
   }
   function fireFrost() {
     const l=weaponLevel('frost');if(!l)return;const evolved=hasEvolution('frost'),radius=areaRadius((4+l*.48)*(evolved?1.4:1)),copies=1+echoCopies(),damage=(20+l*6)*(evolved?1.45:1),slowDuration=zoneDuration((2+l*.35)*(evolved?1.45:1)),slowPower=evolved?.72:clamp(.38+l*.03,.38,.62);
@@ -2053,7 +2244,7 @@
       for(const e of enemyCandidates(player.x,player.z,fieldRadius))if(!e.dead&&dist2(player,e)<fieldRadius*fieldRadius){initialHits.push(e.nid);damageEnemy(e,damage,'frost');e.slow=Math.max(e.slow,slowDuration);e.slowPower=Math.max(e.slowPower||0,slowPower);}
       spawnStabilizedField({x:player.x,z:player.z,radius:fieldRadius,baseLife:1,damage,source:'frost',color,initialHits,slowDuration,slowPower});
     }
-    audio.tone(520,.24,'sine',.025);
+    audio.tone(520,.24,'sine',.025,'combat');
   }
   function fireDrones() {
     const l=weaponLevel('drone');if(!l)return;const evolved=hasEvolution('drone'),baseCount=1+Math.floor(l/3)+(state.hero==='engineer'?1:0),count=baseCount+(evolved?Math.ceil(baseCount*.5):0),now=state.time*2.2,copies=1+echoCopies();
@@ -2061,13 +2252,13 @@
       const aim=Math.atan2(target.z-origin.z,target.x-origin.x),speed=19*state.stats.projSpeed;
       spawnPlayerProjectile({owner:activeActorId,weapon:'drone',x:origin.x,z:origin.z,y:1.35,vx:Math.cos(aim+copy*.025)*speed,vz:Math.sin(aim+copy*.025)*speed,life:1.7,damage:(14+l*3)*(evolved?1.35:1),pierce:1+Math.floor(l/4)+(evolved?2:0),size:projectileSize(.15*(evolved?1.2:1)),color:copy?COLORS.violet:COLORS.amber,kind:'drone'});
     }
-    audio.tone(680,.025,'square',.009);
+    audio.tone(680,.025,'square',.009,'combat');
   }
   function fireGravity() {
     const l=weaponLevel('gravity'),target=aimedEnemy(player.x,player.z,27);if(!l||!target)return;
     const evolved=hasEvolution('gravity'),duration=zoneDuration((2.5+l*.3)*(evolved?1.35:1)),copies=1+echoCopies();
     for(let copy=0;copy<copies;copy++)zones.push({owner:activeActorId,weapon:'gravity',evolved,x:target.x+copy*1.1,z:target.z-copy*.8,radius:areaRadius((3.2+l*.35)*(evolved?1.45:1)),life:duration,max:duration,color:evolved?COLORS.amber:copy?COLORS.cyan:COLORS.violet,kind:'gravity',tick:copy*.04});
-    audio.tone(95,.45,'sine',.035);
+    audio.tone(95,.45,'sine',.035,'combat');
   }
   function fireFiretrail() {
     const l=weaponLevel('firetrail');if(!l||!player.moving)return;const evolved=hasEvolution('firetrail'),copies=1+echoCopies(),lanes=copies+(evolved?2:0),dir=player.moveDir??player.dir??0,duration=zoneDuration((2.2+l*.28)*(evolved?1.4:1));
@@ -2083,11 +2274,11 @@
       for(const e of enemyCandidates(player.x+dx*beamLength*.5,player.z+dz*beamLength*.5,beamLength*.5+width+4)){if(e.dead)continue;const rx=e.x-player.x,rz=e.z-player.z,forward=rx*dx+rz*dz,side=Math.abs(rx*dz-rz*dx);if(forward>0&&forward<beamLength&&side<width+e.size)hits.push([forward,e]);}
       hits.sort((a,b)=>a[0]-b[0]);for(const [,e] of hits.slice(0,limit))damageEnemy(e,(34+(l-1)*9)*damageScale,'riftlance');beams.push({x1:player.x,z1:player.z,x2:end.x,z2:end.z,life:.16,max:.16,color:shot?COLORS.white:copy?COLORS.violet:COLORS.cyan,kind:'rift',evolved});
       if(evolved&&shot===0&&beamLength>1){const duration=zoneDuration(1.8);for(let i=1;i<=6;i++)zones.push({owner:activeActorId,weapon:'riftScar',evolved,x:player.x+dx*beamLength*i/7,z:player.z+dz*beamLength*i/7,radius:areaRadius(.85+l*.035),life:duration,max:duration,color:COLORS.cyan,kind:'riftScar',damage:4.5+l*1.5,tick:i*.035});}
-    }audio.tone(310,.11,'sawtooth',.02);
+    }audio.tone(310,.11,'sawtooth',.02,'combat');
   }
   function fireBoomerang() {
     const l=weaponLevel('boomerang'),target=aimedEnemy(player.x,player.z,30);if(!l||!target)return;const evolved=hasEvolution('boomerang'),count=(evolved?3:1)+extraProjectileCount(),copies=1+echoCopies(),base=Math.atan2(target.z-player.z,target.x-player.x),speed=(10+l*.42)*state.stats.projSpeed;
-    for(let copy=0;copy<copies;copy++)for(let i=0;i<count;i++){const a=base+(i-(count-1)/2)*.34+(copy?rand(.07,-.07):0),life=(2.45+l*.07)*state.stats.duration;spawnPlayerProjectile({owner:activeActorId,weapon:'boomerang',x:player.x,z:player.z,y:.9,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,life,returnAt:life*.52,returning:false,damage:21+(l-1)*4,returnDamage:(28+(l-1)*5)*(evolved?1.25:1),pierce:4+l+state.stats.pierce,size:projectileSize((.42+l*.025)*(evolved?1.18:1)),color:copy?COLORS.cyan:COLORS.violet,kind:'boomerang',spin:0});}audio.tone(270,.09,'triangle',.016);
+    for(let copy=0;copy<copies;copy++)for(let i=0;i<count;i++){const a=base+(i-(count-1)/2)*.34+(copy?rand(.07,-.07):0),life=(2.45+l*.07)*state.stats.duration;spawnPlayerProjectile({owner:activeActorId,weapon:'boomerang',x:player.x,z:player.z,y:.9,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,life,returnAt:life*.52,returning:false,damage:21+(l-1)*4,returnDamage:(28+(l-1)*5)*(evolved?1.25:1),pierce:4+l+state.stats.pierce,size:projectileSize((.42+l*.025)*(evolved?1.18:1)),color:copy?COLORS.cyan:COLORS.violet,kind:'boomerang',spin:0});}audio.tone(270,.09,'triangle',.016,'combat');
   }
   function firePrism() {
     const l=weaponLevel('prism');if(!l)return;let target;if(actorHasTargetLock()){target=lockedEnemyForActor(actorById(activeActorId),player,27);if(!target||lineBlockedByObstacle(player.x,player.z,target.x,target.z,.08))return;if(player.prismTarget!==target.nid){player.prismTarget=target.nid;player.prismLock=0}}else{target=enemies.find(e=>e.nid===player.prismTarget&&!e.dead&&dist2(e,player)<27**2&&!lineBlockedByObstacle(player.x,player.z,e.x,e.z,.08));if(!target){target=nearestEnemies(player.x,player.z,27,1)[0];player.prismTarget=target?.nid||0;player.prismLock=0;}}if(!target)return;
@@ -2102,7 +2293,7 @@
     const l=weaponLevel('chrononeedles'),target=aimedEnemy(player.x,player.z,29);if(!l||!target)return;const count=Math.min(12,state.stats.projectiles+Math.floor((l-1)/3)),base=Math.atan2(target.z-player.z,target.x-player.x),speed=(22+l*.6)*state.stats.projSpeed,copies=1+echoCopies();for(let copy=0;copy<copies;copy++)for(let i=0;i<count;i++){const a=base+(i-(count-1)/2)*.065+(copy?rand(.035,-.035):0);spawnPlayerProjectile({owner:activeActorId,weapon:'chrononeedles',x:player.x,z:player.z,y:.95,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,life:1.5,damage:13+(l-1)*2.2,pierce:1+Math.floor(l/4),size:projectileSize(.105+l*.004),color:copy?COLORS.violet:COLORS.cyan,kind:'needle',chronoSlow:1.7+l*.14,chronoFreeze:hasEvolution('chrononeedles')});}
   }
   function fireSeismic() {
-    const l=weaponLevel('seismic'),evolved=hasEvolution('seismic'),rings=evolved?3:1,copies=1+echoCopies();for(let copy=0;copy<copies;copy++)for(let i=0;i<rings;i++){const duration=.72+i*.06;zones.push({owner:activeActorId,weapon:'seismic',evolved,x:player.x,z:player.z,radius:areaRadius(6.2+l*.35+i*.5),life:duration,max:duration,color:copy?COLORS.cyan:i?COLORS.amber:COLORS.green,kind:'seismic',damage:(34+(l-1)*7)*(i===0?1:i===1?.82:.64),delay:i*.22+copy*.04,hit:new Set()});}audio.tone(105,.18,'sine',.025);
+    const l=weaponLevel('seismic'),evolved=hasEvolution('seismic'),rings=evolved?3:1,copies=1+echoCopies();for(let copy=0;copy<copies;copy++)for(let i=0;i<rings;i++){const duration=.72+i*.06;zones.push({owner:activeActorId,weapon:'seismic',evolved,x:player.x,z:player.z,radius:areaRadius(6.2+l*.35+i*.5),life:duration,max:duration,color:copy?COLORS.cyan:i?COLORS.amber:COLORS.green,kind:'seismic',damage:(34+(l-1)*7)*(i===0?1:i===1?.82:.64),delay:i*.22+copy*.04,hit:new Set()});}audio.tone(105,.18,'sine',.025,'combat');
   }
   function naniteTarget(origin,excluded=new Set(),ownerId=activeActorId) {const actor=actorById(ownerId);if(actorHasTargetLock(actor)){const target=lockedEnemyForActor(actor,origin,32);return target&&!excluded.has(target)&&!excluded.has(target.nid)&&!lineBlockedByObstacle(origin.x,origin.z,target.x,target.z,.08)?target:null}const pool=enemyCandidates(origin.x,origin.z,32).filter(e=>!e.dead&&!excluded.has(e)&&!excluded.has(e.nid)&&dist2(e,origin)<32**2&&!lineBlockedByObstacle(origin.x,origin.z,e.x,e.z,.08));pool.sort((a,b)=>{const ap=(a.boss||a.miniboss||a.elite||['shooter','standard','absorber','warden'].includes(a.type))?0:1,bp=(b.boss||b.miniboss||b.elite||['shooter','standard','absorber','warden'].includes(b.type))?0:1;return ap-bp||dist2(a,origin)-dist2(b,origin)});return pool[0];}
   function spawnNanite(x,z,owner=activeActorId,damage=10,attacks=3,evolved=false){const target=naniteTarget({x,z},new Set(),owner);if(!target)return;const a=Math.atan2(target.z-z,target.x-x),speed=13;spawnPlayerProjectile({owner,weapon:'nanoswarm',x,z,y:.72,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,life:4.2,damage,pierce:attacks,attacksLeft:attacks,size:.16,color:evolved?COLORS.green:COLORS.cyan,kind:'nanite',targetNid:target.nid,homingSpeed:speed,evolvedNanite:evolved});}
@@ -2113,12 +2304,68 @@
     if(state.stats.mirrorReflectCooldown>0)return;for(let i=enemyProjectiles.length-1;i>=0;i--){const p=enemyProjectiles[i];if((p.x-x)**2+(p.z-z)**2>(.8+p.size)**2)continue;const reflectedDamage=p.damage,reflectedSize=p.size,reflectedVx=p.vx,reflectedVz=p.vz;removePooledAt(enemyProjectiles,i,'enemyProjectile');const locked=actorHasTargetLock()?lockedEnemyForActor(actorById(activeActorId),{x,z},40):null,base=locked?Math.atan2(locked.z-z,locked.x-x):Math.atan2(-reflectedVz,-reflectedVx),count=(evolved?3:1)+extraProjectileCount(),speed=Math.max(9,Math.hypot(reflectedVx,reflectedVz)*1.25);for(let j=0;j<count;j++){const a=base+(j-(count-1)/2)*.22;spawnPlayerProjectile({owner:activeActorId,weapon:'reflected',x,z,y:.85,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,life:3,damage:(reflectedDamage+12+l*3)*(evolved?1.25:1),pierce:2+Math.floor(l/3),size:projectileSize(Math.max(.16,reflectedSize*.85)),color:COLORS.white,kind:'reflected',preScaled:true,noAccumulator:true});}state.stats.mirrorReflectCooldown=Math.max(.3,(1.25-l*.1)*(evolved?.65:1));burst(x,z,COLORS.white,7,.55);break;}
   }
   function fireResonance() {
-    const l=weaponLevel('resonance'),evolved=hasEvolution('resonance'),copies=1+echoCopies();state.stats.resonanceStacks=Math.min(10,(state.stats.resonanceStacks||0)+1);const stacks=state.stats.resonanceStacks,radius=areaRadius(4.4+l*.32),damage=(17+(l-1)*5)*(1+stacks*.15);for(let copy=0;copy<copies;copy++){const fieldRadius=radius*(1+copy*.025),color=copy?COLORS.cyan:COLORS.violet,initialHits=[];zones.push({owner:activeActorId,weapon:'resonance',evolved,x:player.x,z:player.z,radius:fieldRadius,life:.46,max:.46,color,kind:'pulse'});for(const e of enemyCandidates(player.x,player.z,fieldRadius))if(!e.dead&&dist2(player,e)<fieldRadius*fieldRadius){initialHits.push(e.nid);damageEnemy(e,damage,'resonance');}spawnStabilizedField({x:player.x,z:player.z,radius:fieldRadius,baseLife:.8,damage,source:'resonance',color,initialHits});}if(evolved&&stacks===10){const finalRadius=radius*1.5,finalDamage=damage*3.2,initialHits=[];zones.push({owner:activeActorId,weapon:'resonance',evolved,x:player.x,z:player.z,radius:finalRadius,life:.7,max:.7,color:COLORS.white,kind:'pulse'});for(const e of enemyCandidates(player.x,player.z,finalRadius))if(!e.dead&&dist2(player,e)<finalRadius*finalRadius){initialHits.push(e.nid);damageEnemy(e,finalDamage,'resonance');}spawnStabilizedField({x:player.x,z:player.z,radius:finalRadius,baseLife:1,damage:finalDamage,source:'resonance',color:COLORS.white,initialHits});state.stats.resonanceStacks=0;}audio.tone(190+stacks*30,.14,'sine',.018);
+    const l=weaponLevel('resonance'),evolved=hasEvolution('resonance'),copies=1+echoCopies();state.stats.resonanceStacks=Math.min(10,(state.stats.resonanceStacks||0)+1);const stacks=state.stats.resonanceStacks,radius=areaRadius(4.4+l*.32),damage=(17+(l-1)*5)*(1+stacks*.15);for(let copy=0;copy<copies;copy++){const fieldRadius=radius*(1+copy*.025),color=copy?COLORS.cyan:COLORS.violet,initialHits=[];zones.push({owner:activeActorId,weapon:'resonance',evolved,x:player.x,z:player.z,radius:fieldRadius,life:.46,max:.46,color,kind:'pulse'});for(const e of enemyCandidates(player.x,player.z,fieldRadius))if(!e.dead&&dist2(player,e)<fieldRadius*fieldRadius){initialHits.push(e.nid);damageEnemy(e,damage,'resonance');}spawnStabilizedField({x:player.x,z:player.z,radius:fieldRadius,baseLife:.8,damage,source:'resonance',color,initialHits});}if(evolved&&stacks===10){const finalRadius=radius*1.5,finalDamage=damage*3.2,initialHits=[];zones.push({owner:activeActorId,weapon:'resonance',evolved,x:player.x,z:player.z,radius:finalRadius,life:.7,max:.7,color:COLORS.white,kind:'pulse'});for(const e of enemyCandidates(player.x,player.z,finalRadius))if(!e.dead&&dist2(player,e)<finalRadius*finalRadius){initialHits.push(e.nid);damageEnemy(e,finalDamage,'resonance');}spawnStabilizedField({x:player.x,z:player.z,radius:finalRadius,baseLife:1,damage:finalDamage,source:'resonance',color:COLORS.white,initialHits});state.stats.resonanceStacks=0;}audio.tone(190+stacks*30,.14,'sine',.018,'combat');
   }
-  function fireKatana() {
-    const l=weaponLevel('katana');if(!l)return;const evolved=hasEvolution('katana'),range=areaRadius((4.4+l*.35)*(evolved?1.18:1)),aim=Number.isFinite(player.dir)?player.dir:Number.isFinite(player.moveDir)?player.moveDir:0,halfArc=(.72+l*.025)*(evolved?1.25:1),damage=(36+(l-1)*10)*(evolved?1.8:1),copies=1+echoCopies();
-    for(let copy=0;copy<copies;copy++){const offset=copy?Math.ceil(copy/2)*(copy%2?.045:-.045):0,dir=aim+offset,forwardX=Math.cos(dir),forwardZ=Math.sin(dir);for(const enemy of enemyCandidates(player.x,player.z,range+4)){if(enemy.dead)continue;const dx=enemy.x-player.x,dz=enemy.z-player.z,distance=Math.hypot(dx,dz);if(distance>range+enemy.size||lineBlockedByObstacle(player.x,player.z,enemy.x,enemy.z,.12))continue;const angularPadding=Math.asin(clamp(enemy.size/Math.max(enemy.size+.001,distance),0,.8)),angle=Math.acos(clamp((dx*forwardX+dz*forwardZ)/Math.max(.001,distance),-1,1));if(angle<=halfArc+angularPadding)damageEnemy(enemy,damage,'katana');}const life=.38+copy*.025;zones.push({owner:activeActorId,weapon:'katana',x:player.x,z:player.z,radius:range,life,max:life,color:copy?COLORS.violet:evolved?COLORS.white:COLORS.cyan,kind:'katana',dir,halfArc,evolved,seed:gameRandom()*TAU});}
-    audio.tone(evolved?780:640,.085,'triangle',.025);audio.tone(evolved?1120:920,.045,'sine',.016);
+  function katanaTargets({x,z,radius,halfArc}){
+    const targets=[];
+    for(const enemy of enemyCandidates(x,z,radius+4)){
+      if(enemy.dead||enemy.burrowWindup>0||enemy.bossPhaseInvuln>0)continue;
+      const dx=enemy.x-x,dz=enemy.z-z,distance=Math.hypot(dx,dz);
+      if(distance>radius+enemy.size||lineBlockedByObstacle(x,z,enemy.x,enemy.z,.12))continue;
+      const padding=Math.asin(Math.min(.8,enemy.size/Math.max(.001,distance)));
+      targets.push({enemy,angle:Math.atan2(dz,dx),width:Math.min(Math.PI,halfArc+padding)});
+    }
+    return targets;
+  }
+  function katanaAim(targets){
+    const locked=targets.find(t=>t.enemy.nid===player.lockedTargetNid);
+    if(locked)return locked.angle;
+    // Sweep the intervals of aim angles that hit each enemy, including the wrap at 2π.
+    const edges=[];
+    let count=0;
+    for(const {angle,width} of targets){
+      if(width>=Math.PI)continue;
+      const start=(angle-width+TAU)%TAU,end=start+2*width;
+      if(end>=TAU)count++;
+      edges.push([start,1],[end%TAU,-1]);
+    }
+    edges.sort((a,b)=>a[0]-b[0]);
+    let aim=targets[0].angle,best=0,span=0;
+    for(let i=0;i<edges.length;i++){
+      const [a,delta]=edges[i],next=edges[i+1]?.[0]??edges[0][0]+TAU;
+      count+=delta;
+      if(next>a&&(count>best||count===best&&next-a>span)){
+        best=count;span=next-a;aim=a+span/2;
+      }
+    }
+    return aim;
+  }
+  function katanaStrike(cut,targets){
+    for(const {enemy,angle,width} of targets){
+      if(!enemy.dead&&Math.cos(angle-cut.dir)>=Math.cos(width))
+        damageEnemy(enemy,cut.damage,'katana',true,false,cut);
+    }
+  }
+  function fireKatana(level){
+    const evolved=hasEvolution('katana'),step=player.katanaStep||0,finisher=step===2;
+    const radius=areaRadius((5.5+.35*(level-1))*(evolved?1.18:1));
+    const halfArc=finisher?Math.PI:(130+3*(level-1))*Math.PI/360*(evolved?1.25:1);
+    const damage=(42+12*(level-1))*(finisher?1.5:1);
+    const origin={x:player.x,z:player.z,radius,halfArc};
+    const targets=katanaTargets(origin);
+    if(!targets.length)return false;
+    const aim=katanaAim(targets),copies=1+echoCopies();
+    player.katanaStep=(step+1)%3;
+    for(let copy=0;copy<copies;copy++){
+      const dir=aim+Math.ceil(copy/2)*(copy%2 ? .045 : -.045),life=finisher ? .42 : .32;
+      const cut={...origin,owner:activeActorId,weapon:'katana',kind:'katana',dir,damage,step,
+        evolved,copy,life,max:life,color:evolved?COLORS.violet:COLORS.red};
+      katanaStrike(cut,targets);
+      zones.push(cut);
+      if(evolved)zones.push({...cut,spectral:true,strikeAt:state.time+.15,damage:damage*.6});
+    }
+    audio.play('slash');
+    return true;
   }
   function igniteEnemy(enemy,damage,duration,owner=activeActorId){
     if(enemy.dead)return;enemy.burnTime=Math.max(enemy.burnTime||0,duration);enemy.flamethrowerBurnTime=Math.max(enemy.flamethrowerBurnTime||0,duration);if(damage>=(enemy.flamethrowerBurnDamage||0)){enemy.flamethrowerBurnDamage=damage;enemy.flamethrowerBurnOwner=owner;}if(!Number.isFinite(enemy.flamethrowerBurnTick))enemy.flamethrowerBurnTick=.36;
@@ -2126,7 +2373,7 @@
   function fireFlamethrower() {
     const l=weaponLevel('flamethrower');if(!l)return;const evolved=hasEvolution('flamethrower'),baseRange=areaRadius((5.8+l*.32)*(evolved?1.18:1)),halfAngle=(.30+l*.018)*(evolved?1.20:1),aim=Number.isFinite(player.dir)?player.dir:Number.isFinite(player.moveDir)?player.moveDir:0,fireScale=1+(state.stats.burnPower||0)*.20,directDamage=(4+(l-1)*1.15)*(evolved?1.35:1)*fireScale,burnDamage=(3+(l-1)*.85)*(evolved?1.60:1)*fireScale,burnDuration=1.25+l*.07,copies=1+echoCopies();
     for(let copy=0;copy<copies;copy++){const offset=copy?Math.ceil(copy/2)*(copy%2?.055:-.055):0,dir=aim+offset,forwardX=Math.cos(dir),forwardZ=Math.sin(dir),visualRange=obstacleRayDistance(player.x,player.z,forwardX,forwardZ,baseRange,.16),visualWidth=Math.max(1.05,visualRange*Math.tan(halfAngle)*2);for(const enemy of enemyCandidates(player.x,player.z,baseRange+4)){if(enemy.dead)continue;const dx=enemy.x-player.x,dz=enemy.z-player.z,distance=Math.hypot(dx,dz),forward=dx*forwardX+dz*forwardZ,lateral=Math.abs(dx*forwardZ-dz*forwardX),coneWidth=.24+Math.max(0,forward)*Math.tan(halfAngle);if(distance>baseRange+enemy.size||forward< -enemy.size*.35||lateral>coneWidth+enemy.size||lineBlockedByObstacle(player.x,player.z,enemy.x,enemy.z,.12))continue;enemy.burnTime=Math.max(enemy.burnTime||0,burnDuration);damageEnemy(enemy,directDamage,'flamethrower',false);if(!enemy.dead)igniteEnemy(enemy,burnDamage,burnDuration,activeActorId);}const life=.18+copy*.008;zones.push({owner:activeActorId,weapon:'flamethrower',x:player.x+forwardX*visualRange*.5,z:player.z+forwardZ*visualRange*.5,radius:visualRange,length:visualRange,width:visualWidth,life,max:life,color:evolved?COLORS.white:COLORS.amber,kind:'flamethrower',dir,evolved,seed:gameRandom()*TAU});}
-    if((player.flamethrowerSoundClock||0)<=state.time){player.flamethrowerSoundClock=state.time+.27;audio.tone(evolved?185:145,.12,'sawtooth',.018);audio.tone(evolved?740:520,.045,'triangle',.009);}
+    if((player.flamethrowerSoundClock||0)<=state.time){player.flamethrowerSoundClock=state.time+.27;audio.tone(evolved?185:145,.12,'sawtooth',.018,'combat');}
   }
 
   function spawnHeroProjectile(origin,target,weapon,damage,count=1,color=COLORS.white,speed=16){
@@ -2173,7 +2420,10 @@
     if(state.weapons.seismic&&state.cooldowns.seismic<=0){fireSeismic();state.cooldowns.seismic=zoneCooldown(2.05-weaponLevel('seismic')*.055)/rate;}
     if(state.weapons.nanoswarm&&state.cooldowns.nanoswarm<=0){fireNanoswarm();state.cooldowns.nanoswarm=(2.25-weaponLevel('nanoswarm')*.07)/rate;}
     if(state.weapons.resonance&&state.cooldowns.resonance<=0){fireResonance();state.cooldowns.resonance=zoneCooldown(1.5-weaponLevel('resonance')*.04)/rate;}
-    if(state.weapons.katana&&state.cooldowns.katana<=0){fireKatana();state.cooldowns.katana=(1.55-weaponLevel('katana')*.065)/rate;}
+    if(state.weapons.katana&&state.cooldowns.katana<=0){
+      const level=weaponLevel('katana');
+      if(fireKatana(level))state.cooldowns.katana=(1.1-.05*(level-1))/rate;
+    }
     if(state.weapons.flamethrower&&state.cooldowns.flamethrower<=0){fireFlamethrower();state.cooldowns.flamethrower=(.15-weaponLevel('flamethrower')*.005)/rate;}
     if(state.weapons.mirrordisc)updateMirrorDisc(dt);
     const l=weaponLevel('orbit');
@@ -2208,8 +2458,18 @@
       else if(p.life<=0||!liveActors().some(actor=>dist2(p,actor.entity)<60*60))removePooledAt(enemyProjectiles,i,'enemyProjectile');
     }
   }
+  function soundExplosion(zone){
+    const distance=Math.sqrt(dist2(player,zone));
+    if(distance<32)audio.play('explosion',clamp(1-(distance-6)/32,.25,1));
+  }
   function updateZones(dt) {
-    for(let i=zones.length-1;i>=0;i--){const z=zones[i];if((z.delay||0)>0){z.delay-=dt;continue;}z.life-=dt;
+    for(let i=zones.length-1;i>=0;i--){const z=zones[i];if((z.delay||0)>0){z.delay-=dt;continue;}
+      if(z.kind==='katana'&&z.strikeAt){
+        if(state.time<z.strikeAt)continue;
+        z.strikeAt=0;
+        withActor(actorById(z.owner),()=>katanaStrike(z,katanaTargets(z)));
+      }
+      z.life-=dt;
       if(z.kind==='pulse'&&z.stabilized&&z.life>0){z.hit=z.hit instanceof Set?z.hit:new Set();withActor(actorById(z.owner),()=>{for(const e of enemyCandidates(z.x,z.z,z.radius)){if(e.dead||z.hit.has(e.nid)||dist2(z,e)>=z.radius*z.radius)continue;z.hit.add(e.nid);damageEnemy(e,z.damage,z.source||z.weapon||'normal',true,false,z);if(!e.dead&&z.slowDuration>0){e.slow=Math.max(e.slow,z.slowDuration);e.slowPower=Math.max(e.slowPower||0,z.slowPower||0);}}});}
       if(z.kind==='gravity'){
         const owner=actorById(z.owner);for(const e of enemyCandidates(z.x,z.z,z.radius)){if(e.dead||dist2(z,e)>=z.radius*z.radius)continue;const dx=z.x-e.x,dz=z.z-e.z,d=Math.hypot(dx,dz)||1,pullResistance=(e.boss||e.miniboss) ? .15 : e.affix==='relentless' ? .18 : 1,pull=(3.5+(owner?.weapons.gravity||0)*.7)*dt*pullResistance*(owner?.relics.evoGravity?1.8:1);moveWithObstacles(e,dx/d*pull,dz/d*pull,Math.max(.3,e.size*.52));}enemySpatialDirty=true;
@@ -2226,13 +2486,13 @@
       }
       if(z.kind==='riftScar'){z.tick-=dt;if(z.tick<=0){withActor(actorById(z.owner),()=>{for(const e of enemyCandidates(z.x,z.z,z.radius))if(!e.dead&&dist2(z,e)<z.radius*z.radius&&!(e.scarNext>state.time)){e.scarNext=state.time+.34;damageEnemy(e,z.damage,'riftScar',false)}});z.tick=.34;}}
       if(z.kind==='mine'){
-        z.arm-=dt;if(z.arm<=0&&enemyCandidates(z.x,z.z,z.triggerRadius).some(e=>!e.dead&&dist2(z,e)<z.triggerRadius*z.triggerRadius)){withActor(actorById(z.owner),()=>{for(const e of enemyCandidates(z.x,z.z,z.radius))if(!e.dead&&dist2(z,e)<z.radius*z.radius)damageEnemy(e,z.damage,'mines',true,false,z)});burst(z.x,z.z,z.color,15,1.1);z.kind='blast';z.life=.28;z.max=.28;}
+        z.arm-=dt;if(z.arm<=0&&enemyCandidates(z.x,z.z,z.triggerRadius).some(e=>!e.dead&&dist2(z,e)<z.triggerRadius*z.triggerRadius)){withActor(actorById(z.owner),()=>{for(const e of enemyCandidates(z.x,z.z,z.radius))if(!e.dead&&dist2(z,e)<z.radius*z.radius)damageEnemy(e,z.damage,'mines',true,false,z)});burst(z.x,z.z,z.color,15,1.1);soundExplosion(z);z.kind='blast';z.life=.28;z.max=.28;}
         else if(z.arm<=0&&actorById(z.owner)?.relics.evoMines){z.linkTick-=dt;if(z.linkTick<=0){const other=zones.filter(other=>other!==z&&other.kind==='mine'&&other.owner===z.owner&&other.arm<=0&&other.seed>z.seed&&!lineBlockedByObstacle(z.x,z.z,other.x,other.z,.08)).sort((a,b)=>dist2(z,a)-dist2(z,b))[0];if(other&&dist2(z,other)<12**2){beams.push({x1:z.x,z1:z.z,x2:other.x,z2:other.z,life:.16,max:.16,color:COLORS.cyan,kind:'mineLink',evolved:true});const mx=(z.x+other.x)*.5,mz=(z.z+other.z)*.5,range=Math.hypot(other.x-z.x,other.z-z.z)*.5+4;withActor(actorById(z.owner),()=>{for(const e of enemyCandidates(mx,mz,range))if(!e.dead&&distanceToSegmentSquared(e,z,other)<(.38+e.size*.35)**2)damageEnemy(e,z.damage*.24,'mineLink',false)});}z.linkTick=.42;}}
       }
       if(z.kind==='seismic'){const progress=1-z.life/z.max,current=z.radius*clamp(progress,0,1),band=.75;for(const e of enemyCandidates(z.x,z.z,Math.min(z.radius,current+band+5))){if(e.dead||z.hit.has(e.nid))continue;const distance=Math.sqrt(dist2(z,e));if(Math.abs(distance-current)>band+e.size*.35)continue;z.hit.add(e.nid);const distanceRatio=clamp(distance/Math.max(.001,z.radius),0,1),radialDamage=lerp(1,SEISMIC_EDGE_DAMAGE_MULTIPLIER,distanceRatio);withActor(actorById(z.owner),()=>damageEnemy(e,z.damage*radialDamage*((e.boss||e.miniboss)?1.3:1),'seismic'));if(!(e.boss||e.miniboss)){const dx=e.x-z.x,dz=e.z-z.z,d=distance||1;moveWithObstacles(e,dx/d*.7,dz/d*.7,Math.max(.3,e.size*.52));}}if(z.life<=0&&!z.stabilizedReleased){z.stabilizedReleased=true;withActor(actorById(z.owner),()=>spawnStabilizedField({owner:z.owner,x:z.x,z:z.z,radius:z.radius,baseLife:.9,damage:z.damage,source:'seismic',color:z.color,initialHits:z.hit}));}}
-      if(z.kind==='enemyTrap'&&z.life<=0&&!z.exploded){z.exploded=true;for(const actor of liveActors())if(dist2(z,actor.entity)<z.radius*z.radius)withActor(actor,()=>hurtPlayer(z.damage||12,enemies.find(enemy=>enemy.nid===z.source)));burst(z.x,z.z,COLORS.red,12,.85);shake=Math.min(1.1,shake+.18);audio.tone(115,.18,'sawtooth',.03);z.life=.3;z.max=.3;z.kind='enemyBlast';}
-      if(z.kind==='meteor'&&z.life<=0&&!z.exploded){z.exploded=true;abyss.crater(state.time,z);withActor(actorById(z.owner),()=>{const initialHits=[];for(const e of enemyCandidates(z.x,z.z,z.radius))if(!e.dead&&dist2(z,e)<z.radius*z.radius){initialHits.push(e.nid);damageEnemy(e,z.damage,z.weapon||'meteor',true,false,z);}spawnStabilizedField({owner:z.owner,x:z.x,z:z.z,radius:z.radius,baseLife:1.2,damage:z.damage,source:z.weapon||'meteor',color:z.color,initialHits});});burst(z.x,z.z,z.color,18,1.4);shake=Math.min(1.2,shake+.35);audio.tone(85,.2,'sawtooth',.04);z.life=.28;z.max=.28;z.kind='blast';}
-      if(z.kind==='mortar'&&z.life<=0&&!z.exploded){z.exploded=true;withActor(actorById(z.owner),()=>{const initialHits=[];for(const e of enemyCandidates(z.x,z.z,z.radius))if(!e.dead&&dist2(z,e)<z.radius*z.radius){initialHits.push(e.nid);damageEnemy(e,z.damage,'mortar',true,false,z);}spawnStabilizedField({owner:z.owner,x:z.x,z:z.z,radius:z.radius,baseLife:1,damage:z.damage,source:'mortar',color:z.color,initialHits});});burst(z.x,z.z,z.color,16,1.2);z.life=.28;z.max=.28;z.kind='blast';}
+      if(z.kind==='enemyTrap'&&z.life<=0&&!z.exploded){z.exploded=true;for(const actor of liveActors())if(dist2(z,actor.entity)<z.radius*z.radius)withActor(actor,()=>hurtPlayer(z.damage||12,enemies.find(enemy=>enemy.nid===z.source)));burst(z.x,z.z,COLORS.red,12,.85);shake=Math.min(1.1,shake+.18);audio.tone(115,.18,'sawtooth',.03,'combat');z.life=.3;z.max=.3;z.kind='enemyBlast';}
+      if(z.kind==='meteor'&&z.life<=0&&!z.exploded){z.exploded=true;abyss.crater(state.time,z);withActor(actorById(z.owner),()=>{const initialHits=[];for(const e of enemyCandidates(z.x,z.z,z.radius))if(!e.dead&&dist2(z,e)<z.radius*z.radius){initialHits.push(e.nid);damageEnemy(e,z.damage,z.weapon||'meteor',true,false,z);}spawnStabilizedField({owner:z.owner,x:z.x,z:z.z,radius:z.radius,baseLife:1.2,damage:z.damage,source:z.weapon||'meteor',color:z.color,initialHits});});burst(z.x,z.z,z.color,18,1.4);shake=Math.min(1.2,shake+.35);soundExplosion(z);z.life=.28;z.max=.28;z.kind='blast';}
+      if(z.kind==='mortar'&&z.life<=0&&!z.exploded){z.exploded=true;withActor(actorById(z.owner),()=>{const initialHits=[];for(const e of enemyCandidates(z.x,z.z,z.radius))if(!e.dead&&dist2(z,e)<z.radius*z.radius){initialHits.push(e.nid);damageEnemy(e,z.damage,'mortar',true,false,z);}spawnStabilizedField({owner:z.owner,x:z.x,z:z.z,radius:z.radius,baseLife:1,damage:z.damage,source:'mortar',color:z.color,initialHits});});burst(z.x,z.z,z.color,16,1.2);soundExplosion(z);z.max=.28;z.kind='blast';}
       else if(z.life<=0)zones.splice(i,1);
     }
     for(let i=beams.length-1;i>=0;i--){beams[i].life-=dt;if(beams[i].life<=0)beams.splice(i,1);}
@@ -2265,13 +2525,13 @@
     }
   }
   function updateEnemies(dt) {
-    const timeSpeed=enemyTimeSpeed(),lateScale=post15Scales();if(state.map==='maze')rebuildMazeFlow(player);activeStandards=enemies.filter(enemy=>!enemy.dead&&enemy.type==='standard'&&enemy.burrowWindup<=0);
+    const timeSpeed=enemyTimeSpeed(),lateScale=post15Scales();if(state.map==='maze'&&!state.finale?.arena)rebuildMazeFlow(player);activeStandards=enemies.filter(enemy=>!enemy.dead&&enemy.type==='standard'&&enemy.burrowWindup<=0);
     for(const e of enemies){if(e.dead)continue;e.hit=Math.max(0,e.hit-dt);e.orbitHit=Math.max(0,e.orbitHit-dt);e.mirrorHit=Math.max(0,(e.mirrorHit||0)-dt);e.slow=Math.max(0,e.slow-dt);
       if(e.needleTime>0){e.needleTime=Math.max(0,e.needleTime-dt);if(!e.needleTime)e.chronoStacks=0;}
       if(e.freezeTime>0)e.freezeTime=Math.max(0,e.freezeTime-dt);
       if(e.slow<=0)e.slowPower=0;
       e.burnTime=Math.max(0,(e.burnTime||0)-dt);e.flamethrowerBurnTime=Math.max(0,(e.flamethrowerBurnTime||0)-dt);if(e.flamethrowerBurnTime>0){e.burnTime=Math.max(e.burnTime,Math.min(.65,e.flamethrowerBurnTime));e.flamethrowerBurnTick=(e.flamethrowerBurnTick??.36)-dt;if(e.flamethrowerBurnTick<=0){const owner=actorById(e.flamethrowerBurnOwner);if(owner)withActor(owner,()=>damageEnemy(e,e.flamethrowerBurnDamage||0,'flamethrowerBurn',false));e.flamethrowerBurnTick+=.36;}}else{e.flamethrowerBurnDamage=0;e.flamethrowerBurnOwner='';e.flamethrowerBurnTick=.36;}if(e.dead)continue;if(e.burnTime<=0)e.pyroBurnStacks=0;e.bossPhaseInvuln=Math.max(0,(e.bossPhaseInvuln||0)-dt);
-      if(e.burrowWindup>0){e.burrowWindup-=dt;if(e.burrowWindup<=0){e.burrowWindup=0;burst(e.x,e.z,COLORS.red,13,.8);if(e.bossBurrowAttack){fireBossRadial(e,14,.38);e.bossBurrowAttack=false;}audio.tone(105,.16,'sawtooth',.025);}continue;}
+      if(e.burrowWindup>0){e.burrowWindup-=dt;if(e.burrowWindup<=0){e.burrowWindup=0;burst(e.x,e.z,COLORS.red,13,.8);if(e.bossBurrowAttack){fireBossRadial(e,14,.38);e.bossBurrowAttack=false;}audio.tone(105,.16,'sawtooth',.025,'combat');}continue;}
       if(e.type==='absorber'){e.absorbClock-=dt;if(e.absorbClock<=0){e.absorbActive=!e.absorbActive;e.absorbClock=e.absorbActive?rand(4.2,3.2):rand(3,2.2);burst(e.x,e.z,e.absorbActive?COLORS.cyan:COLORS.violet,6,.45);}}
       const target=closestActor(e);if(!target)continue;if(updateBossSpecial(e,target,dt))continue;const targetPlayer=target.entity;let dx=targetPlayer.x-e.x,dz=targetPlayer.z-e.z,d=Math.hypot(dx,dz)||1;
       const bossLike=e.boss||e.miniboss,controlScale=bossLike?Math.min(e.affix==='relentless'?.2:1,.35):(e.affix==='relentless'?.2:1),slowPower=Math.max(e.slowPower||0,(e.chronoStacks||0)*.04,e.freezeTime>0?.96:0)*controlScale,slow=e.slow>0?1-slowPower:1,standardBoost=!bossLike&&e.type!=='standard'&&enemyCandidates(e.x,e.z,8.2).some(standard=>standard.type==='standard'&&!standard.dead&&standard.burrowWindup<=0&&dist2(e,standard)<8.2**2),speed=e.speed*slow*timeSpeed*lateScale.speed*(standardBoost?1.28:1),radius=Math.max(.3,e.size*.52),pursuit=pursuitVector(e,targetPlayer,radius,d),moveX=pursuit?.x??dx/d,moveZ=pursuit?.z??dz/d,clearPath=!(bossLike||e.type==='charger'||e.type==='shooter')||!pursuit?.river&&!lineBlockedByObstacle(e.x,e.z,targetPlayer.x,targetPlayer.z,Math.min(1.15,radius*.72));let contactMult=1;
@@ -2288,7 +2548,9 @@
         e.rangedAttack-=dt;if(e.rangedAttack<=0&&d<26&&!lineBlockedByObstacle(e.x,e.z,targetPlayer.x,targetPlayer.z,.08)){withActor(target,()=>fireEnemyShot(e));e.rangedAttack=rand(4.4,3);}
       }else{moveWithObstacles(e,moveX*speed*dt,moveZ*speed*dt,radius);}
       if(bossLike){
-        const hpRatio=e.hp/e.maxHp;if(hpRatio<=.7&&!(e.bossSummonMask&1))triggerBossPhase(e,1);else if(hpRatio<=.35&&!(e.bossSummonMask&2))triggerBossPhase(e,2);
+        if(e.bossKind!=='devourer'){
+          const hpRatio=e.hp/e.maxHp;if(hpRatio<=.7&&!(e.bossSummonMask&1))triggerBossPhase(e,1);else if(hpRatio<=.35&&!(e.bossSummonMask&2))triggerBossPhase(e,2);
+        }
         if(e.bossWaveWindup>0){e.bossWaveWindup-=dt;if(e.bossWaveWindup<=0){e.bossWaveWindup=0;fireBossShockwave(e);}}
         else if(e.miniboss||e.bossCanWave){e.bossWaveClock-=dt*bossActionTempo();if(e.bossWaveClock<=0&&d<7.8&&e.bossDashTime<=0&&e.bossDashWindup<=0){e.bossWaveWindup=.78;e.bossWaveClock=e.miniboss?rand(17,14):rand(14,11);zones.push({x:e.x,z:e.z,radius:7.2,life:.78,max:.78,color:COLORS.red,kind:'enemyWarning'});}}
         if((e.miniboss||e.bossCanVolley)&&e.bossWaveWindup<=0&&e.bossDashWindup<=0&&e.bossDashTime<=0){e.bossAttack-=dt*bossActionTempo();if(e.bossAttack<=0&&!lineBlockedByObstacle(e.x,e.z,targetPlayer.x,targetPlayer.z,.12)){withActor(target,()=>fireBossVolley(e));e.bossAttack=e.miniboss?rand(7.8,5.6):rand(8.5,5.8);}}
@@ -2297,7 +2559,7 @@
       const meleeRange=e.size*.56+(target.hero==='guardian'?.3:.42);
       if(d<meleeRange&&Math.abs((Number(e.y)||0)-(Number(targetPlayer.y)||0))<Math.max(1.05,e.size*.9)){withActor(target,()=>{const canVampire=e.affix==='vampiric'&&state.invuln<=0&&state.buffs.immortal<=0;hurtPlayer(e.damage*contactMult,e);if(canVampire)e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.12)});}
     }
-    resolveEnemyCrowding(dt);for(const enemy of enemies)if(!enemy.dead){if(landscape||obstacles.length)resolveObstacleOverlaps(enemy,Math.max(.3,enemy.size*.52));}
+    resolveEnemyCrowding(dt);for(const enemy of enemies)if(!enemy.dead){if(state.finale?.arena||landscape||obstacles.length)resolveObstacleOverlaps(enemy,Math.max(.3,enemy.size*.52));}
     const survivors=liveActors();
     for(let i=enemies.length-1;i>=0;i--){
       const e=enemies[i];
@@ -2330,7 +2592,7 @@
     for(let i=gems.length-1;i>=0;i--){const g=gems[i];g.life-=dt;g.vx*=Math.pow(.02,dt);g.vz*=Math.pow(.02,dt);g.x+=g.vx*dt;g.z+=g.vz*dt;
       const target=closestActor(g);if(!target){if(g.life<=0)removePooledAt(gems,i,'gem');continue;}const dx=target.entity.x-g.x,dz=target.entity.z-g.z,d=Math.hypot(dx,dz),pickup=target.buffs.magnet>0?120*Math.max(.6,1-(target.stats.reversedClock||0)*.03):target.stats.pickup;
       if(d<pickup){const speed=(target.buffs.magnet>0?32:9)+(pickup-d)*.7;const step=Math.min(d,speed*dt);g.x+=dx/(d||1)*step;g.z+=dz/(d||1)*step;}
-      if(d<.75){withActor(target,()=>gainXP(g.value));audio.tone(620+Math.min(300,g.value*10),.025,'sine',.009);removePooledAt(gems,i,'gem');}else if(g.life<=0)removePooledAt(gems,i,'gem');
+      if(d<.75){withActor(target,()=>gainXP(g.value));audio.gem(g.value);removePooledAt(gems,i,'gem');}else if(g.life<=0)removePooledAt(gems,i,'gem');
     }
   }
   function updateConsumables(dt) {
@@ -2341,10 +2603,10 @@
   }
   function spawnWorldTotem() {
     const focus=spawnFocus(),a=gameRandom()*TAU,d=rand(17,12),totem={life:95,seed:gameRandom()*TAU};placeOnOpenFloor(totem,focus.x+Math.cos(a)*d,focus.z+Math.sin(a)*d,.72,10);worldTotems.push(totem);
-    toast('<b>ТОТЕМ СЛОЖНОСТИ</b> пробудился неподалёку','#ff3f68');audio.tone(82,.5,'sawtooth',.04);
+    toast('<b>ТОТЕМ СЛОЖНОСТИ</b> пробудился неподалёку','#ff3f68');audio.tone(82,.5,'sawtooth',.04,'warning');
   }
   function updateWorldTotems(dt) {
-    if(!state.overtime&&state.time>=state.nextTotem){if(!worldTotems.length)spawnWorldTotem();state.nextTotem+=pacedDelay(240);}
+    if(!state.overtime&&runTime()>=state.nextTotem){if(!worldTotems.length)spawnWorldTotem();state.nextTotem+=pacedDelay(240);}
     for(let i=worldTotems.length-1;i>=0;i--){const t=worldTotems[i];t.life-=dt;
       const target=closestActor(t);if(!target)continue;
       if(dist2(t,target.entity)>52*52){const a=gameRandom()*TAU;placeOnOpenFloor(t,target.entity.x+Math.cos(a)*16,target.entity.z+Math.sin(a)*16,.72,10);}
@@ -2353,29 +2615,29 @@
     }
   }
   function updateThreat() {
-    const now=state.time,t=runTimelineTime(now),base=t<600?t/90:t<1200?600/90+(t-600)/60:t<1800?600/90+600/60+(t-1200)/40:600/90+600/60+600/40+(t-1800)/25,progress=base*(state.difficulty.threatRate??1);
+    const now=runTime(),t=runTimelineTime(now),base=t<600?t/90:t<1200?600/90+(t-600)/60:t<1800?600/90+600/60+(t-1200)/40:600/90+600/60+600/40+(t-1800)/25,progress=base*(state.difficulty.threatRate??1);
     const nextTier=Math.min(state.endless?99:29,Math.floor(progress));
     if(nextTier<=state.threatTier)return;
     const oldTier=state.threatTier,oldGrowth=enemyGrowth(now,oldTier),newGrowth=enemyGrowth(now,nextTier),damageScale=newGrowth.damage/oldGrowth.damage,speedScale=(1+nextTier*.008*(state.difficulty.scaling??1))/(1+oldTier*.008*(state.difficulty.scaling??1));
     state.threatTier=nextTier;
     for(const e of enemies){if(e.dead)continue;e.damage*=damageScale;e.speed*=speedScale;}
-    toast(`<b>УГРОЗА ${threatLabel(nextTier)}</b> · враги эволюционировали`,'#ff3f68');shake=Math.min(1.1,shake+.55);audio.tone(Math.max(42,92-nextTier*2),.5,'sawtooth',.045);
+    toast(`<b>УГРОЗА ${threatLabel(nextTier)}</b> · враги эволюционировали`,'#ff3f68');shake=Math.min(1.1,shake+.55);audio.tone(Math.max(42,92-nextTier*2),.5,'sawtooth',.045,'warning');
   }
   function updateLateScale() {
     if(runTimelineTime()<600)return;
     const target=post15Scales(),damageRatio=target.damage/state.lateDamageScale;
     if(Math.abs(damageRatio-1)>.000001)for(const e of enemies){if(e.dead)continue;e.damage*=damageRatio;}
     state.lateHealthScale=target.health;state.lateDamageScale=target.damage;
-    if(!state.lateScaleAnnounced){state.lateScaleAnnounced=true;if((state.difficulty.rift??1)>0){toast('<b>КРИТИЧЕСКИЙ РАЗЛОМ</b> · поздний скейлинг ускоряется до самого финала','#ff3f68');shake=1.15;audio.tone(64,.7,'sawtooth',.065);}updateUI(true);}
+    if(!state.lateScaleAnnounced){state.lateScaleAnnounced=true;if((state.difficulty.rift??1)>0){toast('<b>КРИТИЧЕСКИЙ РАЗЛОМ</b> · поздний скейлинг ускоряется до самого финала','#ff3f68');shake=1.15;audio.tone(64,.7,'sawtooth',.065,'warning');}updateUI(true);}
   }
   function triggerHorde(milestone=0) {
     const base=milestone===1?145:milestone===2?225:65+state.threatTier*6;
     const amount=Math.floor(Math.min(milestone?360:290,base*Math.sqrt(state.difficulty.spawn))*(state.difficulty.hordeSize??1)*(state.runPace==='rush'?.55:1));
     state.balance?.events.push({type:'horde',time:Number(state.time.toFixed(2)),amount,milestone});
-    queueHorde(amount);state.hordes++;state.nextHorde=state.time+pacedDelay(rand(300,180)*(state.difficulty.hordeInterval??1));
+    queueHorde(amount);state.hordes++;state.nextHorde=runTime()+pacedDelay(rand(300,180)*(state.difficulty.hordeInterval??1));
     $('#hordeCount').textContent=`${amount} ВРАГОВ В ПУТИ`;
     const banner=$('#hordeBanner');banner.classList.add('hidden');void banner.offsetWidth;banner.classList.remove('hidden');setTimeout(()=>banner.classList.add('hidden'),3600);
-    toast(milestone?`<b>РУБЕЖ ${formatTime(pacedDelay(milestone===1?600:1200))}</b> · Страж и ${amount} врагов вошли в Разлом`:`<b>ОРДА №${state.hordes}</b> · ${amount} врагов окружают арену`,'#ff3f68');shake=1.25;audio.tone(58,.9,'sawtooth',.075);
+    toast(milestone?`<b>РУБЕЖ ${formatTime(pacedDelay(milestone===1?600:1200))}</b> · Страж и ${amount} врагов вошли в Разлом`:`<b>ОРДА №${state.hordes}</b> · ${amount} врагов окружают арену`,'#ff3f68');shake=1.25;audio.tone(58,.9,'sawtooth',.075,'warning');
   }
   function updateMilestones() {
     const times=guardianTimes,timeline=runTimelineTime();
@@ -2386,9 +2648,9 @@
     state.hordeRemaining=(state.hordeRemaining||0)+amount;state.hordeDuration=Math.max(1,duration+(state.hordeDuration||0));state.hordeSpawnRate=state.hordeRemaining/state.hordeDuration;state.hordeSpawnBudget=0;
   }
   function updateHordes(dt) {
-    if(state.hordeRemaining<=0&&state.time>=state.nextHorde){
+    if(state.hordeRemaining<=0&&runTime()>=state.nextHorde){
       const timeline=runTimelineTime();
-      const closeToBoss=state.endless?state.endlessNextBoss-state.time<20:
+      const closeToBoss=state.endless?state.endlessNextBoss-runTime()<20:
         [...scheduledBossTimes(),600,1200].some(mark=>Math.abs(mark-timeline)<(state.runPace==='rush'?75:45));
       if(!closeToBoss)triggerHorde();
     }
@@ -2425,7 +2687,15 @@
       if(state.restPending){state.restPending=false;enterCamp();return;}
     }
     state.time+=dt;
-    if(state.skills&&RiftCamp.advance(state.skills,state.time)){
+    if(state.skills){
+      if(!encounterBusy()){
+        const next=nextEncounterTime();
+        const limit=state.endless?Infinity:runDuration();
+        state.runClock=Math.min(limit,next>runTime()?next:Infinity,runTime()+dt);
+      }
+      if(updateFinale())return;
+    }
+    if(state.skills&&RiftCamp.advance(state.skills,runTime())){
       state.balance?.events.push({type:'skill_point',time:state.time,cycle:state.skills.cycle,points:state.skills.build.points});
       toast('<b>+1 ✧</b> · [E] Созвездие Бездны','#ffca76');
     }
@@ -2439,11 +2709,11 @@
       const speed=omen?clamp((omen.left-1)/4,0,1):1;
       state.reality.drift=(state.reality.drift||0)+dt*speed;
     }
-    if(!state.endless&&state.time>=runDuration()&&state.bossIndex>=scheduledBossTimes().length&&state.milestoneIndex>=2){
+    if(!state.endless&&runTime()>=runDuration()&&state.bossIndex>=scheduledBossTimes().length&&state.milestoneIndex>=2){
       if(!enemies.some(e=>!e.dead&&(e.boss||e.miniboss))){
         // Let the final transition finish before showing rewards or results.
         if(!isCoop()&&(pendingChests>0||pendingLevels>0||state.deferredChoices?.length))return;
-        if(!state.overtime)state.time=runDuration();
+        if(!state.skills&&!state.overtime)state.time=runDuration();
         endGame(true);return;
       }
       if(!state.overtime){
@@ -2476,6 +2746,11 @@
   function arenaView(){
     if(state.mode==='menu')return {x:0,z:0,weight:0};
     if(state.camp)return campView(state.camp);
+    if(state.finale?.arena){
+      const f=state.finale;
+      const follow=f.born===undefined?0:reducedMotion.matches?1:cameraEase((state.time-f.born)/1.4);
+      return {x:player.x*follow*.8,z:player.z*follow*.8,weight:0};
+    }
     const embers=state.embers;
     if(embers){
       const u=reducedMotion.matches?1:cameraEase((state.time-embers.at)/fireReturnSeconds);
@@ -2492,7 +2767,7 @@
     const menu=state.mode==='menu',focus=arenaView();
     const reality=state.reality||lobbyReality;
     const omen=menu?null:approachingEncounter();
-    const warning=omen?(omen.guardian?'СТРАЖ':'БОСС')+' · '+Math.ceil(omen.left)+' с':'';
+    const warning=state.finale?.left>0?'ЗАТМЕНИЕ · '+Math.ceil(state.finale.left)+' с':omen?(omen.guardian?'СТРАЖ':'БОСС')+' · '+Math.ceil(omen.left)+' с':'';
     if(omenLabel.textContent!==warning)omenLabel.textContent=warning;
     const revealDelay=reality.previous&&!reducedMotion.matches?1.65:0;
     const sinceReveal=state.time-reality.changedAt-revealDelay;
@@ -2503,7 +2778,7 @@
     // Zoom through the lens so floor, sprites and the exit ring scale together.
     const aspect=canvas.width/canvas.height;
     const zoom=lerp(1,clamp(aspect*1.94,1,2.24),focus.weight);
-    const fov=zoom===1 ? .82 : 2*Math.atan(Math.tan(.41)/zoom);
+    const fov=state.finale?.arena ? 1.02 : zoom===1 ? .82 : 2*Math.atan(Math.tan(.41)/zoom);
     const eye=[focus.x,24,focus.z+20],lookTarget=[focus.x,0,focus.z];
     if(!menu&&shake>0){const amount=shake*SCREEN_SHAKE_SCALE*abyss.settings.shake/100;eye[0]+=rand(amount,-amount);eye[1]+=rand(amount*.4,-amount*.4);eye[2]+=rand(amount,-amount);shake=Math.max(0,shake-.055);}
     const vp=mat4Multiply(mat4Perspective(fov,aspect,.1,110),mat4LookAt(eye,lookTarget));
@@ -2515,7 +2790,7 @@
       if(playerAttacksFaded?attackVisualLoad<ATTACK_FADE_EXIT:attackVisualLoad>=ATTACK_FADE_ENTER)playerAttacksFaded=!playerAttacksFaded;
       const playerAttackAlpha=(playerAttacksFaded?ATTACK_OVERLOAD_ALPHA:1)*attackOpacity;
     abyss.draw({
-      vp,focus,frame,menu,reality,omen,actors:renderActors,
+      vp,focus,frame,menu,reality,omen,finale:state.finale,actors:renderActors,
       camp:state.camp,embers:state.embers,ambientTime,
       landscape:menu||state.coop?null:landscape,
       obstacles:menu?[]:nearbyObstacles(focus.x,focus.z,Math.max(50,23*canvas.width/canvas.height)),
@@ -2528,6 +2803,7 @@
   function loop(now) {
     const dt=Math.min(.05,(now-last)/1000||0);last=now;ambientTime+=dt;
     if(state.mode==='playing')update(dt);else if(state.mode==='camp')walkAtCamp(dt);else if(state.mode==='remote')updateGuest(dt);else if(state.mode==='menu')player={x:0,z:0,y:0};
+    audio.update();
     render(now);requestAnimationFrame(loop);
   }
 
@@ -2568,7 +2844,7 @@
   const codexMultiplier=value=>`×${codexNumber(value)}`;
   function codexHeroStats(item){
     const hero=HEROES[item.id],starter=hero.randomStarter?'Случайное атакующее оружие (21 вариант)':hero.starter?`${WEAPON_INFO[hero.starter]?.name||hero.starter} · уровень 1`:'Собственная автоатака · слот не занимает';
-    return [['Начальная ветка',RiftCamp.branch(item.id)],['Стартовое оружие',starter],['Здоровье',`${hero.maxHp} HP`],['Глобальный урон',codexMultiplier(hero.damage*HERO_BASE_DAMAGE_MULTIPLIER)],['Скорость движения',codexNumber(hero.speed)],['Броня',String(hero.armor)],['Шанс крита',`${Math.round(hero.crit*100)}%`],['Множитель крита','×2'],['Базовые снаряды','1'],['Базовое пробитие',String(hero.pierce)],['Темп атак',codexMultiplier(hero.fireRate||1)],['Размер атак','×1'],['Скорость снарядов',codexMultiplier(hero.projSpeed||1)],['Длительность эффектов',codexMultiplier(hero.duration||1)],['Радиус сбора','4'],['Слоты билда','5 оружий · 3–8 предметов']];
+    return [['Начальная ветка',RiftCamp.branch(item.id)],['Стартовое оружие',starter],['Здоровье',`${hero.maxHp} HP`],['Глобальный урон',codexMultiplier(hero.damage*HERO_BASE_DAMAGE_MULTIPLIER)],['Скорость движения',codexNumber(hero.speed)],['Броня',String(hero.armor)],['Шанс крита',`${Math.round(hero.crit*100)}%`],['Множитель крита','×2'],['Базовые снаряды','1'],['Базовое пробитие',String(hero.pierce)],['Темп атак',codexMultiplier(hero.fireRate||1)],['Размер атак','×1'],['Скорость снарядов',codexMultiplier(hero.projSpeed||1)],['Длительность эффектов',codexMultiplier(hero.duration||1)],['Радиус сбора','4'],['Слоты билда',`${WEAPON_SLOT_LIMIT} оружий · ${ITEM_SLOT_LIMIT} предметов`]];
   }
   function codexSearchText(item,tab){
     const weapon=CODEX_WEAPONS[item.id],evolutionStats=CODEX_EVOLUTION_STATS[item.id]||[],required=tab==='evolutions'?codexRequiredItem(item):null,base=tab==='evolutions'?codexWeaponItem(item.weapon):null,impacts=CODEX_ITEM_IMPACTS[item.id]||[];
@@ -2618,7 +2894,7 @@
       (evolution?`<section class="codex-section"><h4>ЭВОЛЮЦИЯ</h4><div class="codex-links">${codexLink('evolutions',evolution.id,evolution.icon,evolution.name,`8-й уровень + ${required?.name||'нужный предмет'}`)}</div></section>`:'');
   }
   function renderCodexItem(item){
-    const rarity=codexRarity(item),isBoss=bossRelics.includes(item),isResonance=riftResonanceUpgrades.includes(item),impacts=item.xpPoints?['Сложность','Опыт']:isResonance?(item.preview||[]).map(([label])=>label):CODEX_ITEM_IMPACTS[item.id]||['Особый эффект'],note=item.xpPoints?'Бонусы опыта тотемов складываются. Часть сверх 20% делится пополам.':CODEX_ITEM_NOTES[item.id],evolutions=evolutionUpgrades.filter(entry=>entry.requires===item.id),unlockRequirement=itemUnlockRequirementText(item),rules=[['Максимальный ранг',isResonance?'Без предела':String(item.max)],['Редкость',rarity.label],['Слот',isBoss?'Отдельная босс-реликвия':isResonance?'Не занимает слот':'1 слот предмета · от 3 до 8'],['Рост ранга',isResonance||item.xpPoints?'За выбор':item.max===1?'Один ранг':'Автоматически в бою']];
+    const rarity=codexRarity(item),isBoss=bossRelics.includes(item),isResonance=riftResonanceUpgrades.includes(item),impacts=item.xpPoints?['Сложность','Опыт']:isResonance?(item.preview||[]).map(([label])=>label):CODEX_ITEM_IMPACTS[item.id]||['Особый эффект'],note=item.xpPoints?'Бонусы опыта тотемов складываются. Часть сверх 20% делится пополам.':CODEX_ITEM_NOTES[item.id],evolutions=evolutionUpgrades.filter(entry=>entry.requires===item.id),unlockRequirement=itemUnlockRequirementText(item),rules=[['Максимальный ранг',isResonance?'Без предела':String(item.max)],['Редкость',rarity.label],['Слот',isBoss?'Отдельная босс-реликвия':isResonance?'Не занимает слот':`1 слот предмета из ${ITEM_SLOT_LIMIT}`],['Рост ранга',isResonance||item.xpPoints?'За выбор':item.max===1?'Один ранг':'Автоматически в бою']];
     if(item.xpPoints){
       rules[2]=['Слот','Не занимает слот'];
       rules.push(['Базовый бонус опыта за ранг','+'+item.xpPoints+'%']);
@@ -2921,7 +3197,24 @@ clear                        очистить консоль`;
     try{withActor(actor,()=>{
       const s=state.stats;
       if(command==='god'){actor.debugGod=debugToggle(tokens[1],Boolean(actor.debugGod));text=`Бессмертие ${actor.name}: ${actor.debugGod?'ВКЛ':'ВЫКЛ'}`;}
-      else if(command==='time'){const value=debugTime(tokens[1]);if(!Number.isFinite(value)||value<0)throw Error('Пример: time 05:00, time 5m или time 300');state.time=clamp(value,0,state.endless?359999:runDuration());text=`Время установлено: ${formatTime(state.time)}`;}
+      else if(command==='time'){
+        const value=debugTime(tokens[1]);
+        if(!Number.isFinite(value)||value<0)throw Error('Пример: time 05:00, time 5m или time 300');
+        const next=clamp(value,0,state.endless?359999:runDuration());
+        if(!state.skills)state.time=next;
+        else{
+          if(state.finale?.arena)throw Error('В Последнем круге время забега зафиксировано');
+          state.runClock=next;
+          if(!state.endless){
+            // Seeking to an encounter skips earlier fights, but keeps the one at the cursor.
+            state.bossIndex=scheduledBossTimes().filter(at=>pacedDelay(at)<next).length;
+            state.milestoneIndex=guardianTimes.filter(at=>pacedDelay(at)<next).length;
+            state.reality.ritual=null;
+            state.finale=null;
+          }
+        }
+        text=`Время установлено: ${formatTime(runTime())}`;
+      }
       else if(command==='level'||command==='lvl'){const target=Math.floor(clamp(number(1,NaN),1,999));if(!Number.isFinite(target))throw Error('Пример: level 30');const gained=Math.max(0,target-s.level);s.level=target;s.xp=0;s.xpNeed=xpNeedForLevel(s.level);if(tokens[2]?.toLowerCase()==='choices'&&gained){pendingLevels+=gained;if(state.mode==='playing'){if(isCoopHost())requestChoice('level');else openChoice('level');}}text=`Уровень ${actor.name}: ${target}${tokens[2]==='choices'?` · выборов ${gained}`:''}`;}
       else if(command==='xp'){const amount=number(1,NaN);if(!Number.isFinite(amount)||amount<=0)throw Error('Пример: xp 1000');gainXP(amount);text=`Выдано опыта: ${amount}`;}
       else if(command==='gear'){const mode=(tokens[1]||'test').toLowerCase();if(!['test','broken','reset'].includes(mode))throw Error('Допустимо: gear test, gear broken, gear reset');resetDebugBuild(mode,actor);text=mode==='reset'?'Билд сброшен':mode==='broken'?'Выдан максимально сломанный билд':'Выдан тестовый билд';}
@@ -2931,7 +3224,7 @@ clear                        очистить консоль`;
           const {cycle}=state.skills;
           state.skills=null;
           applyChallengeLoadout();
-          state.skills=RiftCamp.create(state,upgrades,evolutionUpgrades,WEAPON_SLOT_LIMIT);
+          state.skills=RiftCamp.create(state,upgrades,evolutionUpgrades,WEAPON_SLOT_LIMIT,ITEM_SLOT_LIMIT);
           state.skills.cycle=cycle;
           if(state.mode==='camp')enterCamp(true);
           else equipConstellation();
@@ -2943,17 +3236,31 @@ clear                        очистить консоль`;
       else if(command==='evolve'){const id=(tokens[1]||'').toLowerCase(),requested=id==='all'?evolutionUpgrades:evolutionUpgrades.filter(item=>item.weapon===id);if(!requested.length)throw Error('Пример: evolve firetrail или evolve all');const targets=requested.filter(evolution=>state.weapons[evolution.weapon]>0||(equippedWeaponIds().length<WEAPON_SLOT_LIMIT&&id!=='all'));for(const evolution of targets){state.weapons[evolution.weapon]=Math.max(8,state.weapons[evolution.weapon]||0);const requirement=upgrades.find(item=>item.id===evolution.requires);if(!upCount(evolution.requires)&&requirement){if(!hasUpgradeSlot(requirement))throw Error(`Для ${evolution.name} нужен предмет ${requirement.name}, но все слоты заняты`);requirement.apply();state.relics[requirement.id]=1;}state.relics[evolution.id]=1;}text=id==='all'?`Эволюционировано оружий: ${targets.length}`:`Эволюционировано: ${targets[0]?.name||'нет свободного слота'}`;}
       else if(command==='bossrelic'){const id=tokens[1]||'',targets=id==='all'?bossRelics:bossRelics.filter(item=>item.id===id);if(!targets.length)throw Error(`Доступно: ${bossRelics.map(item=>item.id).join(', ')}`);let granted=0;for(const relic of targets){if(upCount(relic.id)>=1||relic.when&&!relic.when())continue;relic.apply();state.relics[relic.id]=1;granted++;}text=id==='all'?`Выданы уникальные реликвии: ${granted}`:granted?`Выдано: ${targets[0].name}`:`${targets[0].name} уже получена`;}
       else if(command==='choice'){const kind=(tokens[1]||'level').toLowerCase();if(!['level','boss','totem','endless'].includes(kind))throw Error('Допустимо: choice level, choice boss, choice totem, choice endless');if(kind==='level')pendingLevels++;if(kind==='boss')pendingChests++;if(isCoopHost())requestChoice(kind);else openChoice(kind);text=`Открыт выбор: ${kind}`;}
-      else if(command==='endless'){if(!state.endless){state.time=Math.max(runDuration(),state.time);enterEndless();}text='Бесконечный Разлом активирован';}
+      else if(command==='endless'){if(!state.endless){if(state.skills)state.runClock=Math.max(runDuration(),runTime());else state.time=Math.max(runDuration(),state.time);enterEndless();}text='Бесконечный Разлом активирован';}
       else if(command==='heal'){s.hp=s.maxHp;text=`Здоровье восстановлено: ${Math.ceil(s.hp)}/${Math.ceil(s.maxHp)}`;}
       else if(command==='spawn'){const type=(tokens[1]||'grunt').toLowerCase(),count=Math.floor(clamp(number(2,1),1,500));if(!ENEMY_TYPES[type])throw Error(`Неизвестный тип. Доступно: ${Object.keys(ENEMY_TYPES).join(', ')}`);for(let i=0;i<count;i++){const enemy=spawnEnemy(type),angle=i/count*TAU,distance=rand(14,7);placeEnemy(enemy,player.x+Math.cos(angle)*distance,player.z+Math.sin(angle)*distance);}text=`Создано врагов ${type}: ${count}`;}
       else if(command==='boss'){const requested=(tokens[1]||'').toLowerCase(),kind=BOSS_ARCHETYPES[requested]?requested:'',count=Math.floor(clamp(number(kind?2:1,1),1,20));if(requested&&!kind&&!Number.isFinite(Number(requested)))throw Error(`Доступно: ${Object.keys(BOSS_ARCHETYPES).join(', ')}`);for(let i=0;i<count;i++)spawnBoss(kind);text=`Создано боссов: ${count}${kind?` · ${BOSS_ARCHETYPES[kind].name}`:''}`;}
       else if(command==='bossattack'){const bosses=enemies.filter(enemy=>(enemy.boss||enemy.miniboss)&&!enemy.dead);if(!bosses.length)throw Error('Сначала создайте босса: boss <тип>');for(const boss of bosses){boss.bossSpecialClock=0;boss.bossAttack=0;boss.bossWaveClock=0;}text=`Особая атака запущена · боссов ${bosses.length}`;}
-      else if(command==='bossphase'){const phase=Math.floor(clamp(number(1,1),1,2));let boss=enemies.find(enemy=>(enemy.boss||enemy.miniboss)&&!enemy.dead);if(!boss)boss=spawnBoss();boss.hp=Math.min(boss.hp,boss.maxHp*(phase===1?.7:.35));if(phase===2)boss.bossSummonMask|=1;triggerBossPhase(boss,phase);if(tokens[2]?.toLowerCase()==='near')placeEnemy(boss,player.x+5,player.z);text=`Босс переведён в фазу ${phase}${tokens[2]?.toLowerCase()==='near'?' рядом с игроком':''}`;}
+      else if(command==='bossphase'){
+        const boss=enemies.find(enemy=>(enemy.boss||enemy.miniboss)&&!enemy.dead)||spawnBoss();
+        const final=boss.bossKind==='devourer',phase=Math.floor(clamp(number(1,1),1,final?4:2));
+        if(final){
+          if(phase<=boss.stage)throw Error('Эта фаза уже пройдена');
+          for(let step=boss.stage+1;step<phase;step++)triggerBossPhase(boss,step);
+          boss.hp=Math.min(boss.hp,boss.maxHp*(5-phase)/4);
+        }else{
+          boss.hp=Math.min(boss.hp,boss.maxHp*(phase===1?.7:.35));
+          if(phase===2)boss.bossSummonMask|=1;
+          triggerBossPhase(boss,phase);
+        }
+        if(tokens[2]?.toLowerCase()==='near')placeEnemy(boss,player.x+5,player.z);
+        text=`Босс переведён в фазу ${phase}`;
+      }
       else if(command==='horde'){const count=Math.floor(clamp(number(1,250),1,2000)),duration=pacedDelay(10);queueHorde(count,duration);text=`Орда добавлена: ${count} врагов · вход в течение ${duration.toFixed(1)} секунд`;}
-      else if(command==='threat'){const target=Math.floor(clamp(number(1,NaN),0,state.endless?99:29));if(!Number.isFinite(target))throw Error('Пример: threat 20');const old=state.threatTier,oldGrowth=enemyGrowth(state.time,old),nextGrowth=enemyGrowth(state.time,target),damageRatio=nextGrowth.damage/oldGrowth.damage;state.threatTier=target;for(const enemy of enemies)enemy.damage*=damageRatio;text=`Угроза установлена: ${threatLabel(target)}`;}
+      else if(command==='threat'){const target=Math.floor(clamp(number(1,NaN),0,state.endless?99:29));if(!Number.isFinite(target))throw Error('Пример: threat 20');const old=state.threatTier,oldGrowth=enemyGrowth(runTime(),old),nextGrowth=enemyGrowth(runTime(),target),damageRatio=nextGrowth.damage/oldGrowth.damage;state.threatTier=target;for(const enemy of enemies)enemy.damage*=damageRatio;text=`Угроза установлена: ${threatLabel(target)}`;}
       else if(command==='mapcheck'){if(!obstacles.length){text='В этой области нет укрытий';return;}const obstacle=obstacles[0],probe={x:obstacle.x-obstacle.hx-1,z:obstacle.z},pointOk=pointBlockedByObstacle(obstacle.x,obstacle.z,.2),lineOk=lineBlockedByObstacle(obstacle.x-obstacle.hx-2,obstacle.z,obstacle.x+obstacle.hx+2,obstacle.z,.08),before=obstacles.length;moveWithObstacles(probe,obstacle.hx*2+2,0,.4);const movementOk=probe.x<obstacle.x-obstacle.hx+.05,pathOk=state.map!=='maze'||mazeFlowField.size>500;ensureMapObstacles(player.x+180,player.z,true);const expansionOk=obstacles.length>before,spawnOk=enemies.every(enemy=>enemy.dead||!pointBlockedByObstacle(enemy.x,enemy.z,Math.max(.3,enemy.size*.52)))&&gems.every(gem=>!pointBlockedByObstacle(gem.x,gem.z,.22))&&consumables.every(item=>!pointBlockedByObstacle(item.x,item.z,.36))&&worldTotems.every(totem=>!pointBlockedByObstacle(totem.x,totem.z,.72));if(!pointOk||!lineOk||!movementOk||!expansionOk||!spawnOk||!pathOk)throw Error(`Ошибка карты · точка ${pointOk} · линия ${lineOk} · движение ${movementOk} · расширение ${expansionOk} · спавн ${spawnOk} · маршруты ${pathOk}`);text=`Карта ${state.map==='maze'?'ЛАБИРИНТ':'ОБЫЧНАЯ'} · объектов ${obstacles.length} · движение OK · линии огня OK · расширение OK · спавн OK${state.map==='maze'?' · маршруты OK':''}`;}
       else if(command==='enemies'&&tokens[1]?.toLowerCase()==='clear'){const count=enemies.length;enemies=[];activeStandards=[];enemyProjectiles=[];text=`Удалено врагов: ${count}`;}
-      else if(command==='status')text=`${actor.name} · ${HEROES[state.hero]?.name||state.hero} · HP ${Math.ceil(s.hp)}/${Math.ceil(s.maxHp)} · уровень ${s.level} · ожид. ${Math.round(state.adaptive?.expectedLevel||1)} · адаптация HP ×${(state.adaptive?.health||1).toFixed(2)} / урон ×${(state.adaptive?.damage||1).toFixed(2)} · время ${formatTime(state.time)}/${formatTime(runDuration())} · ${state.runPace==='rush'?'УСКОРЕННЫЙ':'СТАНДАРТ'} · карта ${state.map==='maze'?'ЛАБИРИНТ':'ОБЫЧНАЯ'} · угроза ${threatLabel(state.threatTier)}${state.endless?' · РАЗЛОМ':''} · врагов ${enemies.length} · спутников ${heroUnits.length} · god ${actor.debugGod?'ON':'OFF'}`;
+      else if(command==='status')text=`${actor.name} · ${HEROES[state.hero]?.name||state.hero} · HP ${Math.ceil(s.hp)}/${Math.ceil(s.maxHp)} · уровень ${s.level} · ожид. ${Math.round(state.adaptive?.expectedLevel||1)} · адаптация HP ×${(state.adaptive?.health||1).toFixed(2)} / урон ×${(state.adaptive?.damage||1).toFixed(2)} · время ${formatTime(runTime())}/${formatTime(runDuration())} · ${state.runPace==='rush'?'УСКОРЕННЫЙ':'СТАНДАРТ'} · карта ${state.map==='maze'?'ЛАБИРИНТ':'ОБЫЧНАЯ'} · угроза ${threatLabel(state.threatTier)}${state.endless?' · РАЗЛОМ':''} · врагов ${enemies.length} · спутников ${heroUnits.length} · god ${actor.debugGod?'ON':'OFF'}`;
       else if(command==='kill'){s.revives=0;s.hp=0;endGame(false);text='Забег завершён поражением';}
       else if(command==='win'){endGame(true);text='Забег завершён победой';}
       else if(command==='weapons')text=Object.keys(state.weapons).join(', ');

@@ -61,9 +61,12 @@
 #sky{display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none;text-anchor:middle;dominant-baseline:central}
 #sky:active{cursor:grabbing}
 #sky line{stroke:#424753;stroke-width:1.55}
+#sky line.diameter{stroke:#9b7751;stroke-width:2;stroke-dasharray:2 4;stroke-linecap:round}
 #sky .orbit{stroke:#2b2630;stroke-width:1;stroke-dasharray:3 10;fill:none}
 #sky line.route{stroke:#b7ecde;stroke-width:2.4;stroke-dasharray:5 5}
-#sky line.lit{stroke:#ffc670;stroke-width:3}
+#sky line.lit{stroke:#ffc670;stroke-width:3;stroke-dasharray:none}
+#sky line.diameter.route{stroke-width:3;filter:drop-shadow(0 0 4px #72ffe899)}
+#sky .star.path:not(.lit) circle{stroke:#b7ecde}
 #sky .star-core circle{stroke:#88613b;fill:#18130f}
 #sky .star-core text{fill:#ffd794;letter-spacing:1px}
 #sky .star{cursor:pointer;fill:#12131c;stroke:var(--ink);opacity:.62;stroke-width:1.5}
@@ -88,9 +91,19 @@
 #campGear div{display:flex;gap:5px;flex-wrap:wrap}
 #campGear button,#campGear span{display:inline-grid;place-items:center;position:relative;padding:0;width:44px;height:44px;font-size:19px}
 #campGear span{border:1px dashed #433a30;color:#655b50}
-#campGear sub{position:absolute;bottom:0;right:2px;font:11px monospace;color:#ffd595}
-#training:not(:empty){margin-top:14px}
-#training+p{font-size:12px;margin:18px 0}
+#campGear sub{position:absolute;bottom:4px;right:2px;font:11px monospace;color:#ffd595}
+#campGear+p{font-size:12px;margin:18px 0}
+.gear-track{
+  display:block;height:3px;pointer-events:none;
+  background:linear-gradient(to right,var(--gear-ink,#ffca76) var(--xp,0%),#3c3734 var(--xp,0%));
+}
+#campGear .gear-track,#weaponSlots .gear-track{position:absolute;bottom:0;left:0;right:0}
+#hud #weaponSlots .gear-track{--gear-ink:var(--signal)}
+#hud #weaponSlots .slot.weapon .lvl{bottom:5px}
+.gear-progress{margin:12px 0;color:#ffca76;font:12px/1.5 var(--terminal)}
+.gear-progress .gear-track{margin-top:4px;height:5px}
+#buildInspector .gear-progress{color:var(--signal);--gear-ink:var(--signal)}
+#hud #rankNotice{max-width:94vw;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:740px){
   #camp{font-size:12px}
   #constellation{grid-template:auto minmax(0,1fr) minmax(0,40dvh)/100%}

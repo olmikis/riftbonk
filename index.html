@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#050b09">
   <title>RIFTBONK // ASCII ABYSS</title>
   <link rel="stylesheet" href="styles.css?v=55">
-  <link rel="stylesheet" href="abyss.css?v=6">
-  <link rel="stylesheet" href="camp.css?v=3">
+ <link rel="stylesheet" href="abyss.css?v=7">
+  <link rel="stylesheet" href="camp.css?v=5">
 </head>
 <body class="rtx-mode">
   <canvas id="game" aria-label="Игровая арена"></canvas>
@@ -35,7 +35,7 @@
           </div>
           <div class="menu-home-stats">
             <span id="bestTime">Рекорд: 00:00</span>
-            <span>5 оружий · 3–8 предметов</span>
+            <span>5 оружий · 8 предметов</span>
             <span>Автоатака · 30 минут хаоса</span>
           </div>
         </div>
@@ -58,7 +58,7 @@
           <div class="menu-progress"><i class="active"></i><i></i><i></i><i></i></div>
         </header>
         <div class="menu-route-options pace-select" role="radiogroup" aria-label="Продолжительность забега">
-          <button class="menu-route-card pace-option selected" data-pace="standard" data-menu-next="map" type="button"><span class="route-icon cyan">◷</span><div><small>КЛАССИЧЕСКИЙ ЗАБЕГ</small><b>30 МИНУТ</b><p>Три босса и два стража в классическом режиме. После победы открывается Бесконечный Разлом.</p><em>Опыт ×1,05 · события ×1</em></div><i>→</i></button>
+          <button class="menu-route-card pace-option selected" data-pace="standard" data-menu-next="map" type="button"><span class="route-icon cyan">◷</span><div><small>КЛАССИЧЕСКИЙ ЗАБЕГ</small><b>30 МИНУТ</b><p>Три босса, два стража и финальный бой с Пожирателем. Во время боя с боссом таймер стоит.</p><em>Опыт ×1,05 · события ×1</em></div><i>→</i></button>
           <button class="menu-route-card pace-option rush" data-pace="rush" data-menu-next="map" type="button"><span class="route-icon amber">ϟ</span><div><small>УСКОРЕННЫЙ ЗАБЕГ</small><b>10 МИНУТ</b><p>Боссы приходят раньше и имеют меньше HP. Орды меньше, а прокачка быстрее.</p><em>Опыт ×3,25 · события ×3</em></div><i>→</i></button>
         </div>
         <p class="menu-route-hint">Нажми на режим — сразу перейдёшь к выбору карты.</p>
@@ -215,7 +215,7 @@
         <label class="custom-control"><span><b>Темп угрозы</b><output data-output="threatRate">100%</output></span><small>Скорость повышения уровня угрозы</small><input data-custom="threatRate" type="range" min="50" max="200" step="5" value="100"></label>
         <label class="custom-control"><span><b>Частота элит</b><output data-output="elite">100%</output></span><small>Вероятность элитных модификаторов</small><input data-custom="elite" type="range" min="0" max="300" step="10" value="100"></label>
         <label class="custom-control"><span><b>Здоровье боссов</b><output data-output="bossHealth">100%</output></span><small>Основные боссы и Стражи Разлома</small><input data-custom="bossHealth" type="range" min="25" max="500" step="5" value="100"></label>
-        <label class="custom-control"><span><b>Копии боссов</b><output data-output="bossCopies">×1</output></span><small>Количество каждого босса до тотемов</small><input data-custom="bossCopies" type="range" min="1" max="5" step="1" value="1"></label>
+        <label class="custom-control"><span><b>Копии боссов</b><output data-output="bossCopies">×1</output></span><small>Число боссов и стражей до тотемов. Пожиратель всегда один.</small><input data-custom="bossCopies" type="range" min="1" max="5" step="1" value="1"></label>
         <label class="custom-control"><span><b>Размер орд</b><output data-output="hordeSize">100%</output></span><small>Число врагов в случайных и рубежных ордах</small><input data-custom="hordeSize" type="range" min="25" max="300" step="5" value="100"></label>
         <label class="custom-control"><span><b>Интервал орд</b><output data-output="hordeInterval">100%</output></span><small>50% — орды вдвое чаще, 200% — вдвое реже</small><input data-custom="hordeInterval" type="range" min="50" max="200" step="5" value="100"></label>
         <label class="custom-control"><span><b>Критический Разлом</b><output data-output="rift">100%</output></span><small>Сила скейлинга после первой трети забега</small><input data-custom="rift" type="range" min="0" max="200" step="5" value="100"></label>
@@ -521,8 +521,7 @@
         <p id="campMode"></p>
         <div id="starInfo"></div>
         <div id="campGear"></div>
-        <small id="training"></small>
-        <p>За уровень героя растёт ранг одной вещи. Снятые вещи сохраняют ранг. Неизрасходованные очки переходят в следующий цикл.</p>
+        <p>Кристаллы дают опыт каждой экипированной вещи. В запасе ранг и опыт сохраняются. Очки навыков переходят в следующий цикл.</p>
         <button id="campCodex">[ C ] Энциклопедия</button>
       </aside>
     </div>
@@ -530,8 +529,9 @@
   <script src="landscape.js?v=6"></script>
   <script src="realities.js?v=7"></script>
   <script src="scenery.js?v=6"></script>
-  <script src="abyss.js?v=12"></script>
-  <script src="camp.js?v=2"></script>
-  <script src="game.js?v=126"></script>
+  <script src="abyss.js?v=15"></script>
+  <script src="camp.js?v=4"></script>
+  <script src="audio.js?v=1"></script>
+  <script src="game.js?v=130"></script>
 </body>
 </html>

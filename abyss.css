@@ -94,6 +94,11 @@ body {--signal:#ff514d;--rule:color-mix(in srgb,var(--signal) 42%,#12141c);
 #hud #timer{font:bold clamp(25px,2.85vw,48px)/1 var(--terminal);text-shadow:none;color:var(--ink)}
 #timer:before,#timer:after{font-weight:400;color:var(--signal);opacity:.86}
 #timer:before{content:"[ "}#timer:after{content:" ]"}
+#hud #timer.halted{color:#ffcb86}
+#hud #timer.halted:before{content:"Ⅱ ";display:inline;color:#ff986e;font-size:.7em}
+#hud #timer.halted:after{content:""}
+#hud .devourer .boss-track{position:relative}
+#hud .devourer .boss-track:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 2px),#ffe6b4 calc(25% - 2px) 25%)}
 #hud #threat{display:block;color:var(--signal);font-size:.78em;letter-spacing:.12em;margin-top:4px}
 #hud:has(#bossWrap:not(.hidden)) #threat{display:none}
 #hud #omenLabel:empty,#hud .timer-panel:has(#omenLabel:not(:empty)) #threat{display:none}
