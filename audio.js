@@ -20,6 +20,131 @@ function createRiftAudio(){
   const clock=()=>performance.now()/1000;
   let context,loaded=false,duckUntil=0,quietUntil=0,nextGem=0;
 
+  // Keep long recordings out of the short effect pool and its two-second cutoff.
+  const tracks={
+    fire:{file:'Campfire-Embers.wav',volume:.65},
+    ashes:{file:'Procession-of-Ash.mp3',volume:.34,seconds:300},
+    abbey:{file:'The-Drowned-Abbey.mp3',volume:.31,seconds:300},
+    duel:{file:'Vow-of-Iron.mp3',volume:.34,seconds:96},
+    boss:{file:'CycleBoss.mp3',volume:.44,lead:5,seconds:7.6,fadeAt:5},
+    devourer:{file:'Devourer.mp3',volume:.5,lead:15,seconds:18,fadeAt:11}
+  };
+  const cues=[tracks.boss,tracks.devourer];
+  const cycleMusic={1:tracks.ashes,2:tracks.abbey};
+  let score=null,cycleStart=0;
+  let arrival=null,musicLevel=60;
+  const sliders=document.querySelectorAll('[data-music-volume]');
+  function setMusicLevel(value){
+    musicLevel=Math.min(100,Math.max(0,value));
+    for(const slider of sliders){
+      slider.value=musicLevel;
+      slider.parentElement.querySelector('output').value=musicLevel+'%';
+    }
+  }
+  try{
+    const saved=Number(localStorage.getItem('riftMusicVolume')??musicLevel);
+    if(Number.isFinite(saved))musicLevel=saved;
+  }catch{}
+  setMusicLevel(musicLevel);
+  for(const slider of sliders)slider.addEventListener('input',()=>{
+    setMusicLevel(slider.valueAsNumber);
+    try{localStorage.setItem('riftMusicVolume',String(musicLevel));}catch{}
+  });
+
+  function prepare(track){
+    if(track.sound)return;
+    const sound=track.sound=new Audio();
+    sound.loop=track===tracks.fire||track===tracks.duel;
+    sound.preload='auto';
+    sound.volume=0;
+    sound.src='sounds/atmosphere/'+track.file;
+  }
+  function enterCamp(cycle,runTime){
+    if(score)silence(score);
+    silence(tracks.duel);
+    arrival=null;
+    cycleStart=runTime;
+    score=cycleMusic[cycle]??null;
+    prepare(tracks.fire);
+    for(const cue of cues)prepare(cue);
+    if(score){
+      prepare(score);
+      score.sound.currentTime=0;
+    }
+    if(cycle===1){
+      prepare(tracks.duel);
+      tracks.duel.sound.currentTime=0;
+    }
+  }
+  function silence(track){
+    if(!track.sound||track.sound.paused)return;
+    track.sound.pause();
+    track.sound.volume=0;
+  }
+  function pauseTracks(){
+    for(const track of Object.values(tracks))silence(track);
+  }
+  function mix(track,gain,position,dt){
+    const sound=track.sound;
+    if(!sound||sound.error)return;
+    const target=track.volume*gain;
+    if(!target&&sound.paused)return;
+    // Smooth the fire/music crossfade. Preserve the sharp attack of the bell.
+    const step=track.volume*dt*2;
+    const volume=track.lead?target:Math.max(sound.volume-step,Math.min(sound.volume+step,target));
+    if(volume<=0){silence(track);return;}
+    if(sound.volume!==volume)sound.volume=volume;
+    if(position!=null){
+      // Re-align after a seek, a stalled load or a slow frame, not on every tick.
+      const tolerance=track.lead ? .16 : 1.25;
+      if(sound.ended&&position>=track.seconds-tolerance)return;
+      const drift=Math.abs(position-sound.currentTime);
+      const wrapping=sound.loop&&Math.abs(track.seconds-drift)<=tolerance;
+      if(!sound.seeking&&!wrapping&&drift>tolerance)sound.currentTime=position;
+    }
+    if(sound.paused&&clock()>=(track.retryAt||0)){
+      sound.play().catch(error=>{
+        if(error.name!=='AbortError')track.retryAt=clock()+2;
+      });
+    }
+  }
+  // The run clock freezes at spawn. The simulation clock keeps the same
+  // recording playing through its impact and decay, once for the whole group.
+  function arrive(kind,time,first=false){
+    arrival={kind,time,first};
+  }
+  function scene(mode,runTime,time,omen,finale,dt){
+    const camp=mode==='camp';
+    if(document.hidden||(!camp&&mode!=='playing')){
+      pauseTracks();
+      return;
+    }
+    const kind=arrival?.kind??(finale?'devourer':omen&&!omen.guardian?'boss':null);
+    const left=arrival?arrival.time-time:finale?.left??omen?.left??Infinity;
+    const cue=tracks[kind];
+    const fade=Math.min(1,Math.max(0,(left-(cue?.fadeAt??0))/4));
+    mix(tracks.fire,camp?1:0,null,dt);
+    const level=musicLevel/100;
+    // Each cycle starts its own track at zero, including in the short run.
+    if(score){
+      const elapsed=Math.max(0,runTime-cycleStart);
+      mix(score,camp||elapsed>=score.seconds?0:fade*level,elapsed,dt);
+    }
+    // Let the summoning hit land before the drums. The fight can outlast the loop.
+    if(arrival?.kind==='boss'&&arrival.first){
+      const elapsed=time-arrival.time-.45;
+      if(elapsed>=0)mix(tracks.duel,level,elapsed%tracks.duel.seconds,dt);
+    }else silence(tracks.duel);
+    for(const track of cues){
+      const position=track.lead-left;
+      const active=!camp&&cue===track&&position>=0&&position<track.seconds;
+      if(active){
+        mix(track,1,position,dt);
+        if(left<1.2&&left>-.5)duckUntil=Math.max(duckUntil,clock()+.1);
+      }else silence(track);
+    }
+  }
+
   function init(){
     if(!loaded){
       loaded=true;
@@ -129,12 +254,18 @@ function createRiftAudio(){
     nextGem=now+.16;
     tone(620+Math.min(300,value*10),.035,'sine',.006,'combat',0);
   }
-  function reset(){
+  function hush(){
+    pauseTracks();
     for(const voice of voices)stop(voice);
     for(const clip of Object.values(clips))clip.until=0;
     for(const bus of Object.values(buses))bus.next=0;
     duckUntil=quietUntil=nextGem=0;
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
-  return {init,tone,play,gem,update,reset};
+  function reset(){
+    hush();
+    arrival=null;
+    score=null;
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hush();});
+  return {init,tone,play,gem,update,reset,scene,arrive,enterCamp};
 }

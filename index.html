@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050b09">
   <title>RIFTBONK // ASCII ABYSS</title>
   <link rel="stylesheet" href="styles.css?v=55">
- <link rel="stylesheet" href="abyss.css?v=7">
+ <link rel="stylesheet" href="abyss.css?v=8">
   <link rel="stylesheet" href="camp.css?v=6">
 </head>
 <body class="rtx-mode">
@@ -42,7 +42,7 @@
         <nav class="menu-home-actions" aria-label="Главное меню">
           <button id="menuPlayBtn" class="menu-main-action primary" data-menu-go="mode" type="button"><span>01</span><div><b>ИГРАТЬ</b><small>Начать новый забег</small></div><i>→</i></button>
           <button id="codexBtn" class="menu-main-action" type="button"><span>02</span><div><b>ЭНЦИКЛОПЕДИЯ</b><small>Герои, оружие, предметы и эволюции</small></div><i>↗</i></button>
-          <button id="menuSettingsBtn" class="menu-main-action" data-menu-go="settings" type="button"><span>03</span><div><b>НАСТРОЙКИ</b><small>Графика и отображение</small></div><i>→</i></button>
+          <button id="menuSettingsBtn" class="menu-main-action" data-menu-go="settings" type="button"><span>03</span><div><b>НАСТРОЙКИ</b><small>Графика и музыка</small></div><i>→</i></button>
         </nav>
         <div class="home-scope" aria-hidden="true">
           <div><span>[ 06 / 06 ]</span> СИГНАЛ ПРИНЯТ</div>
@@ -158,9 +158,10 @@
       <article class="menu-page menu-settings-page" data-menu-page="settings" aria-hidden="true">
         <header class="menu-route-head">
           <button class="menu-back-btn" data-menu-back type="button">← <span>НАЗАД</span></button>
-          <div><span class="eyebrow">ГРАФИКА · ASCII+</span><h2>НАСТРОЙКИ</h2><p>Применяются сразу и сохраняются в браузере.</p></div>
+          <div><span class="eyebrow">ГРАФИКА · МУЗЫКА</span><h2>НАСТРОЙКИ</h2><p>Применяются сразу и сохраняются в браузере.</p></div>
         </header>
         <div class="menu-settings-body">
+          <label class="music-setting">МУЗЫКА<input data-music-volume type="range" min="0" max="100" step="5" value="60" aria-label="Громкость музыки"><output>60%</output></label>
           <section class="vfx-settings" aria-label="Визуальные эффекты"></section>
           <section class="menu-settings-section combat-numbers-settings">
             <span>БОЕВОЙ ИНТЕРФЕЙС</span>
@@ -434,6 +435,7 @@
         <input id="attackOpacityInput" type="range" min="10" max="100" step="5" value="100" aria-label="Непрозрачность атак игрока">
         <small>Меньше — атаки прозрачнее и меньше закрывают врагов.</small>
       </div>
+      <label class="music-setting">МУЗЫКА<input data-music-volume type="range" min="0" max="100" step="5" value="60" aria-label="Громкость музыки"><output>60%</output></label>
       <details class="pause-fx"><summary>ЭФФЕКТЫ И СВЕЧЕНИЕ</summary><section class="vfx-settings" aria-label="Визуальные эффекты"></section></details>
       <button id="resumeBtn" class="primary-btn" type="button">ПРОДОЛЖИТЬ</button>
       <button id="codexBtnPause" class="ghost-btn pause-codex-btn" type="button">ЭНЦИКЛОПЕДИЯ РАЗЛОМА</button>
@@ -531,8 +533,8 @@
   <script src="realities.js?v=7"></script>
   <script src="scenery.js?v=6"></script>
   <script src="abyss.js?v=15"></script>
-  <script src="camp.js?v=5"></script>
-  <script src="audio.js?v=1"></script>
-  <script src="game.js?v=131"></script>
+  <script src="camp.js?v=6"></script>
+  <script src="audio.js?v=3"></script>
+  <script src="game.js?v=134"></script>
 </body>
 </html>

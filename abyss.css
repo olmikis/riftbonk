@@ -234,6 +234,9 @@ body {--signal:#ff514d;--rule:color-mix(in srgb,var(--signal) 42%,#12141c);
 .pause-fx summary {cursor:pointer;font:bold 13px var(--terminal);padding:10px;border:1px solid #555560}
 .pause-fx[open] summary {color:var(--cyan)}
 .pause-box:has(.pause-fx) {max-height:94dvh;overflow:auto}
+.music-setting {display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #393941;background:#0a0a0d;color:#d9d9e1;font:700 12px var(--terminal);letter-spacing:.08em}
+.music-setting input {flex:1;min-width:55px;accent-color:var(--cyan);cursor:pointer}
+.music-setting output {min-width:4ch;text-align:right;color:var(--cyan)}
 .vfx-settings {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:8px 24px;padding:14px;border:1px solid #393941;text-align:left;background:#0a0a0d}
 .vfx-settings h3 {grid-column:1/-1;margin:0 0 5px;font:700 12px var(--terminal);color:#f3f3f6;letter-spacing:.13em}
 .vfx-settings label {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:26px;font:13px var(--terminal);color:#d9d9e1;cursor:pointer}

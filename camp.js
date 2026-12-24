@@ -93,7 +93,7 @@ const RiftCamp=(()=>{
       weapons,items:[],points:5};
     if(weapons.includes(branches[start][3].split(' ')[0]))build.owned.push(starts[start]);
     const evolutionNodes=[...nodes.values()].filter(n=>n.kind==='evo');
-    return {nodes,edges,links,home,build,weaponCap,itemCap,evolutionNodes,cycle:1,earned:5,gearXp:{},spentLives:0,lastLevel:1};
+    return {nodes,edges,links,home,build,weaponCap,itemCap,evolutionNodes,cycle:1,earned:5,guardianBonus:0,gearXp:{},spentLives:0,lastLevel:1};
   }
   function evolutionBlock(n,build){
     if((build.ranks[n.u.weapon]||0)<8)return 'Нужен 8-й ранг оружия';
@@ -122,6 +122,7 @@ const RiftCamp=(()=>{
   // Pay part of the next rest's guaranteed award during play. A final fight
   // with no further rest has no points to advance.
   function beginCycle(sk,start,encounter){
+    sk.guardianBonus=0;
     sk.paid=0;
     sk.interval=(encounter-start)/5;
     sk.nextPoint=sk.interval>0?start+sk.interval:Infinity;
@@ -137,7 +138,7 @@ const RiftCamp=(()=>{
     const index=sk.cycle++;
     const base=endless?6:bossRush?5:Math.min(13,3+2*index);
     const target=bossRush?8:Math.min(18,9+index*2);
-    sk.earned=base+Math.min(2,Math.floor(2*(level-sk.lastLevel)/target))-(sk.paid||0);
+    sk.earned=base+Math.min(2,Math.floor(2*(level-sk.lastLevel)/target))-(sk.paid||0)+sk.guardianBonus;
     sk.lastLevel=level;
     sk.build.points+=sk.earned;
   }
@@ -348,7 +349,8 @@ const RiftCamp=(()=>{
     hooks.stop();
     panel.hidden=!panel.hidden;
     $('#ember').hidden=!panel.hidden;
-    $('#campCycle').textContent=`ЦИКЛ ${sk.cycle}  /  ${hooks.name}  ·  ${b.points} ✧  (+${sk.earned})`;
+    const reward=sk.guardianBonus?`+${sk.earned-sk.guardianBonus} за цикл · +${sk.guardianBonus} за стражей`:`+${sk.earned}`;
+    $('#campCycle').textContent=`ЦИКЛ ${sk.cycle}  /  ${hooks.name}  ·  ${b.points} ✧  (${reward})`;
     if(!panel.hidden){
       if(!view)focus(selected);else position();
       draw();$('#campClose').focus({preventScroll:true});

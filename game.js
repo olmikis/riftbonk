@@ -585,7 +585,7 @@
     if(starter)state.weapons[starter]=1;
     if(state.hero==='guardian'){state.stats.shieldMax=2;state.stats.shield=2;state.stats.shieldClock=6;}
     if(state.hero==='cursed'){
-      state.difficulty.health*=1.18;state.difficulty.damage*=1.1;state.heroCursedApplied=true;const pool=bossRelics.filter(relic=>(!relic.when||relic.when())&&!state.relics[relic.id]),relic=pool[Math.floor(gameRandom()*pool.length)];if(relic){relic.apply();state.relics[relic.id]=1;state.startingBossRelic=relic.name;}
+      state.difficulty.health*=1.18;state.difficulty.damage*=1.1;state.heroCursedApplied=true;const pool=chestRelics.filter(relic=>(!relic.when||relic.when())&&!state.relics[relic.id]),relic=pool[Math.floor(gameRandom()*pool.length)];if(relic){relic.apply();state.relics[relic.id]=1;state.startingBossRelic=relic.name;}
     }
   }
   function actorById(id){return coopActors.find(actor=>actor.id===id)||coopActors[0]||null;}
@@ -674,20 +674,26 @@
     {id:'cleanupProtocol',name:'Протокол зачистки',icon:'☷✓',type:'РЕЛИКВИЯ',rarity:'epic',max:4,desc:()=> 'Убийство специального врага даёт +2% темпа атак за ранг на 4 секунды, до 5 зарядов.',apply:()=>state.stats.cleanupProtocol++}
   ];
 
-  const bossRelics = [
-    {id:'bossRiftHeart',name:'Сердце Разлома',icon:'♥',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,when:()=>!state.hardcore,desc:()=>'+60 максимального здоровья, полное лечение и +1.5 регенерации.',apply:()=>{state.stats.maxHp+=60;healPlayer(state.stats.maxHp);state.stats.regen+=1.5}},
-    {id:'bossBlackMirror',name:'Чёрное зеркало',icon:'◇',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+22% шанс повторить атаку оружия.',apply:()=>state.stats.echo+=.22},
-    {id:'bossWarArchive',name:'Архив войны',icon:'Ψ',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+1 снаряд, +2 пробития и +20% скорости снарядов.',apply:()=>{state.stats.projectiles++;state.stats.pierce+=2;state.stats.projSpeed*=1.2}},
-    {id:'bossVoidFang',name:'Клык пустоты',icon:'☠',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+0,3% вампиризма и казнь обычных врагов ниже 10% HP. Общий предел лечения до 5% HP/с.',apply:()=>{state.stats.lifesteal+=.003;state.stats.execute+=.10}},
-    {id:'bossChronocore',name:'Хроноядро',icon:'⌛',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+30% темпа атак и +10% скорости движения.',apply:()=>{state.stats.fireRate*=1.3;state.stats.speed*=1.1}},
-    {id:'bossGiantLens',name:'Линза исполина',icon:'●',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+25% размера атак и +20% длительности зон.',apply:()=>{state.stats.projSize*=1.25;state.stats.duration*=1.2}},
-    {id:'bossPhoenix',name:'Пепельный феникс',icon:'Ⅱ',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+1 возрождение и +2 здоровья в секунду.',apply:()=>{state.stats.revives++;state.stats.regen+=2}},
-    {id:'bossTitanSeal',name:'Печать титана',icon:'♛',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+35% базового урона и +30% урона боссам.',apply:()=>{state.stats.damageMult+=state.stats.baseDamage*.35;state.stats.bossSlayer+=2}},
-    {id:'bossAbyssMagnet',name:'Голодная сингулярность',icon:'∪',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=> 'Радиус сбора ×2, +25% опыта и +15% выпадения расходников.',apply:()=>{state.stats.pickup*=2;state.stats.xpMult+=.25;state.stats.dropLuck+=.15}},
-    {id:'bossIronOath',name:'Железная клятва',icon:'▣',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+40 брони и два восстанавливаемых заряда щита.',apply:()=>{state.stats.armor+=40;state.stats.shieldMax+=2;state.stats.shield=state.stats.shieldMax}},
-    {id:'bossBloodMoon',name:'Кровавая луна',icon:'✹',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+20% шанса крита и +60% критического урона.',apply:()=>{state.stats.crit+=.20;state.stats.critMult+=.6}},
-    {id:'bossSwarmCrown',name:'Корона легиона',icon:'☷',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+30% урона при большой толпе и +15% выпадения расходников.',apply:()=>{state.stats.crowdPower+=3;state.stats.dropLuck+=.15}}
+  const chestRelics = [
+    {id:'bossRiftHeart',name:'Сердце Разлома',icon:'♥',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,when:()=>!state.hardcore,desc:()=>'+40 максимального здоровья, полное лечение и +1 здоровья в секунду.',apply:()=>{state.stats.maxHp+=40;healPlayer(state.stats.maxHp);state.stats.regen+=1}},
+    {id:'bossBlackMirror',name:'Чёрное зеркало',icon:'◇',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+14% шанс повторить атаку оружия.',apply:()=>state.stats.echo+=.14},
+    {id:'bossWarArchive',name:'Архив войны',icon:'Ψ',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+1 снаряд, +1 пробитие и +10% скорости снарядов.',apply:()=>{state.stats.projectiles++;state.stats.pierce++;state.stats.projSpeed*=1.1}},
+    {id:'bossVoidFang',name:'Клык пустоты',icon:'☠',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+0,2% вампиризма и казнь обычных врагов ниже 7% HP. Общий предел лечения до 5% HP/с.',apply:()=>{state.stats.lifesteal+=.002;state.stats.execute+=.07}},
+    {id:'bossChronocore',name:'Хроноядро',icon:'⌛',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+18% темпа атак и +8% скорости движения.',apply:()=>{state.stats.fireRate*=1.18;state.stats.speed*=1.08}},
+    {id:'bossGiantLens',name:'Линза исполина',icon:'●',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+15% размера атак и +15% длительности зон.',apply:()=>{state.stats.projSize*=1.15;state.stats.duration*=1.15}},
+    {id:'bossPhoenix',name:'Пепельный феникс',icon:'Ⅱ',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+1 возрождение и +1 здоровья в секунду.',apply:()=>{state.stats.revives++;state.stats.regen+=1}},
+    {id:'bossTitanSeal',name:'Печать титана',icon:'♛',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+20% базового урона и +15% урона боссам.',apply:()=>{state.stats.damageMult+=state.stats.baseDamage*.20;state.stats.bossSlayer++}},
+    {id:'bossAbyssMagnet',name:'Голодная сингулярность',icon:'∪',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=> 'Радиус сбора ×1,6, +15% опыта и +10% выпадения расходников.',apply:()=>{state.stats.pickup*=1.6;state.stats.xpMult+=.15;state.stats.dropLuck+=.10}},
+    {id:'bossIronOath',name:'Железная клятва',icon:'▣',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+25 брони и один восстанавливаемый заряд щита.',apply:()=>{state.stats.armor+=25;state.stats.shieldMax++;state.stats.shield=state.stats.shieldMax}},
+    {id:'bossBloodMoon',name:'Кровавая луна',icon:'✹',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+12% шанса крита и +35% критического урона.',apply:()=>{state.stats.crit+=.12;state.stats.critMult+=.35}},
+    {id:'bossSwarmCrown',name:'Корона легиона',icon:'☷',type:'РЕЛИКВИЯ БОССА',rarity:'boss',max:1,desc:()=>'+20% урона при большой толпе и +10% выпадения расходников.',apply:()=>{state.stats.crowdPower+=2;state.stats.dropLuck+=.10}}
   ];
+  const devourerRelic={
+    id:'bossDevourerHeart',name:'Сердце Пожирателя',icon:'◈',type:'РЕЛИКВИЯ ПОЖИРАТЕЛЯ',rarity:'boss',max:1,
+    desc:()=>'+10% базового урона и +10 брони в Бесконечном Разломе.',
+    apply:()=>{if(state.endless){state.stats.damageMult+=state.stats.baseDamage*.10;state.stats.armor+=10;}}
+  };
+  const bossRelics=[...chestRelics,devourerRelic];
 
   const evolutionUpgrades = [
     {id:'evoBlaster',weapon:'blaster',requires:'multishot',name:'ОМЕГА-ЗАЛП',icon:'✦✦',type:'ЭВОЛЮЦИЯ',rarity:'evolved',max:1,desc:()=> 'Осколочный залп получает ещё два снаряда, увеличенный калибр, +3 пробития и +45% урона.'},
@@ -759,7 +765,7 @@
   };
   const CODEX_ITEM_IMPACTS = {
     power:['Базовый урон'],haste:['Темп атак'],multishot:['Снаряды'],crit:['Шанс крита','Критический урон'],pierce:['Пробитие'],vitality:['Максимальное HP','Лечение'],armor:['Броня'],regen:['Регенерация'],speed:['Скорость движения'],magnet:['Радиус сбора','Опыт'],size:['Калибр','Радиус зон'],velocity:['Скорость снарядов','Урон'],duration:['Длительность зон'],lifesteal:['Вампиризм'],shield:['Заряды щита'],scavenger:['Расходники'],killNova:['Убийства','Урон по площади'],corpseFire:['Убийства','Горение'],desperation:['Потерянное HP','Урон'],chainBonus:['Цепь молний'],bossSlayer:['Урон боссам'],crowdPower:['Размер толпы','Урон'],levelHeal:['Лечение при уровне'],burnPower:['Огненный урон'],revive:['Возрождение'],execute:['Казнь обычных врагов'],thorns:['Ответный урон'],echo:['Дублирование атак'],criticalMass:['Криты','Взрыв по площади'],feedback:['Убийства','Перезарядка'],blood:['Убийства','Базовый урон','Лечение'],levelPower:['Контрольные уровни','Базовый урон'],glassReactor:['Урон','Максимальное HP'],inertiaFlywheel:['Движение','Темп атак'],hunterAnchor:['Неподвижность','Урон','Калибр'],thermoSiphon:['Горение','Урон','Лечение'],dischargeCap:['Попадания','Цепная молния'],cryoCapillary:['Замедление','Урон'],emergencyTeleport:['Выживание','Телепортация'],pocketForge:['Контрольные уровни','Уровень оружия'],shardAccumulator:['Пробитие','Круговой залп'],blackPowder:['Урон по площади','Радиус зон'],riftStabilizer:['Длительность зон','Частота зон'],gildedLure:['Расходники','Здоровье элит'],soulCollector:['Элиты','Урон боссам'],reversedClock:['Расходники','Длительность','Сила эффекта'],pursuitMark:['Одна цель','Урон'],unstableDuplicator:['Повтор попадания','Урон'],bloodContract:['Текущее HP','Урон','Скорость движения'],cleanupProtocol:['Особые враги','Темп атак'],
-    bossRiftHeart:['Максимальное HP','Лечение','Регенерация'],bossBlackMirror:['Дублирование атак'],bossWarArchive:['Снаряды','Пробитие','Скорость снарядов'],bossVoidFang:['Вампиризм','Казнь'],bossChronocore:['Темп атак','Скорость движения'],bossGiantLens:['Калибр','Длительность зон'],bossPhoenix:['Возрождение','Регенерация'],bossTitanSeal:['Базовый урон','Урон боссам'],bossAbyssMagnet:['Радиус сбора','Опыт','Расходники'],bossIronOath:['Броня','Щиты'],bossBloodMoon:['Шанс крита','Критический урон'],bossSwarmCrown:['Размер толпы','Урон','Расходники']
+    bossRiftHeart:['Максимальное HP','Лечение','Регенерация'],bossBlackMirror:['Дублирование атак'],bossWarArchive:['Снаряды','Пробитие','Скорость снарядов'],bossVoidFang:['Вампиризм','Казнь'],bossChronocore:['Темп атак','Скорость движения'],bossGiantLens:['Калибр','Длительность зон'],bossPhoenix:['Возрождение','Регенерация'],bossTitanSeal:['Базовый урон','Урон боссам'],bossAbyssMagnet:['Радиус сбора','Опыт','Расходники'],bossIronOath:['Броня','Щиты'],bossBloodMoon:['Шанс крита','Критический урон'],bossSwarmCrown:['Размер толпы','Урон','Расходники'],bossDevourerHeart:['Базовый урон','Броня']
   };
   const CODEX_ITEM_NOTES = {
     power:'Добавка считается от базового урона героя, а не от уже разогнанного текущего значения.',
@@ -791,7 +797,7 @@
     {id:'hordeTotem',name:'Тотем легиона',icon:'☷',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+18% врагов и +5% их здоровья.',xpPoints:5,apply:()=>applyDifficulty({spawn:1.18,health:1.05})},
     {id:'ironTotem',name:'Тотем исполинов',icon:'♥',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+18% здоровья врагов.',xpPoints:13,apply:()=>applyDifficulty({health:1.18})},
     {id:'wrathTotem',name:'Тотем ярости',icon:'⚔',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+15% урона и +4% скорости врагов.',xpPoints:10,apply:()=>applyDifficulty({damage:1.15,speed:1.04})},
-    {id:'twinTotem',name:'Тотем двойной бездны',icon:'♛♛',type:'ТОТЕМ БОССОВ',rarity:'cursed',max:3,desc:()=>'+1 копия будущих боссов и стражей, кроме Пожирателя. За копию +25% опыта за бой и +25 п. п. к шансу второго сундука.',xpPoints:9,apply:()=>{state.difficulty.bosses++}},
+    {id:'twinTotem',name:'Тотем двойной бездны',icon:'♛♛',type:'ТОТЕМ БОССОВ',rarity:'cursed',max:3,desc:()=>'+1 копия будущих боссов и стражей, кроме Пожирателя. За каждую копию +25% опыта за бой. Только копии боссов дают +25 п. п. к шансу второго сундука.',xpPoints:9,apply:()=>{state.difficulty.bosses++}},
     {id:'stormTotem',name:'Тотем красной бури',icon:'✹',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+10% врагов, +12% здоровья и +10% урона.',xpPoints:14,apply:()=>applyDifficulty({spawn:1.10,health:1.12,damage:1.10})},
     {id:'hasteTotem',name:'Тотем охоты',icon:'➟',type:'ТОТЕМ СЛОЖНОСТИ',rarity:'cursed',max:6,desc:()=>'+9% скорости и +8% количества врагов.',xpPoints:9,apply:()=>applyDifficulty({speed:1.09,spawn:1.08})}
   ];
@@ -853,7 +859,7 @@
     if(!upgrades.includes(item)||item.type==='ЭВОЛЮЦИЯ')return true;
     return upCount(item.id)>0||equippedItemIds().length<ITEM_SLOT_LIMIT;
   }
-  const choicePool=kind=>kind==='totem'?totemUpgrades:kind==='endless'?endlessTotems:kind==='boss'||kind==='chest'?bossRelics:upgrades;
+  const choicePool=kind=>kind==='totem'?totemUpgrades:kind==='endless'?endlessTotems:kind==='boss'||kind==='chest'?chestRelics:upgrades;
   const findChoiceItem=(id,kind)=>(kind==='level'?[...upgrades,...evolutionUpgrades,...riftResonanceUpgrades]:choicePool(kind)).find(item=>item.id===id);
   const rarityStyle = {
     common:{color:'#a6b2c3',glow:'rgba(150,170,200,.12)',label:'ОБЫЧНОЕ'},
@@ -982,6 +988,7 @@
   function enterCamp(first=false){
     const sk=state.skills;
     if(!first)RiftCamp.award(sk,state.stats.level,state.endless,CHALLENGES[state.challenge]?.bossRush);
+    audio.enterCamp(state.endless?null:sk.cycle,runTime());
     state.mode='camp';
     const camp={radius:5.6,since:ambientTime,ash:state.campAsh||[],from:{x:player.x,z:player.z}};
     state.campAsh=null;
@@ -1063,7 +1070,6 @@
     $('#pauseReality').textContent='◉  Последний круг / '+state.seedCode;
     $('#runRoute').textContent=state.reality.trail.map(entry=>entry.name).concat('Последний круг').join('  ›  ');
     document.body.style.setProperty('--signal','#ff8568');
-    audio.tone(55,1.8,'sawtooth',.07,'warning');
   }
   function spawnDevourer(f){
     const boss=configureBoss(spawnEnemy('titan',true),'breaker');
@@ -1078,7 +1084,7 @@
       kind:boss.bossKind,name:FINAL_NAME,copy:1,maxHp:Math.round(boss.maxHp),budget:Math.round(boss.bossBudget),healthMultiplier:1});
     burst(0,f.spawnZ,COLORS.amber,42,2);
     shake=reducedMotion.matches?0:1.55;
-    audio.tone(48,1.25,'sawtooth',.085,'warning');
+    audio.arrive('devourer',state.time);
     updateUI(true);
   }
   function updateFinale(){
@@ -1088,7 +1094,6 @@
     if(!state.finale){
       state.finale={radius:18,spawnZ:-4,stage:0,arena:false,name:FINAL_NAME,size:ENEMY_TYPES.titan.size*2.45};
       state.reality.ritual=null;
-      audio.tone(84,1.7,'triangle',.09,'warning');
     }
     const f=state.finale;
     f.left=left;
@@ -1184,7 +1189,7 @@
     const bestKey=state.runPace==='rush'?'riftBestRush':'riftBest',best=Math.max(Number(localStorage.getItem(bestKey)||0),runTime());localStorage.setItem(bestKey,best);
     $('#endKicker').textContent=state.endless?'БЕСКОНЕЧНЫЙ РАЗЛОМ':win?`${Math.round(runDuration()/60)} МИНУТ ВЫЖИВАНИЯ`:'ЗАБЕГ ОКОНЧЕН';
     $('#endTitle').textContent=state.endless?(win?'РАЗЛОМ ПОДЧИНИЛСЯ':'БЕСКОНЕЧНОСТЬ ОКАЗАЛАСЬ СИЛЬНЕЕ'):win?'ТЫ СЛОМАЛ БЕЗДНУ':'БЕЗДНА ПОГЛОТИЛА ТЕБЯ';
-    const resultText=state.endless?`Ты продержался в Разломе ещё ${formatTime(Math.max(0,runTime()-(state.endlessStartedAt||runDuration())))}.`:win?'Баланс уничтожен. Теперь можно войти туда, где баланса не существует.':'Но следующий билд будет ещё безумнее.';$('#endSubtitle').textContent=`${resultText} ${state.challengeName||''} · SEED ${state.seedCode||'—'}`;
+    const resultText=state.endless?`Ты продержался в Разломе ещё ${formatTime(Math.max(0,runTime()-(state.endlessStartedAt||runDuration())))}.`:win&&displayRelics[devourerRelic.id]?`«${devourerRelic.name}» · ${devourerRelic.desc()}`:win?'Баланс уничтожен. Теперь можно войти туда, где баланса не существует.':'Но следующий билд будет ещё безумнее.';$('#endSubtitle').textContent=`${resultText} ${state.challengeName||''} · SEED ${state.seedCode||'—'}`;
     $('#endTime').textContent=formatTime(runTime());$('#endKills').textContent=displayStats.kills.toLocaleString('ru-RU');
     $('#endLevel').textContent=displayStats.level;$('#endDamage').textContent=Math.floor(displayStats.damageDone).toLocaleString('ru-RU');
     renderRunDetails(displayStats);$('#buildSummary').innerHTML=Object.entries(displayWeapons).filter(([,v])=>v).map(([id,v])=>{const evolution=evolutionUpgrades.find(item=>item.weapon===id&&displayRelics[item.id]);return slotHTML(evolution?.icon||WEAPON_INFO[id].icon,evolution?'EVO':v,`weapon${evolution?' evolved':''}`)}).join('')+
@@ -1841,7 +1846,10 @@
   function spawnBoss(forcedKind='',healthMultiplier=1) {
     const order=state.bossOrder?.length?state.bossOrder:NET_BOSS_KINDS,kind=BOSS_ARCHETYPES[forcedKind]?forcedKind:order[state.bossOrderIndex++%order.length]||'breaker',info=BOSS_ARCHETYPES[kind],encounter=newEncounter();let first=null;
     for(let i=0;i<encounter.total;i++){const b=configureBoss(spawnEnemy(info.type,true),kind);b.encounter=encounter;markArrival(b);b.hp*=healthMultiplier;b.maxHp*=healthMultiplier;b.bossHealthMultiplier=healthMultiplier;state.balance?.events.push({type:'boss_spawn',encounter:encounter.id,time:Number(state.time.toFixed(2)),nid:b.nid,kind,name:info.name,copy:i+1,maxHp:Math.round(b.maxHp),budget:Math.round(b.bossBudget),healthMultiplier});if(!first)first=b;}
-    const count=state.difficulty.bosses;toast(`<b>${count>1?count+'× ':''}${info.name}</b> вошёл в реальность`,'#ff3f68');shake=1.2;audio.tone(kind==='worm'?52:kind==='architect'?105:70,.7,'sawtooth',.07,'warning');return first;
+    const count=state.difficulty.bosses;toast(`<b>${count>1?count+'× ':''}${info.name}</b> вошёл в реальность`,'#ff3f68');shake=1.2;
+    if(state.skills)audio.arrive('boss',state.time,!state.endless&&state.bossIndex===0&&state.skills.cycle===1);
+    else audio.tone(kind==='worm'?52:kind==='architect'?105:70,.7,'sawtooth',.07,'warning');
+    return first;
   }
   function spawnMiniBoss(stage) {
     const encounter=newEncounter(),count=encounter.total,type=stage===0?'warden':'titan';let first=null;
@@ -1851,6 +1859,7 @@
       const budget=bossHealthBudget();e.hp=budget*boost;e.maxHp=e.hp;e.damage*=1.35/(state.adaptive?.damage||1);e.speed*=1.06;e.size*=1.85;e.xp=stage===0?90:180;e.color=stage===0?[.18,.6,1,1]:[.92,.16,.68,1];e.shieldHits=stage===0?5:2;e.bossAttack=rand(6.8,4.8);e.bossDashClock=rand(12,9);e.bossDashWindup=0;e.bossDashTime=0;e.bossWaveClock=rand(15,12);e.bossWaveWindup=0;e.bossSummonMask=0;e.bossPhaseInvuln=0;e.bossBudget=budget;
       const focus=spawnFocus(),a=gameRandom()*TAU,d=rand(27,22);placeEnemy(e,focus.x+Math.cos(a)*d,focus.z+Math.sin(a)*d);markArrival(e);state.balance?.events.push({type:'miniboss_spawn',encounter:encounter.id,time:Number(state.time.toFixed(2)),nid:e.nid,stage:stage+1,copy:i+1,maxHp:Math.round(e.maxHp),budget:Math.round(budget)});if(!first)first=e;
     }
+    if(state.skills)audio.arrive('guardian',state.time);
     shake=1.35;audio.tone(stage===0?78:62,.8,'sawtooth',.075,'warning');return first;
   }
   function fireBossVolley(boss) {
@@ -2102,7 +2111,15 @@
     if(e.elite&&!e.boss&&!e.miniboss&&state.challenge!=='elite'&&gameRandom()<.35){const gem=acquirePooled('gem');placeOnOpenFloor(gem,e.x,e.z,.22,4);gem.y=.4;gem.value=6*state.xpPace*state.difficulty.reward;gem.vx=0;gem.vz=0;gem.color=COLORS.violet;gem.life=60;gems.push(gem);}
     if(e.boss||e.miniboss)s.soulCharges=0;
     if(finished){
-      const chests=reward.secondChest>0&&gameRandom()<reward.secondChest?2:1;
+      let chests=0;
+      if(state.skills&&e.miniboss){
+        state.skills.guardianBonus+=2;
+      }else if(state.skills&&e.bossKind==='devourer'){
+        // The next gear rebuild happens when leaving the first endless camp.
+        state.relics[devourerRelic.id]=1;
+      }else{
+        chests=reward.secondChest>0&&gameRandom()<reward.secondChest?2:1;
+      }
       state.balance?.events.push({type:'encounter_clear',time:Number(state.time.toFixed(2)),encounter:fight?.id,total:fight?.total||1,xpScale:reward.xp,chests});
       if(isCoopHost()){for(const actor of liveActors()){withActor(actor,()=>healPlayer(state.stats.maxHp*.35));actor.pendingChests++;setTimeout(()=>{if(state.mode==='playing'&&!actor.choice)withActor(actor,()=>openCompactChoice('boss'))},260);}}
       else{healPlayer(s.maxHp*.35);pendingChests+=chests;}
@@ -2797,11 +2814,10 @@
     }
     return {x:player.x,z:player.z,weight:0};
   }
-  function render(time) {
+  function render(time,omen) {
     resize();
     const menu=state.mode==='menu',focus=arenaView();
     const reality=state.reality||lobbyReality;
-    const omen=menu?null:approachingEncounter();
     const warning=state.finale?.left>0?'ЗАТМЕНИЕ · '+Math.ceil(state.finale.left)+' с':omen?(omen.guardian?'СТРАЖ':'БОСС')+' · '+Math.ceil(omen.left)+' с':'';
     if(omenLabel.textContent!==warning)omenLabel.textContent=warning;
     const revealDelay=reality.previous&&!reducedMotion.matches?1.65:0;
@@ -2838,8 +2854,10 @@
   function loop(now) {
     const dt=Math.min(.05,(now-last)/1000||0);last=now;ambientTime+=dt;
     if(state.mode==='playing')update(dt);else if(state.mode==='camp')walkAtCamp(dt);else if(state.mode==='remote')updateGuest(dt);else if(state.mode==='menu')player={x:0,z:0,y:0};
+    const omen=state.mode==='menu'?null:approachingEncounter();
+    if(state.skills)audio.scene(state.mode,runTime(),state.time,omen,state.finale,dt);
     audio.update();
-    render(now);requestAnimationFrame(loop);
+    render(now,omen);requestAnimationFrame(loop);
   }
 
   // ---------- Input ----------
@@ -3269,7 +3287,7 @@ clear                        очистить консоль`;
       else if(command==='item'){const id=tokens[1],count=Math.floor(clamp(number(2,1),1,99)),upgrade=upgrades.find(item=>item.id===id);if(!upgrade)throw Error('Неизвестный id. Введите items');if(!hasUpgradeSlot(upgrade))throw Error(upgrade.type==='ОРУЖИЕ'?`Все ${WEAPON_SLOT_LIMIT} слотов оружия заняты`:`Все ${ITEM_SLOT_LIMIT} слотов предметов заняты`);let granted=0;for(let i=0;i<count;i++){const level=upgrade.level?upgrade.level():upCount(upgrade.id);if(level>=(upgrade.max||99)||upgrade.when&&!upgrade.when())break;upgrade.apply();state.relics[upgrade.id]=(state.relics[upgrade.id]||0)+1;granted++;}text=`${upgrade.name}: выдано рангов ${granted}`;}
       else if(command==='unlock'){const id=tokens[1]||'',upgrade=upgrades.find(item=>item.id===id&&ITEM_UNLOCK_RULES[item.id]);if(!upgrade)throw Error(`Предмет с условием не найден. Доступно: ${Object.keys(ITEM_UNLOCK_RULES).join(', ')}`);const available=itemUnlockedForBuild(upgrade);text=`${upgrade.name}: ${available?'ДОСТУПЕН':'ЗАБЛОКИРОВАН'} · требуется ${itemUnlockRequirementText(upgrade)}`;}
       else if(command==='evolve'){const id=(tokens[1]||'').toLowerCase(),requested=id==='all'?evolutionUpgrades:evolutionUpgrades.filter(item=>item.weapon===id);if(!requested.length)throw Error('Пример: evolve firetrail или evolve all');const targets=requested.filter(evolution=>state.weapons[evolution.weapon]>0||(equippedWeaponIds().length<WEAPON_SLOT_LIMIT&&id!=='all'));for(const evolution of targets){state.weapons[evolution.weapon]=Math.max(8,state.weapons[evolution.weapon]||0);const requirement=upgrades.find(item=>item.id===evolution.requires);if(!upCount(evolution.requires)&&requirement){if(!hasUpgradeSlot(requirement))throw Error(`Для ${evolution.name} нужен предмет ${requirement.name}, но все слоты заняты`);requirement.apply();state.relics[requirement.id]=1;}state.relics[evolution.id]=1;}text=id==='all'?`Эволюционировано оружий: ${targets.length}`:`Эволюционировано: ${targets[0]?.name||'нет свободного слота'}`;}
-      else if(command==='bossrelic'){const id=tokens[1]||'',targets=id==='all'?bossRelics:bossRelics.filter(item=>item.id===id);if(!targets.length)throw Error(`Доступно: ${bossRelics.map(item=>item.id).join(', ')}`);let granted=0;for(const relic of targets){if(upCount(relic.id)>=1||relic.when&&!relic.when())continue;relic.apply();state.relics[relic.id]=1;granted++;}text=id==='all'?`Выданы уникальные реликвии: ${granted}`:granted?`Выдано: ${targets[0].name}`:`${targets[0].name} уже получена`;}
+      else if(command==='bossrelic'){const id=tokens[1]||'',targets=id==='all'?chestRelics:chestRelics.filter(item=>item.id===id);if(!targets.length)throw Error(`Доступно: ${chestRelics.map(item=>item.id).join(', ')}`);let granted=0;for(const relic of targets){if(upCount(relic.id)>=1||relic.when&&!relic.when())continue;relic.apply();state.relics[relic.id]=1;granted++;}text=id==='all'?`Выданы уникальные реликвии: ${granted}`:granted?`Выдано: ${targets[0].name}`:`${targets[0].name} уже получена`;}
       else if(command==='choice'){const kind=(tokens[1]||'level').toLowerCase();if(!['level','boss','totem','endless'].includes(kind))throw Error('Допустимо: choice level, choice boss, choice totem, choice endless');if(kind==='level')pendingLevels++;if(kind==='boss')pendingChests++;if(isCoopHost())requestChoice(kind);else openChoice(kind);text=`Открыт выбор: ${kind}`;}
       else if(command==='endless'){if(!state.endless){if(state.skills)state.runClock=Math.max(runDuration(),runTime());else state.time=Math.max(runDuration(),state.time);enterEndless();}text='Бесконечный Разлом активирован';}
       else if(command==='heal'){s.hp=s.maxHp;text=`Здоровье восстановлено: ${Math.ceil(s.hp)}/${Math.ceil(s.maxHp)}`;}
